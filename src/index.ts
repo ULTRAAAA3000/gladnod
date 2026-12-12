@@ -27,6 +27,7 @@ const OPTIONAL_VARS = ['BILLING', 'BETA_MAX_SITES', 'APP_URL', 'CDN_URL', 'MAIL_
 function withDefaults(env: Env) {
   for (const k of OPTIONAL_VARS) if (typeof env[k] !== 'string') (env as any)[k] = '';
   if (!env.PADDLE_ENV) env.PADDLE_ENV = 'sandbox';
+  if (!env.TURNSTILE_SECRET && env.TURNSTILE_SECRET_KEY) env.TURNSTILE_SECRET = env.TURNSTILE_SECRET_KEY;
   if (!env.SHOPIFY_APP_HANDLE) env.SHOPIFY_APP_HANDLE = 'gladnod';
   if (!env.SHOPIFY_PRICE) env.SHOPIFY_PRICE = '4.99';
   if (!env.SHOPIFY_TRIAL_DAYS) env.SHOPIFY_TRIAL_DAYS = '7';

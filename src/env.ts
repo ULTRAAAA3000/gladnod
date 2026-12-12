@@ -19,6 +19,8 @@ export interface Env {
   RESEND_API_URL?: string;
   TURNSTILE_SITE_KEY: string;
   TURNSTILE_SECRET?: string;
+  /** Same as TURNSTILE_SECRET (the name Cloudflare's Turnstile page uses). */
+  TURNSTILE_SECRET_KEY?: string;
   PEPPER: string;
   SUPERADMIN_EMAILS: string;
   /** "on" turns on paid plans and Paddle. Anything else = free public beta. */
