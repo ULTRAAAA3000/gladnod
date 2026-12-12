@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import type { AppEnv } from '../env';
+import type { AppEnv, Env } from '../env';
 import { limited } from '../lib/security';
 import { classifyCookie, isValidCookieName } from '../lib/vendors';
 import { LANGS, scriptCacheKey, scriptsBucket } from '../lib/banner';
@@ -70,6 +70,17 @@ export function redactPath(path: string): string {
  * Consent beacon. Sent with navigator.sendBeacon as text/plain, so no CORS
  * preflight is needed. No IP address or cookie value is stored.
  */
+/**
+ * Remember the last answer we refused because it came from another domain, so the
+ * dashboard can tell the owner which domain to add. At most one write per 10 minutes.
+ */
+async function noteRejected(env: Env, siteId: string, host: string) {
+  const key = `diag/${siteId}.json`;
+  const prev = await env.FILES.head(key);
+  if (prev && prev.uploaded.getTime() > now() - 10 * 60 * 1000) return;
+  await env.FILES.put(key, JSON.stringify({ host: host.slice(0, 253), at: now() }), { httpMetadata: { contentType: 'application/json' } });
+}
+
 embed.post('/api/v1/consent', async (c) => {
   const done = () => c.body(null, 204);
   if (await limited(c, 'RL_CONSENT', 'consent')) return c.body(null, 429);
@@ -89,10 +100,15 @@ embed.post('/api/v1/consent', async (c) => {
   const siteFlooded = await limited(c, 'RL_SITE', 'site', site.id);
 
   // The beacon must come from the customer's own domain (or one they listed).
+  // Sites with Referrer-Policy: no-referrer send "Origin: null"; then the page's own hostname is used.
   let host = '';
-  try { host = new URL(c.req.header('Origin') || c.req.header('Referer') || '').hostname; } catch { /* missing */ }
+  try { host = new URL(c.req.header('Origin') || c.req.header('Referer') || '').hostname; } catch { /* missing or "null" */ }
+  if (!host && typeof b.hn === 'string' && /^[a-z0-9.-]{1,253}$/i.test(b.hn)) host = b.hn.toLowerCase();
   const domains = [site.domain, ...JSON.parse(site.extra_domains || '[]')];
-  if (!host || !domains.some((d: string) => hostMatches(host, d))) return c.body(null, 403);
+  if (!host || !domains.some((d: string) => hostMatches(host, d))) {
+    c.executionCtx.waitUntil(noteRejected(c.env, site.id, host));
+    return c.body(null, 403);
+  }
 
   const t = now();
   const db = c.env.DB;

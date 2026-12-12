@@ -9,6 +9,16 @@ siteReady.then((d) => {
   st.textContent = '';
   st.append(h('span', { class: `dot ${live ? 'live' : 'wait'}` }),
     h('span', {}, live ? `Live. Last answer ${relTime(d.site.lastSeenAt)}.` : 'Waiting for the first answer from your site. Answers appear here within a minute.'));
+  const rj = d.rejected;
+  if (rj && (!d.site.lastSeenAt || rj.at > d.site.lastSeenAt)) {
+    st.after(h('div', { class: 'notice', role: 'status' }, h('p', {},
+      h('b', {}, 'Answers were refused. '),
+      rj.host
+        ? `The last one came from ${rj.host} (${relTime(rj.at)}), which isn’t ${d.site.domain}. `
+        : `The last one (${relTime(rj.at)}) didn’t say which site it came from. `,
+      rj.host ? 'If that is your site, add it under ' : 'Check where the snippet is installed, or add the domain under ',
+      h('a', { href: `/app/sites/${siteId}/settings` }, 'Settings → Other domains'), '.')));
+  }
 });
 
 api(`/api/sites/${siteId}/stats?days=30`).then(({ series, categories }) => {
