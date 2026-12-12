@@ -1,0 +1,191 @@
+import { Hono } from 'hono';
+import type { AppEnv, Env } from '../env';
+import { DAY, EMAIL_RE, clampStr, hashPassword, now, randomId, sha256, verifyPassword } from '../lib/util';
+import { audit, createSession, destroySession, looksLikeBot, rateLimit, requireUser, verifyTurnstile } from '../lib/security';
+import { sendMail } from '../lib/mail';
+
+const MAX_FAILS = 5;
+const LOCK_MS = 15 * 60 * 1000;
+const auth = new Hono<AppEnv>();
+const strict = rateLimit('RL_STRICT', 'auth');
+const antiSpam = 'The anti-spam check failed. Reload the page and try again.';
+
+export function passwordProblem(pw: unknown, email = ''): string | null {
+  if (typeof pw !== 'string' || pw.length < 10) return 'Use at least 10 characters.';
+  if (pw.length > 200) return 'Use at most 200 characters.';
+  if (email && pw.toLowerCase().includes(email.split('@')[0].toLowerCase()) && email.split('@')[0].length > 3) return 'Do not use your email name in the password.';
+  if (/^(.)\1+$/.test(pw) || /^(0123456789|1234567890|password123|qwertyuiop)/i.test(pw)) return 'This password is too easy to guess.';
+  return null;
+}
+
+async function issueToken(env: Env, userId: string, kind: 'verify' | 'reset', ttl: number) {
+  const token = randomId(24);
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM tokens WHERE user_id = ? AND kind = ?').bind(userId, kind),
+    env.DB.prepare('INSERT INTO tokens (id_hash, user_id, kind, expires_at) VALUES (?, ?, ?, ?)').bind(await sha256(token), userId, kind, now() + ttl),
+  ]);
+  return token;
+}
+
+async function consumeToken(env: Env, token: unknown, kind: 'verify' | 'reset'): Promise<string | null> {
+  if (typeof token !== 'string' || token.length < 20 || token.length > 64) return null;
+  const hash = await sha256(token);
+  const row = await env.DB.prepare('SELECT user_id FROM tokens WHERE id_hash = ? AND kind = ? AND expires_at > ?').bind(hash, kind, now()).first<{ user_id: string }>();
+  if (!row) return null;
+  await env.DB.prepare('DELETE FROM tokens WHERE id_hash = ?').bind(hash).run();
+  return row.user_id;
+}
+
+export async function sendVerifyMail(env: Env, userId: string, email: string) {
+  const token = await issueToken(env, userId, 'verify', 3 * DAY);
+  return sendMail(env, email, `Confirm your email for ${env.APP_NAME}`, ['Confirm your email address so we can reach you about billing and your account.'],
+    { url: `${env.APP_URL}/verify#${token}`, label: 'Confirm email' });
+}
+
+auth.post('/signup', strict, async (c) => {
+  const b = await c.req.json<any>().catch(() => null);
+  if (!b) return c.json({ error: 'Invalid request.' }, 400);
+  if (looksLikeBot(b)) return c.json({ error: 'Your form could not be verified. Reload the page and try again.' }, 400);
+  if (!(await verifyTurnstile(c.env, b.turnstile))) return c.json({ error: antiSpam }, 400);
+  const name = clampStr(b.name, 120);
+  const email = clampStr(b.email, 254).toLowerCase();
+  const errors: Record<string, string> = {};
+  if (name.length < 2) errors.name = 'Enter your name.';
+  if (!EMAIL_RE.test(email)) errors.email = 'Enter a valid email.';
+  const pwErr = passwordProblem(b.password, email);
+  if (pwErr) errors.password = pwErr;
+  if (b.terms !== true) errors.terms = 'Accept the terms to continue.';
+  if (Object.keys(errors).length) return c.json({ error: 'Check the highlighted fields.', fields: errors }, 400);
+  if (await c.env.DB.prepare('SELECT 1 FROM users WHERE email = ?').bind(email).first())
+    return c.json({ error: 'An account with this email already exists. Sign in instead.', fields: { email: 'Already registered.' } }, 409);
+  const id = randomId();
+  const salt = randomId();
+  await c.env.DB.prepare('INSERT INTO users (id, email, name, pw_hash, pw_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind(id, email, name, await hashPassword(b.password, salt, c.env.PEPPER), salt, now()).run();
+  await audit(c.env, id, 'user.signup');
+  await createSession(c, id);
+  c.executionCtx.waitUntil(sendVerifyMail(c.env, id, email));
+  return c.json({ ok: true });
+});
+
+auth.post('/login', strict, async (c) => {
+  const b = await c.req.json<any>().catch(() => ({}));
+  if (!(await verifyTurnstile(c.env, b.turnstile))) return c.json({ error: antiSpam }, 400);
+  const email = clampStr(b.email, 254).toLowerCase();
+  const password = typeof b.password === 'string' ? b.password.slice(0, 200) : '';
+  const fail = () => c.json({ error: 'Email or password is incorrect.' }, 401);
+  const u = await c.env.DB.prepare('SELECT id, pw_hash, pw_salt, failed_logins, locked_until, disabled FROM users WHERE email = ?').bind(email).first<any>();
+  if (!u) { await hashPassword(password, 'x', c.env.PEPPER); return fail(); } // equal timing for unknown emails
+  if (u.disabled) return fail();
+  if (u.locked_until > now()) return c.json({ error: 'Too many failed attempts. This account is locked for 15 minutes.' }, 429);
+  if (!(await verifyPassword(password, u.pw_salt, u.pw_hash, c.env.PEPPER))) {
+    const fails = u.failed_logins + 1;
+    await c.env.DB.prepare('UPDATE users SET failed_logins = ?, locked_until = ? WHERE id = ?')
+      .bind(fails >= MAX_FAILS ? 0 : fails, fails >= MAX_FAILS ? now() + LOCK_MS : 0, u.id).run();
+    await audit(c.env, u.id, fails >= MAX_FAILS ? 'login.locked' : 'login.failed');
+    return fail();
+  }
+  await c.env.DB.prepare('UPDATE users SET failed_logins = 0, locked_until = 0, last_login_at = ? WHERE id = ?').bind(now(), u.id).run();
+  await audit(c.env, u.id, 'login.ok');
+  await createSession(c, u.id);
+  return c.json({ ok: true });
+});
+
+auth.post('/logout', async (c) => {
+  await destroySession(c);
+  return c.json({ ok: true });
+});
+
+/** Always answers the same way, so it can't be used to find out who has an account. */
+auth.post('/forgot', strict, async (c) => {
+  const b = await c.req.json<any>().catch(() => ({}));
+  if (!(await verifyTurnstile(c.env, b.turnstile))) return c.json({ error: antiSpam }, 400);
+  const email = clampStr(b.email, 254).toLowerCase();
+  const u = await c.env.DB.prepare('SELECT id FROM users WHERE email = ? AND disabled = 0').bind(email).first<{ id: string }>();
+  if (u) {
+    const token = await issueToken(c.env, u.id, 'reset', 60 * 60 * 1000);
+    c.executionCtx.waitUntil(sendMail(c.env, email, `Reset your ${c.env.APP_NAME} password`,
+      ['Someone asked to reset the password for this account. If it was not you, ignore this email.', 'The link works for one hour.'],
+      { url: `${c.env.APP_URL}/reset#${token}`, label: 'Choose a new password' }));
+    await audit(c.env, u.id, 'password.reset_requested');
+  }
+  return c.json({ ok: true });
+});
+
+auth.post('/reset', strict, async (c) => {
+  const b = await c.req.json<any>().catch(() => ({}));
+  const pwErr = passwordProblem(b.password);
+  if (pwErr) return c.json({ error: pwErr, fields: { password: pwErr } }, 400);
+  const userId = await consumeToken(c.env, b.token, 'reset');
+  if (!userId) return c.json({ error: 'This link has expired or was already used. Ask for a new one.' }, 400);
+  const salt = randomId();
+  await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE users SET pw_hash = ?, pw_salt = ?, failed_logins = 0, locked_until = 0, email_verified = 1 WHERE id = ?')
+      .bind(await hashPassword(b.password, salt, c.env.PEPPER), salt, userId),
+    c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(userId),
+  ]);
+  await audit(c.env, userId, 'password.reset');
+  await createSession(c, userId);
+  return c.json({ ok: true });
+});
+
+auth.post('/verify', strict, async (c) => {
+  const b = await c.req.json<any>().catch(() => ({}));
+  const userId = await consumeToken(c.env, b.token, 'verify');
+  if (!userId) return c.json({ error: 'This link has expired or was already used.' }, 400);
+  await c.env.DB.prepare('UPDATE users SET email_verified = 1 WHERE id = ?').bind(userId).run();
+  await audit(c.env, userId, 'email.verified');
+  return c.json({ ok: true });
+});
+
+auth.post('/verify/resend', requireUser, strict, async (c) => {
+  const u = c.get('user')!;
+  if (u.email_verified) return c.json({ ok: true });
+  await sendVerifyMail(c.env, u.id, u.email);
+  return c.json({ ok: true });
+});
+
+auth.post('/password', requireUser, strict, async (c) => {
+  const user = c.get('user')!;
+  const b = await c.req.json<any>().catch(() => ({}));
+  const u = await c.env.DB.prepare('SELECT pw_hash, pw_salt FROM users WHERE id = ?').bind(user.id).first<any>();
+  if (typeof b.current !== 'string' || !(await verifyPassword(b.current.slice(0, 200), u.pw_salt, u.pw_hash, c.env.PEPPER)))
+    return c.json({ error: 'Your current password is incorrect.', fields: { current: 'Incorrect password.' } }, 401);
+  const pwErr = passwordProblem(b.password, user.email);
+  if (pwErr) return c.json({ error: pwErr, fields: { password: pwErr } }, 400);
+  const salt = randomId();
+  await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE users SET pw_hash = ?, pw_salt = ? WHERE id = ?').bind(await hashPassword(b.password, salt, c.env.PEPPER), salt, user.id),
+    c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id),
+  ]);
+  await createSession(c, user.id);
+  await audit(c.env, user.id, 'password.changed');
+  return c.json({ ok: true });
+});
+
+auth.post('/delete-account', requireUser, strict, async (c) => {
+  const user = c.get('user')!;
+  const b = await c.req.json<any>().catch(() => ({}));
+  const u = await c.env.DB.prepare('SELECT pw_hash, pw_salt, paddle_subscription_id, plan FROM users WHERE id = ?').bind(user.id).first<any>();
+  if (typeof b.password !== 'string' || !(await verifyPassword(b.password.slice(0, 200), u.pw_salt, u.pw_hash, c.env.PEPPER)))
+    return c.json({ error: 'Your password is incorrect.', fields: { password: 'Incorrect password.' } }, 401);
+  if (u.plan !== 'free' && u.paddle_subscription_id) return c.json({ error: 'Cancel your subscription on the Billing page first.' }, 409);
+  const sites = await c.env.DB.prepare('SELECT id, key FROM sites WHERE user_id = ?').bind(user.id).all<{ id: string; key: string }>();
+  for (const s of sites.results) await deleteSiteFiles(c.env, s.id, s.key);
+  await c.env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id).run();
+  await audit(c.env, null, 'user.deleted', user.id);
+  await destroySession(c);
+  return c.json({ ok: true });
+});
+
+export async function deleteSiteFiles(env: Env, siteId: string, key: string) {
+  await env.FILES.delete(`s/${key}.js`);
+  let cursor: string | undefined;
+  do {
+    const list = await env.FILES.list({ prefix: `logs/${siteId}/`, cursor });
+    if (list.objects.length) await env.FILES.delete(list.objects.map((o) => o.key));
+    cursor = list.truncated ? list.cursor : undefined;
+  } while (cursor);
+}
+
+export default auth;

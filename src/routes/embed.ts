@@ -1,0 +1,127 @@
+import { Hono } from 'hono';
+import type { AppEnv } from '../env';
+import { limited } from '../lib/security';
+import { classifyCookie, isValidCookieName } from '../lib/vendors';
+import { LANGS, scriptCacheKey } from '../lib/banner';
+import { PLANS, planOf } from '../lib/plans';
+import { DAY, dayKey, hostMatches, now } from '../lib/util';
+
+/**
+ * Endpoints that customer websites call: the banner script and the consent beacon.
+ * In production point CDN_URL at a public R2 domain for the scripts, and the
+ * Worker is not invoked at all on page views.
+ */
+const embed = new Hono<AppEnv>();
+
+embed.get('/s/:file', async (c) => {
+  const m = /^([a-z2-9]{6,16})\.js$/.exec(c.req.param('file'));
+  if (!m) return c.text('/* Gladnod: not found */', 404, { 'Content-Type': 'application/javascript' });
+  const cache = caches.default;
+  const cacheKey = scriptCacheKey(c.env, m[1]);
+  const hit = await cache.match(cacheKey);
+  if (hit) return new Response(hit.body, hit);
+  const obj = await c.env.FILES.get(`s/${m[1]}.js`);
+  if (!obj) return c.text('/* Gladnod: unknown site key. Check the snippet in your dashboard. */', 404, {
+    'Content-Type': 'application/javascript', 'Cache-Control': 'public, max-age=60' });
+  const res = new Response(obj.body, {
+    headers: {
+      'Content-Type': 'application/javascript; charset=utf-8',
+      'Cache-Control': 'public, max-age=300',
+      ETag: obj.httpEtag,
+      'Access-Control-Allow-Origin': '*',
+    },
+  });
+  c.executionCtx.waitUntil(cache.put(cacheKey, res.clone()));
+  return res;
+});
+
+const BROWSERS: [RegExp, string][] = [[/Edg\//, 'Edge'], [/OPR\/|Opera/, 'Opera'], [/SamsungBrowser/, 'Samsung'], [/Firefox\//, 'Firefox'],
+  [/Chrome\//, 'Chrome'], [/Safari\//, 'Safari']];
+const browserOf = (ua: string) => {
+  const name = BROWSERS.find(([re]) => re.test(ua))?.[1] || 'Other';
+  return `${name}${/Mobile|Android|iPhone/.test(ua) ? ' mobile' : ''}`;
+};
+const bit = (v: unknown) => (v === 1 || v === true ? 1 : 0);
+
+/**
+ * Consent beacon. Sent with navigator.sendBeacon as text/plain, so no CORS
+ * preflight is needed. No IP address or cookie value is stored.
+ */
+embed.post('/api/v1/consent', async (c) => {
+  const done = () => c.body(null, 204);
+  if (await limited(c, 'RL_CONSENT', 'consent')) return c.body(null, 429);
+  const raw = await c.req.text();
+  if (raw.length > 4000) return c.body(null, 413);
+  let b: any;
+  try { b = JSON.parse(raw); } catch { return c.body(null, 400); }
+  if (typeof b?.k !== 'string' || !/^[a-z2-9]{6,16}$/.test(b.k)) return c.body(null, 400);
+  if (typeof b.id !== 'string' || !/^[A-Za-z0-9_-]{16,40}$/.test(b.id)) return c.body(null, 400);
+
+  const site = await c.env.DB.prepare(`SELECT s.id, s.domain, s.extra_domains, s.revision, s.last_seen_at, u.plan FROM sites s JOIN users u ON u.id = s.user_id
+    WHERE s.key = ? AND u.disabled = 0`).bind(b.k).first<any>();
+  if (!site) return c.body(null, 404);
+
+  // The beacon must come from the customer's own domain (or one they listed).
+  let host = '';
+  try { host = new URL(c.req.header('Origin') || c.req.header('Referer') || '').hostname; } catch { /* missing */ }
+  const domains = [site.domain, ...JSON.parse(site.extra_domains || '[]')];
+  if (!host || !domains.some((d: string) => hostMatches(host, d))) return c.body(null, 403);
+
+  const t = now();
+  const db = c.env.DB;
+  const cookieStmts = [];
+  // Cookie names the visitor's browser holds for this site (names only, never values).
+  if (Array.isArray(b.ck)) {
+    for (const n of b.ck.slice(0, 40)) {
+      if (!isValidCookieName(n)) continue;
+      const cl = classifyCookie(n);
+      cookieStmts.push(db.prepare(`INSERT INTO cookies (site_id, name, category, vendor, purpose, duration, source, first_seen, last_seen) VALUES (?, ?, ?, ?, ?, ?, 'browser', ?, ?)
+        ON CONFLICT(site_id, name) DO UPDATE SET last_seen = excluded.last_seen WHERE cookies.last_seen < excluded.last_seen - ${DAY}`)
+        .bind(site.id, n, cl.category, cl.vendor ?? null, cl.purpose ?? null, cl.duration ?? null, t, t));
+    }
+  }
+  // Follow-up beacon with cookies that scripts set after consent.
+  if (b.o === 1) {
+    if (cookieStmts.length) await db.batch(cookieStmts);
+    return done();
+  }
+
+  const a = bit(b.c?.a), mk = bit(b.c?.m), p = bit(b.c?.p);
+  const choice = a && mk && p ? 'all' : !a && !mk && !p ? 'none' : 'custom';
+  const day = dayKey(t);
+  const lang = LANGS.includes(b.lang) ? b.lang : 'en';
+  let url = '';
+  try { url = typeof b.u === 'string' ? new URL(b.u, `https://${site.domain}`).pathname.slice(0, 200) : ''; } catch { /* ignore */ }
+
+  const stmts = [
+    db.prepare(`INSERT INTO consent_daily (site_id, day, accept_all, reject_all, custom) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(site_id, day) DO UPDATE SET accept_all = accept_all + excluded.accept_all, reject_all = reject_all + excluded.reject_all, custom = custom + excluded.custom`)
+      .bind(site.id, day, choice === 'all' ? 1 : 0, choice === 'none' ? 1 : 0, choice === 'custom' ? 1 : 0),
+  ];
+
+  // Free plan: full records up to a monthly cap, daily counts always.
+  const cap = PLANS[planOf(site.plan)].monthlyLog;
+  let logIt = true;
+  if (Number.isFinite(cap)) {
+    const month = await db.prepare('SELECT COALESCE(SUM(accept_all + reject_all + custom), 0) AS n FROM consent_daily WHERE site_id = ? AND day >= ?')
+      .bind(site.id, day.slice(0, 8) + '01').first<{ n: number }>();
+    logIt = (month?.n ?? 0) < cap;
+  }
+  if (logIt) {
+    stmts.push(db.prepare(`INSERT INTO consents (site_id, consent_id, choice, analytics, marketing, preferences, gpc, mode, lang, config_hash, revision, url, country, browser, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(site.id, b.id, choice, a, mk, p, bit(b.gpc), b.mode === 'optout' ? 'optout' : 'optin', lang,
+      typeof b.h === 'string' ? b.h.slice(0, 16) : null, Number.isInteger(b.r) ? b.r : site.revision, url || null,
+      String((c.req.raw as any).cf?.country || '').slice(0, 2) || null, browserOf(c.req.header('User-Agent') || ''), t));
+  }
+  if (!site.last_seen_at || site.last_seen_at < t - 3600_000) stmts.push(db.prepare('UPDATE sites SET last_seen_at = ? WHERE id = ?').bind(t, site.id));
+
+  stmts.push(...cookieStmts);
+  await db.batch(stmts);
+  return done();
+});
+
+embed.options('/api/v1/consent', (c) => c.body(null, 204, {
+  'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400',
+}));
+
+export default embed;

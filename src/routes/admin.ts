@@ -1,0 +1,39 @@
+import { Hono } from 'hono';
+import type { AppEnv } from '../env';
+import { audit, requireSuperadmin, requireUser } from '../lib/security';
+import { DAY, dayKey, now } from '../lib/util';
+
+/** Platform admin for the operator (SUPERADMIN_EMAILS). */
+const admin = new Hono<AppEnv>();
+admin.use('*', requireUser, requireSuperadmin);
+
+admin.get('/overview', async (c) => {
+  const db = c.env.DB;
+  const since = dayKey(now() - 29 * DAY);
+  const [users, sites, consents, plans, recent, top] = await db.batch([
+    db.prepare('SELECT COUNT(*) AS n, SUM(created_at > ?) AS new30 FROM users').bind(now() - 30 * DAY),
+    db.prepare('SELECT COUNT(*) AS n, SUM(last_seen_at > ?) AS live FROM sites').bind(now() - 7 * DAY),
+    db.prepare('SELECT COALESCE(SUM(accept_all + reject_all + custom), 0) AS n, COALESCE(SUM(accept_all), 0) AS accept_all, COALESCE(SUM(reject_all), 0) AS reject_all FROM consent_daily WHERE day >= ?').bind(since),
+    db.prepare('SELECT plan, COUNT(*) AS n, SUM(site_quota) AS quota FROM users GROUP BY plan'),
+    db.prepare(`SELECT u.id, u.email, u.name, u.plan, u.site_quota, u.disabled, u.email_verified, u.created_at, u.last_login_at, COUNT(s.id) AS sites
+      FROM users u LEFT JOIN sites s ON s.user_id = u.id GROUP BY u.id ORDER BY u.created_at DESC LIMIT 100`),
+    db.prepare(`SELECT s.domain, s.last_seen_at, u.email, COALESCE(SUM(d.accept_all + d.reject_all + d.custom), 0) AS n
+      FROM sites s JOIN users u ON u.id = s.user_id LEFT JOIN consent_daily d ON d.site_id = s.id AND d.day >= ? GROUP BY s.id ORDER BY n DESC LIMIT 20`).bind(since),
+  ]);
+  return c.json({ users: users.results[0], sites: sites.results[0], consents: consents.results[0], plans: plans.results, recent: recent.results, top: top.results });
+});
+
+admin.post('/users/:id/disabled', async (c) => {
+  const b = await c.req.json<any>().catch(() => ({}));
+  const id = c.req.param('id');
+  if (id === c.get('user')!.id) return c.json({ error: 'You cannot disable your own account.' }, 400);
+  const disabled = b.disabled ? 1 : 0;
+  await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE users SET disabled = ? WHERE id = ?').bind(disabled, id),
+    ...(disabled ? [c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id)] : []),
+  ]);
+  await audit(c.env, c.get('user')!.id, disabled ? 'admin.user_disabled' : 'admin.user_enabled', id);
+  return c.json({ ok: true });
+});
+
+export default admin;
