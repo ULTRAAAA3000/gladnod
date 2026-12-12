@@ -15,12 +15,12 @@ admin.get('/overview', async (c) => {
   const since = dayKey(now() - 29 * DAY);
   const week = now() - 7 * DAY;
   const answers30 = `LEFT JOIN (SELECT site_id, SUM(accept_all + reject_all + custom) AS n FROM consent_daily WHERE day >= ? GROUP BY site_id) a ON a.site_id = s.id`;
-  const [users, sites, consents, plans, recent, top, integrations, platforms, problems] = await db.batch([
+  const [users, sites, consents, plans, recent, top, integrations, platforms, problems, sources] = await db.batch([
     db.prepare('SELECT COUNT(*) AS n, SUM(created_at > ?) AS new30 FROM users').bind(now() - 30 * DAY),
     db.prepare('SELECT COUNT(*) AS n, SUM(last_seen_at > ?) AS live FROM sites').bind(now() - 7 * DAY),
     db.prepare('SELECT COALESCE(SUM(accept_all + reject_all + custom), 0) AS n, COALESCE(SUM(accept_all), 0) AS accept_all, COALESCE(SUM(reject_all), 0) AS reject_all FROM consent_daily WHERE day >= ?').bind(since),
     db.prepare('SELECT plan, COUNT(*) AS n, SUM(site_quota) AS quota FROM users GROUP BY plan'),
-    db.prepare(`SELECT u.id, u.email, u.name, u.plan, u.site_quota, u.disabled, u.email_verified, u.created_at, u.last_login_at, COUNT(s.id) AS sites
+    db.prepare(`SELECT u.id, u.email, u.name, u.plan, u.site_quota, u.signup_src, u.disabled, u.email_verified, u.created_at, u.last_login_at, COUNT(s.id) AS sites
       FROM users u LEFT JOIN sites s ON s.user_id = u.id GROUP BY u.id ORDER BY u.created_at DESC LIMIT 100`),
     db.prepare(`SELECT s.domain, s.via, s.platform, s.last_seen_at, u.email, COALESCE(SUM(d.accept_all + d.reject_all + d.custom), 0) AS n
       FROM sites s JOIN users u ON u.id = s.user_id LEFT JOIN consent_daily d ON d.site_id = s.id AND d.day >= ? GROUP BY s.id ORDER BY n DESC LIMIT 20`).bind(since),
@@ -41,6 +41,11 @@ admin.get('/overview', async (c) => {
       FROM sites s ${answers30} GROUP BY 1 ORDER BY sites DESC, answers DESC`).bind(week, since),
     db.prepare(`SELECT s.domain, s.via, s.rejected_host, s.rejected_at, u.email FROM sites s JOIN users u ON u.id = s.user_id
       WHERE s.rejected_at > ? ORDER BY s.rejected_at DESC LIMIT 20`).bind(week),
+    // Where accounts came from (set at sign-up). NULL = typed the address or no referrer.
+    db.prepare(`SELECT COALESCE(u.signup_src, 'direct') AS src, COUNT(*) AS accounts, COALESCE(SUM(u.created_at > ?), 0) AS new30,
+      COALESCE(SUM(EXISTS (SELECT 1 FROM sites s WHERE s.user_id = u.id)), 0) AS with_site,
+      COALESCE(SUM(EXISTS (SELECT 1 FROM sites s WHERE s.user_id = u.id AND s.last_seen_at > ?)), 0) AS live
+      FROM users u GROUP BY 1 ORDER BY accounts DESC LIMIT 50`).bind(now() - 30 * DAY, week),
   ]);
   const e = c.env;
   const setup = [
@@ -54,7 +59,7 @@ admin.get('/overview', async (c) => {
     ['Per-site consent limit (RL_SITE binding)', Boolean(e.RL_SITE)],
     ['APP_URL is https', e.APP_URL.startsWith('https://')],
   ];
-  return c.json({ setup, beta: billingOn(e) ? null : { maxSites: betaMaxSites(e) }, users: users.results[0], sites: sites.results[0], consents: consents.results[0], plans: plans.results, recent: recent.results.map((u: any) => ({ ...u, quota: siteQuota(e, u) })), top: top.results, integrations: integrations.results, platforms: platforms.results, problems: problems.results });
+  return c.json({ setup, beta: billingOn(e) ? null : { maxSites: betaMaxSites(e) }, users: users.results[0], sites: sites.results[0], consents: consents.results[0], plans: plans.results, recent: recent.results.map((u: any) => ({ ...u, quota: siteQuota(e, u) })), top: top.results, integrations: integrations.results, platforms: platforms.results, problems: problems.results, sources: sources.results });
 });
 
 /** Set how many sites an account may have (e.g. more than the beta limit for your own sites). */

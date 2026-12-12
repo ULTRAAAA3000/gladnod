@@ -2,9 +2,10 @@ import type { Env } from '../env';
 import init from '../../migrations/0001_init.sql';
 import shopify from '../../migrations/0002_shopify.sql';
 import integrations from '../../migrations/0003_integrations.sql';
+import signupSrc from '../../migrations/0004_signup_source.sql';
 
 /** Migrations after 0001, applied on the first request if missing. Each must be safe to run twice. */
-const LATER: [string, string][] = [['0002_shopify.sql', shopify], ['0003_integrations.sql', integrations]];
+const LATER: [string, string][] = [['0002_shopify.sql', shopify], ['0003_integrations.sql', integrations], ['0004_signup_source.sql', signupSrc]];
 
 const split = (sql: string) => sql.replace(/--[^\n]*/g, '').split(';').map((s) => s.trim()).filter(Boolean);
 

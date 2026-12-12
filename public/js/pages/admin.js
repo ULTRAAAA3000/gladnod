@@ -9,6 +9,8 @@ const PF = {
   ghost: 'Ghost', joomla: 'Joomla', drupal: 'Drupal', hubspot: 'HubSpot', nextjs: 'Next.js', other: 'Other / custom', unknown: 'Not reported yet',
 };
 const viaName = (v) => VIA[v || 'unknown'] || v;
+const SRC = { wordpress: 'WordPress plugin', shopify: 'Shopify app', webflow: 'Webflow app', banner: 'Badge on a customer’s banner', direct: 'Direct / unknown' };
+const srcName = (s) => SRC[s || 'direct'] || s;
 
 function health(r) {
   if (r.via === 'unknown') return h('span', { class: 'chip' }, 'Waiting');
@@ -47,6 +49,9 @@ async function load() {
   const mrr = d.plans.reduce((s, p) => s + (p.plan === 'site' ? 2 * p.quota : p.plan === 'agency' ? 19 * p.n : 0), 0);
   $('#a-mrr').textContent = `€${num(mrr)}`;
   renderIntegrations(d);
+  const src = $('#sources');
+  src.textContent = '';
+  for (const r of d.sources) src.append(h('tr', {}, h('td', {}, srcName(r.src)), h('td', {}, num(r.accounts)), h('td', {}, num(r.new30)), h('td', {}, num(r.with_site)), h('td', {}, num(r.live))));
   const setup = $('#setup');
   setup.textContent = '';
   for (const [label, done] of d.setup) setup.append(h('li', {}, h('span', { class: `chip ${done ? 'ok' : 'warn'}` }, done ? 'Done' : 'To do'), ' ', label));
@@ -63,7 +68,7 @@ async function load() {
         } }, 'Save');
         return h('span', { class: 'quota-edit' }, `${u.sites} of `, inp, save);
       })()),
-      h('td', {}, fmtDate(u.created_at)), h('td', {}, relTime(u.last_login_at)),
+      h('td', {}, srcName(u.signup_src)), h('td', {}, fmtDate(u.created_at)), h('td', {}, relTime(u.last_login_at)),
       h('td', {}, h('button', { type: 'button', class: `btn btn-small ${u.disabled ? '' : 'btn-danger'}`, onclick: async () => {
         try { await api(`/api/admin/users/${u.id}/disabled`, { method: 'POST', body: { disabled: !u.disabled } }); toast(u.disabled ? 'Enabled.' : 'Disabled.'); load(); }
         catch (e) { toast(e.message); }
