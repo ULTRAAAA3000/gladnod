@@ -38,7 +38,8 @@ app.get('/healthz', (c) => c.json({ ok: true }));
 app.use('*', async (c, next) => {
   if (!c.env.PEPPER || c.env.PEPPER.length < 16) {
     console.error('PEPPER secret is missing: run `wrangler secret put PEPPER`');
-    return c.text('Setup needed: add the PEPPER secret (Workers → Settings → Variables and Secrets).', 503);
+    const msg = 'Setup needed: add the PEPPER secret (Workers → Settings → Variables and Secrets).';
+    return c.req.path.startsWith('/api/') ? c.json({ error: msg }, 503) : c.text(msg, 503);
   }
   await ensureSchema(c.env);
   return next();
