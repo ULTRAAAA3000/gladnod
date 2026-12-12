@@ -1,4 +1,4 @@
-/*! Gladnod cookie banner core. https://gladnod.com */
+/*! Gladnod cookie banner core. https://gladnod.cc */
 (function (w, d) {
   'use strict';
   if (w.Gladnod && w.Gladnod.core) return;
@@ -138,7 +138,7 @@
     function footer() {
       var f = el('div', { 'class': 'foot' });
       if (cfg.policyUrl) f.appendChild(el('a', { href: cfg.policyUrl, target: '_blank', rel: 'noopener', text: s.policy }));
-      if (cfg.badge) f.appendChild(el('a', { href: (cfg.home || 'https://gladnod.com') + '/?ref=banner', target: '_blank', rel: 'noopener', text: s.by }));
+      if (cfg.badge) f.appendChild(el('a', { href: (cfg.home || 'https://gladnod.cc') + '/?ref=banner', target: '_blank', rel: 'noopener', text: s.by }));
       return f.childNodes.length ? f : null;
     }
 

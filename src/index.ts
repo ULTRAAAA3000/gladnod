@@ -33,6 +33,18 @@ app.use('*', async (c, next) => {
   if (!c.env.APP_URL) c.env.APP_URL = new URL(c.req.url).origin;
   return next();
 });
+// Pages on the old workers.dev address move to the main domain. Banner scripts (/s/),
+// consent beacons and webhooks (/api/) keep working there for sites installed earlier.
+// Preview versions (<id>-gladnod.<account>.workers.dev) are left alone.
+app.use('*', async (c, next) => {
+  const url = new URL(c.req.url);
+  const main = c.env.APP_URL ? new URL(c.env.APP_URL) : null;
+  if (main && url.hostname !== main.hostname && url.hostname.endsWith('.workers.dev') && url.hostname.split('.')[0] === 'gladnod'
+    && (c.req.method === 'GET' || c.req.method === 'HEAD') && !/^\/(s|api|shopify|healthz)(\/|$)/.test(url.pathname)) {
+    return c.redirect(`${main.origin}${url.pathname}${url.search}`, 301);
+  }
+  return next();
+});
 app.use('*', securityHeaders);
 app.use('*', sameOrigin);
 app.get('/healthz', (c) => c.json({ ok: true }));

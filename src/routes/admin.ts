@@ -3,6 +3,7 @@ import type { AppEnv } from '../env';
 import { audit, requireSuperadmin, requireUser } from '../lib/security';
 import { DAY, dayKey, now } from '../lib/util';
 import { betaMaxSites, billingOn } from '../lib/plans';
+import { publishSite } from '../lib/banner';
 
 /** Platform admin for the operator (SUPERADMIN_EMAILS). */
 const admin = new Hono<AppEnv>();
@@ -45,6 +46,20 @@ admin.post('/users/:id/disabled', async (c) => {
   ]);
   await audit(c.env, c.get('user')!.id, disabled ? 'admin.user_disabled' : 'admin.user_enabled', id);
   return c.json({ ok: true });
+});
+
+/**
+ * Rebuild banner scripts in batches, e.g. after a domain move or when the scripts
+ * bucket changes. The admin page calls this until `next` is null.
+ */
+admin.post('/republish', async (c) => {
+  const b = await c.req.json<any>().catch(() => ({}));
+  const after = typeof b.after === 'string' ? b.after : '';
+  const rows = await c.env.DB.prepare('SELECT id, key, user_id, config, revision, domain FROM sites WHERE id > ? ORDER BY id LIMIT 25').bind(after).all<any>();
+  for (const s of rows.results) await publishSite(c.env, s);
+  const last = rows.results.at(-1)?.id ?? null;
+  if (!after) await audit(c.env, c.get('user')!.id, 'admin.republish', '');
+  return c.json({ done: rows.results.length, next: rows.results.length === 25 ? last : null });
 });
 
 export default admin;

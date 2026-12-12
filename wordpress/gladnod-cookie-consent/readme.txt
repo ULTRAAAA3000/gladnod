@@ -37,13 +37,13 @@ Gladnod is a tool, not legal advice. You decide which categories and texts fit y
 
 This plugin is a connector for the Gladnod cookie consent service, which runs outside your WordPress site. Without a Gladnod account it shows nothing.
 
-* **Banner script.** On every front-end page, visitors’ browsers load your site’s banner script from the Gladnod service (`https://gladnod.mrcru96.workers.dev/s/YOUR-KEY.js`). Loading it sends the usual request data (IP address, browser user agent, page address as referrer) to the service, which does not store it.
+* **Banner script.** On every front-end page, visitors’ browsers load your site’s banner script from the Gladnod service (`https://gladnod.cc/s/YOUR-KEY.js`, or `https://cdn.gladnod.cc/s/YOUR-KEY.js` when served from our CDN). Loading it sends the usual request data (IP address, browser user agent, page address as referrer) to the service, which does not store it.
 * **Consent record.** When a visitor makes or changes a choice, the banner sends to Gladnod: the chosen categories, a random consent ID that is also kept in the visitor’s `gn_consent` cookie, the time, the page path, the banner mode and language, whether a Global Privacy Control signal was present, and the names (never the contents) of cookies the site has set. Gladnod also records the visitor’s country and browser family. IP addresses are not stored. This record is what lets you prove consent.
 * **Key check.** When you save a new site key in Settings → Gladnod, your server requests the banner script once to check that the key exists.
 
-The service is provided by Gladnod. Terms of service: https://gladnod.mrcru96.workers.dev/legal/terms
-Privacy policy: https://gladnod.mrcru96.workers.dev/legal/privacy
-Data processing agreement: https://gladnod.mrcru96.workers.dev/legal/dpa
+The service is provided by Gladnod (https://gladnod.cc). Terms of service: https://gladnod.cc/legal/terms
+Privacy policy: https://gladnod.cc/legal/privacy
+Data processing agreement: https://gladnod.cc/legal/dpa
 
 == Installation ==
 
@@ -54,7 +54,7 @@ Data processing agreement: https://gladnod.mrcru96.workers.dev/legal/dpa
 
 To show a “Cookie settings” link, for example in a footer widget, add `[gladnod_settings]`. To list your cookies on your cookie policy page, add `[gladnod_cookie_list]`.
 
-If you paste tracking code into your theme by hand, change `<script>` to `<script type="text/plain" data-gn="analytics">` (or `marketing`, `preferences`) so it waits for consent. See the install guide: https://gladnod.mrcru96.workers.dev/docs#block
+If you paste tracking code into your theme by hand, change `<script>` to `<script type="text/plain" data-gn="analytics">` (or `marketing`, `preferences`) so it waits for consent. See the install guide: https://gladnod.cc/docs#block
 
 == Frequently Asked Questions ==
 

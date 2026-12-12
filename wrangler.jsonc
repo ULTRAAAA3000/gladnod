@@ -27,7 +27,10 @@
   // SUPERADMIN_EMAILS, PADDLE_ENV, PADDLE_CLIENT_TOKEN, PADDLE_PRICE_SITE, PADDLE_PRICE_AGENCY.
   "keep_vars": true,
   "vars": {
-    "APP_NAME": "Gladnod"
+    "APP_NAME": "Gladnod",
+    // Main address. The workers.dev address keeps serving banner scripts and consent
+    // beacons for sites installed earlier; its pages redirect here.
+    "APP_URL": "https://gladnod.cc"
   }
   // Optional: Cloudflare Email Service for verification and password reset mails
   //   "send_email": [{ "name": "EMAIL" }]   and set MAIL_FROM to an address on your onboarded domain.

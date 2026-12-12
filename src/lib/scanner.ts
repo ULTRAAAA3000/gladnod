@@ -11,7 +11,7 @@ import { hostMatches } from './util';
 const MAX_PAGES = 5;
 const MAX_BYTES = 1_500_000;
 const TIMEOUT_MS = 8000;
-const UA = 'Mozilla/5.0 (compatible; GladnodScanner/1.0; +https://gladnod.com/scanner)';
+const UA = 'Mozilla/5.0 (compatible; GladnodScanner/1.0; +https://gladnod.cc/scanner)';
 
 export interface ScanResult {
   pages: string[];

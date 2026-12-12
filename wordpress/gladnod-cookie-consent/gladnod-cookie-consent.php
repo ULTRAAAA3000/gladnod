@@ -1,13 +1,13 @@
 <?php
 /**
  * Plugin Name:       Gladnod Cookie Consent
- * Plugin URI:        https://gladnod.mrcru96.workers.dev/docs#wordpress
+ * Plugin URI:        https://gladnod.cc/docs#wordpress
  * Description:       Connects your site to Gladnod: a GDPR and CCPA cookie consent banner with Google Consent Mode v2, Global Privacy Control, a cookie scanner and a consent log.
  * Version:           0.1.0
  * Requires at least: 5.7
  * Requires PHP:      7.4
  * Author:            Gladnod
- * Author URI:        https://gladnod.mrcru96.workers.dev
+ * Author URI:        https://gladnod.cc
  * License:           GPLv2 or later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       gladnod-cookie-consent
@@ -31,9 +31,9 @@ define( 'GLADNOD_URL', plugin_dir_url( __FILE__ ) );
  * Site owners can override it in wp-config.php: define( 'GLADNOD_SERVER', 'https://...' );
  */
 if ( ! defined( 'GLADNOD_DEFAULT_SERVER' ) ) {
-	define( 'GLADNOD_DEFAULT_SERVER', 'https://gladnod.mrcru96.workers.dev' );
+	define( 'GLADNOD_DEFAULT_SERVER', 'https://gladnod.cc' );
 }
-define( 'GLADNOD_KNOWN_HOSTS', array( 'gladnod.mrcru96.workers.dev' ) );
+define( 'GLADNOD_KNOWN_HOSTS', array( 'gladnod.cc', 'cdn.gladnod.cc', 'gladnod.mrcru96.workers.dev' ) );
 
 require_once GLADNOD_DIR . 'includes/class-gladnod-settings.php';
 require_once GLADNOD_DIR . 'includes/class-gladnod-frontend.php';

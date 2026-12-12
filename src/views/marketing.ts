@@ -148,7 +148,7 @@ export function landing(env: Env, user: SessionUser | null) {
   <ol class="steps">
     <li><h3>Add your site</h3><p>Type your domain. Gladnod sets up a banner with sensible EU defaults that you can restyle with a live preview.</p></li>
     <li><h3>Paste one line</h3><p>Put it first in your page’s <code>&lt;head&gt;</code>, so Consent Mode is set before any tag loads.</p>
-      <code class="snippet">&lt;script src="https://gladnod.com/s/yoursite.js"&gt;&lt;/script&gt;</code></li>
+      <code class="snippet">&lt;script src="https://gladnod.cc/s/yoursite.js"&gt;&lt;/script&gt;</code></li>
     <li><h3>Scan and switch off trackers</h3><p>The scanner lists the services it finds. Change <code>type</code> on their scripts to <code>text/plain</code> and they wait for consent.</p></li>
   </ol>
 </div></section>
@@ -195,7 +195,7 @@ export function docsPage(env: Env, user: SessionUser | null) {
 <h2 id="snippet">1. Add the snippet</h2>
 <p>Copy your snippet from the dashboard and paste it as the first thing inside <code>&lt;head&gt;</code>, before Google Tag Manager, gtag.js or any other tag. Keep it without <code>async</code>: it is small and cached, and it must run before your tags to set Google Consent Mode defaults.</p>
 <pre><code>&lt;head&gt;
-  &lt;script src="https://gladnod.com/s/YOUR-KEY.js"&gt;&lt;/script&gt;
+  &lt;script src="https://gladnod.cc/s/YOUR-KEY.js"&gt;&lt;/script&gt;
   …your other tags…
 &lt;/head&gt;</code></pre>
 <p>Changes you publish in the dashboard reach your site within 5 minutes.</p>

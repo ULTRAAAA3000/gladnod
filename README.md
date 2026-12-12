@@ -81,16 +81,16 @@ first request. The only thing it needs before it starts is one secret:
 The site then works at the workers.dev address, `/admin` included once your
 email is in `SUPERADMIN_EMAILS`. All settings live in the Cloudflare dashboard
 (Worker → Settings → Variables and Secrets); `keep_vars` keeps them across
-deploys. Before launch set: `APP_URL` (e.g. `https://gladnod.com`; empty means
+deploys. Before launch set: `APP_URL` (set to `https://gladnod.cc` in wrangler.jsonc; empty means
 "the address the Worker is opened at"), `SUPERADMIN_EMAILS`,
 `TURNSTILE_SITE_KEY` + secret `TURNSTILE_SECRET` (without them the anti-bot
 check is skipped), and optionally:
 
-- `CDN_URL`: connect a custom domain such as `cdn.gladnod.com` to the R2
+- `CDN_URL`: connect a custom domain such as `cdn.gladnod.cc` to the R2
   bucket (R2 → bucket → Settings → Custom domains) and set it here. Banner
   scripts are then served straight from R2 + cache.
 - Email: onboard the domain in **Email Service**, uncomment `send_email` and
-  set `MAIL_FROM` (e.g. `hello@gladnod.com`).
+  set `MAIL_FROM` (e.g. `hello@gladnod.cc`).
 - EU data location: provisioning places D1 near where you deploy from. For a
   strict EU guarantee create them yourself first with
   `npx wrangler d1 create gladnod --jurisdiction eu` and
