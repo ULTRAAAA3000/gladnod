@@ -58,6 +58,7 @@ class Gladnod_Frontend {
 				'src'               => esc_url( $url ),
 				'id'                => 'gladnod-banner-js',
 				'data-cfasync'      => 'false',
+				'data-gn-via'       => 'wordpress',
 				'data-no-optimize'  => '1',
 				'data-no-defer'     => '1',
 				'data-no-minify'    => '1',

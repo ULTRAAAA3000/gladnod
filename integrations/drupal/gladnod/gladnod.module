@@ -20,7 +20,7 @@ function gladnod_page_attachments(array &$attachments) {
   $attachments['#attached']['html_head'][] = [
     [
       '#tag' => 'script',
-      '#attributes' => ['src' => $url, 'data-cfasync' => 'false'],
+      '#attributes' => ['src' => $url, 'data-cfasync' => 'false', 'data-gn-via' => 'drupal'],
       // Before every other script, so Consent Mode defaults are set first.
       '#weight' => -1000,
     ],
