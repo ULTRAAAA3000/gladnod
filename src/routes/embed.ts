@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import type { AppEnv, Env } from '../env';
 import { limited } from '../lib/security';
 import { classifyCookie, isValidCookieName } from '../lib/vendors';
@@ -81,10 +81,21 @@ async function noteRejected(env: Env, siteId: string, host: string) {
   await env.FILES.put(key, JSON.stringify({ host: host.slice(0, 253), at: now() }), { httpMetadata: { contentType: 'application/json' } });
 }
 
-embed.post('/api/v1/consent', async (c) => {
+embed.post('/api/v1/consent', async (c) => saveConsent(c, await c.req.text()));
+
+/**
+ * The same beacon as a script request (?d=<json>), used when the customer's
+ * Content-Security-Policy blocks connections to us but allows our script host.
+ * Always answers with an empty script, so the banner only reports real blocks.
+ */
+embed.get('/api/v1/c.js', async (c) => {
+  const res = await saveConsent(c, c.req.query('d') || '');
+  return c.body('/**/', 200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store', 'X-Gladnod-Status': String(res.status) });
+});
+
+async function saveConsent(c: Context<AppEnv>, raw: string): Promise<Response> {
   const done = () => c.body(null, 204);
   if (await limited(c, 'RL_CONSENT', 'consent')) return c.body(null, 429);
-  const raw = await c.req.text();
   if (raw.length > 4000) return c.body(null, 413);
   let b: any;
   try { b = JSON.parse(raw); } catch { return c.body(null, 400); }
@@ -166,7 +177,7 @@ embed.post('/api/v1/consent', async (c) => {
   stmts.push(...cookieStmts);
   await db.batch(stmts);
   return done();
-});
+}
 
 embed.options('/api/v1/consent', (c) => c.body(null, 204, {
   'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400',

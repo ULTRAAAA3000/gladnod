@@ -58,6 +58,10 @@ If you paste tracking code into your theme by hand, change `<script>` to `<scrip
 
 == Frequently Asked Questions ==
 
+= My site has a Content-Security-Policy. What do I allow? =
+
+Add https://cdn.gladnod.cc to script-src. That is all the banner needs. Most sites have no such header and need nothing.
+
 = Do I need a Gladnod account? =
 
 Yes. The banner, its settings and the consent log live in your Gladnod dashboard. The account is free during the public beta.

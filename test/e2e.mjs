@@ -19,8 +19,8 @@ let step = 0;
 const ok = (msg) => console.log(`  ✓ ${++step}. ${msg}`);
 const assert = (cond, msg) => { if (!cond) throw new Error(`Assertion failed: ${msg}`); };
 const shot = async (page, name, full = true) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: full }); };
-function watch(page, label) {
-  page.on('console', (m) => { if (m.type() === 'error' && !/favicon|ERR_FAILED|net::|status of 40[01]/.test(m.text())) errors.push(`[${label}] ${m.text()}`); });
+function watch(page, label, allowCsp = false) {
+  page.on('console', (m) => { if (m.type() === 'error' && !/favicon|ERR_FAILED|net::|status of 40[01]/.test(m.text()) && !(allowCsp && /Content Security Policy/.test(m.text()))) errors.push(`[${label}] ${m.text()}`); });
   page.on('pageerror', (e) => errors.push(`[${label}] ${e.message}`));
 }
 
@@ -164,8 +164,11 @@ try {
   // 6. Visitor 2 (mobile, German, US time zone + GPC): auto language, reject all.
   const ctxM = await browser.newContext({ ...devices['iPhone 13'], locale: 'de-DE', timezoneId: 'Europe/Berlin' });
   await ctxM.addInitScript(() => { Object.defineProperty(navigator, 'globalPrivacyControl', { value: true }); });
-  await ctxM.route(`http://${DOMAIN}/**`, (route) => route.fulfill({ contentType: 'text/html', body: customerHtml(key, 'de') }));
-  const m = await ctxM.newPage(); watch(m, 'visitor2');
+  // This site has a strict Content-Security-Policy that allows only our script host, so the
+  // answer can't be sent with fetch and must arrive through the script fallback.
+  const siteCsp = `default-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' ${new URL(BASE).origin}`;
+  await ctxM.route(`http://${DOMAIN}/**`, (route) => route.fulfill({ contentType: 'text/html', headers: { 'Content-Security-Policy': siteCsp }, body: customerHtml(key, 'de') }));
+  const m = await ctxM.newPage(); watch(m, 'visitor2', true); // the blocked fetch is expected
   await m.goto(`http://${DOMAIN}/`);
   await m.waitForSelector('#gladnod .gn >> button[data-gn-act="reject"]');
   const title = await m.locator('#gladnod .gn h2').textContent();
@@ -175,7 +178,7 @@ try {
   await m.click('#gladnod .gn >> button[data-gn-act="reject"]');
   await m.waitForTimeout(800);
   assert(!(await m.evaluate(() => window.__analyticsRan || window.__marketingRan)), 'nothing runs after reject');
-  ok('visitor 2: German, mobile, reject all keeps everything blocked');
+  ok('visitor 2: German, mobile, strict CSP, reject all keeps everything blocked');
 
   // 7. Consent log in the dashboard.
   await a.goto(`${siteUrl}/log`);
