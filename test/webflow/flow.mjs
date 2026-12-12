@@ -26,6 +26,10 @@ r = await fetch(`${B}/webflow/callback?error=access_denied`, { redirect: 'manual
 check('denied install shows a message', r.status === 400 && (await r.text()).includes('nothing was changed'));
 r = await fetch(`${B}/webflow/callback?code=badcode&state=${st}`, { headers: { Cookie: stateCookie }, redirect: 'manual' });
 check('bad code → error page', r.status === 502);
+r = await fetch(`${B}/webflow/callback?code=goodcode`, { redirect: 'manual' });
+check('marketplace install without state works', r.status === 302 && r.headers.get('location') === '/webflow/setup');
+let ms0 = await mock({});
+check('marketplace install: token request without redirect_uri', ms0.calls.some((c) => c.includes('/oauth/access_token') && !c.includes('redirect_uri')));
 r = await fetch(`${B}/webflow/callback?code=goodcode&state=${st}`, { headers: { Cookie: stateCookie }, redirect: 'manual' });
 const tokenCookie = (r.headers.get('set-cookie') || '').split(/,(?=\s*__Host)/).map((x) => x.trim().split(';')[0]).find((x) => x.startsWith('__Host-gn_wf='));
 check('callback → setup with encrypted token cookie', r.status === 302 && r.headers.get('location') === '/webflow/setup' && tokenCookie && !tokenCookie.includes('wf_token_1'), r.headers.get('set-cookie'));

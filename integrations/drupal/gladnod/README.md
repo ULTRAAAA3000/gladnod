@@ -8,7 +8,7 @@ this module puts it first in `<head>`, before any other script.
 ## Requirements
 
 A free Gladnod account (gladnod.cc). The banner script is loaded from gladnod.cc; see
-https://gladnod.cc/privacy for what it stores (a random consent ID and the choice, no IP address).
+https://gladnod.cc/legal/privacy for what it stores (a random consent ID and the choice, no IP address).
 
 ## Installation
 

@@ -83,5 +83,5 @@ use the Gladnod template from the Community Template Gallery instead.
 ## Links
 
 - Docs: https://gladnod.cc/docs
-- Privacy policy: https://gladnod.cc/privacy
+- Privacy policy: https://gladnod.cc/legal/privacy
 - Issues: https://github.com/ULTRAAAA3000/gladnod/issues
