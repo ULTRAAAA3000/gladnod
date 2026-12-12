@@ -372,7 +372,7 @@
         (location.protocol === 'https:' ? '; Secure' : '') + (dom ? '; domain=' + dom : '');
       var lang = ui ? ui.lang : pickLang(cfg);
       shopify(c, false);
-      beacon({ k: cfg.key, id: id, c: short, mode: mode, lang: lang, h: cfg.hash, r: cfg.rev, u: location.pathname, gpc: gpc ? 1 : 0, ck: cookieNames() });
+      beacon({ k: cfg.key, id: id, c: short, mode: mode, lang: lang, h: cfg.hash, r: cfg.rev, u: location.pathname, hn: location.hostname, gpc: gpc ? 1 : 0, ck: cookieNames() });
       // Report cookies that tracking scripts set after consent, so the dashboard learns them.
       if (c.analytics || c.marketing || c.preferences) {
         var before = cookieNames().join(',');

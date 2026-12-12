@@ -78,6 +78,7 @@ sites.get('/:id', async (c) => {
     config: sanitizeConfig(JSON.parse(s.config)),
     scriptUrl: scriptUrl(c.env, s.key),
     snippet: snippet(c.env, s.key),
+    rejected: await c.env.FILES.get(`diag/${s.id}.json`).then((o) => (o ? o.json() : null)).catch(() => null),
     badge: limitsFor(c.env, c.get('user')!.plan).badge,
   });
 });
