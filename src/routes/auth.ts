@@ -202,6 +202,19 @@ auth.post('/password', requireUser, strict, async (c) => {
   return c.json({ ok: true });
 });
 
+/** Email preferences: weekly summary on or off. */
+auth.get('/prefs', requireUser, async (c) => {
+  const r = await c.env.DB.prepare('SELECT weekly_email, weekly_sent_at FROM users WHERE id = ?').bind(c.get('user')!.id).first<any>();
+  return c.json({ weeklyEmail: Boolean(r?.weekly_email), weeklySentAt: r?.weekly_sent_at ?? null, mail: mailReady(c.env) });
+});
+auth.post('/prefs', requireUser, async (c) => {
+  const b = await c.req.json<any>().catch(() => ({}));
+  if (typeof b.weeklyEmail !== 'boolean') return c.json({ error: 'Nothing to change.' }, 400);
+  await c.env.DB.prepare('UPDATE users SET weekly_email = ? WHERE id = ?').bind(b.weeklyEmail ? 1 : 0, c.get('user')!.id).run();
+  await audit(c.env, c.get('user')!.id, b.weeklyEmail ? 'weekly.on' : 'weekly.off');
+  return c.json({ ok: true });
+});
+
 auth.post('/delete-account', requireUser, strict, async (c) => {
   const user = c.get('user')!;
   const b = await c.req.json<any>().catch(() => ({}));

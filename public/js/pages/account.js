@@ -18,3 +18,17 @@ del.addEventListener('submit', async (e) => {
     location.href = '/';
   } catch (err) { showFormError(del, err, $('#delete-error')); } finally { setBusy(btn, false); }
 });
+
+// Weekly summary email on/off.
+const weekly = $('#weekly-email');
+api('/api/auth/prefs').then((p) => {
+  weekly.checked = p.weeklyEmail;
+  if (!p.mail) $('#weekly-note').prepend('Email isn’t set up on this server yet, so nothing is sent. ');
+}).catch(() => {});
+weekly.addEventListener('change', async () => {
+  weekly.disabled = true;
+  try {
+    await api('/api/auth/prefs', { method: 'POST', body: { weeklyEmail: weekly.checked } });
+    toast(weekly.checked ? 'Weekly summary turned on.' : 'Weekly summary turned off.');
+  } catch (e) { weekly.checked = !weekly.checked; toast(e.message); } finally { weekly.disabled = false; }
+});

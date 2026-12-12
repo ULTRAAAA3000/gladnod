@@ -19,8 +19,21 @@ function verifyNotice(user: SessionUser) {
 export function sitesPage(env: Env, user: SessionUser) {
   return appShell(env, user, 'sites', 'Sites', html`
 ${verifyNotice(user)}
-<div class="page-head"><div><h1>Your sites</h1><p class="sub" id="quota-line">&nbsp;</p></div></div>
+<div class="page-head"><div><h1>Your sites</h1><p class="sub" id="quota-line">&nbsp;</p></div>
+  <a class="btn btn-small" id="report-all" href="/app/report" hidden>PDF report</a></div>
 ${billingOn(env) ? '' : html`<div class="notice beta-note" id="beta-note"><p><b>Public beta: everything is free.</b> <span id="founder-line">Thanks for trying Gladnod early.</span></p></div>`}
+<section class="overview" id="overview" aria-label="All sites at a glance" hidden>
+  <div class="ov-figs">
+    <div class="ov-fig hi"><span class="l">Consent rate <span class="hint">last 7 days</span></span><span class="n" id="ov-rate">–</span><span class="d" id="ov-rate-d">&nbsp;</span></div>
+    <div class="ov-fig"><span class="l">Answers <span class="hint">last 30 days</span></span><span class="n" id="ov-total">0</span><span class="d" id="ov-total-d">&nbsp;</span></div>
+    <div class="ov-fig"><span class="l">Sites live</span><span class="n" id="ov-live">0</span><span class="d" id="ov-attn">&nbsp;</span></div>
+  </div>
+  <div class="ov-chart">
+    <div class="ov-chart-head"><b>Answers per day, all sites</b><div class="legend"><span><i class="a"></i>Accepted all</span><span><i class="c"></i>Chose some</span><span><i class="n"></i>Rejected all</span></div></div>
+    <div class="chart chart-sm" id="ov-chart" role="img" aria-label="Answers per day on all sites, last 30 days"></div>
+    <div class="chart-axis"><span id="ov-axis-start"></span><span>Today</span></div>
+  </div>
+</section>
 <div id="sites-empty" class="empty" hidden>
   ${face()}<h2>Add your first site.</h2><p class="muted">Type the domain where the banner should appear. You can restyle the banner afterwards.</p>
 </div>
@@ -33,7 +46,16 @@ ${billingOn(env) ? '' : html`<div class="notice beta-note" id="beta-note"><p><b>
     <button class="btn btn-primary" type="submit">Add site</button>
   </div>
 </form>
-<ul class="site-grid" id="site-list" aria-label="Sites"></ul>`, ['/js/pages/sites.js']);
+<div class="site-tools" id="site-tools" hidden>
+  <div class="field"><label class="sr" for="site-q">Search sites</label><input type="search" id="site-q" placeholder="Search by name or domain" autocomplete="off" maxlength="80"></div>
+  ${seg('site-filter', [['all', 'All'], ['attention', 'Needs a look'], ['live', 'Live'], ['idle', 'Not live']])}
+  <div class="field"><label class="sr" for="site-sort">Sort</label><select id="site-sort">
+    <option value="created">Oldest first</option><option value="name">Name A to Z</option><option value="answers">Most answers</option>
+    <option value="rate-high">Highest consent rate</option><option value="rate-low">Lowest consent rate</option></select></div>
+  <span class="small muted" id="site-count" aria-live="polite"></span>
+</div>
+<ul class="site-grid" id="site-list" aria-label="Sites"></ul>
+<p class="empty-filter muted" id="no-match" hidden>No sites match. <button class="btn btn-quiet btn-small" type="button" id="clear-filter">Show all sites</button></p>`, ['/js/pages/sites.js']);
 }
 
 type Tab = 'overview' | 'banner' | 'cookies' | 'log' | 'settings';
@@ -43,7 +65,8 @@ function siteShell(env: Env, user: SessionUser, siteId: string, tab: Tab, conten
   ];
   return appShell(env, user, 'sites', 'Site', html`
 <a class="crumb" href="/app">All sites</a>
-<div class="page-head"><div><h1 id="site-title">&nbsp;</h1><p class="sub" id="site-domain">&nbsp;</p></div></div>
+<div class="page-head"><div><h1 id="site-title">&nbsp;</h1><p class="sub" id="site-domain">&nbsp;</p></div>
+  <a class="btn btn-small" href="/app/report?site=${siteId}">PDF report</a></div>
 <nav class="tabs" aria-label="Site sections">
   ${tabs.map(([k, p, l]) => html`<a href="/app/sites/${siteId}${p}" ${k === tab ? raw('aria-current="page"') : ''}>${l}</a>`)}
 </nav>
@@ -62,18 +85,31 @@ export function siteOverviewPage(env: Env, user: SessionUser, siteId: string) {
   <p class="status-line" id="live-status"><span class="dot wait"></span><span>Checking…</span></p>
 </section>
 <div class="stats" id="stats">
-  <div class="stat hi"><span class="n" id="s-total">0</span><span class="l">Answers, last 30 days</span></div>
-  <div class="stat"><span class="n" id="s-all">0%</span><span class="l">Accepted all</span></div>
-  <div class="stat"><span class="n" id="s-none">0%</span><span class="l">Rejected all</span></div>
+  <div class="stat hi"><span class="n" id="s-rate">–</span><span class="l">Consent rate, last 7 days</span><span class="d" id="s-rate-d"></span></div>
+  <div class="stat"><span class="n" id="s-total">0</span><span class="l">Answers, last 30 days</span></div>
   <div class="stat"><span class="n" id="s-custom">0%</span><span class="l">Chose some</span></div>
+  <div class="stat"><span class="n" id="s-none">0%</span><span class="l">Rejected all</span></div>
 </div>
+<section class="panel tips" aria-labelledby="tips-h" id="tips-box" hidden>
+  <h2 id="tips-h">Raise your consent rate, fairly</h2>
+  <p class="sub">Consent rate is the share of visitors who accept all cookies. These changes help without hiding “Reject all”.</p>
+  <ol class="tip-list" id="tips"></ol>
+</section>
 <section class="panel" aria-labelledby="chart-h">
   <h2 id="chart-h">Answers per day</h2>
   <div class="legend"><span><i class="a"></i>Accepted all</span><span><i class="c"></i>Chose some</span><span><i class="n"></i>Rejected all</span></div>
   <div class="chart" id="chart" role="img" aria-label="Answers per day for the last 30 days"></div>
   <div class="chart-axis"><span id="axis-start"></span><span id="axis-end"></span></div>
   <p class="small muted" id="cat-line"></p>
-</section>`, ['/js/pages/site-overview.js']);
+</section>
+<div class="split-cols">
+  <section class="panel" aria-labelledby="geo-h"><h2 id="geo-h">Countries</h2>
+    <p class="small muted">Answers and consent rate by visitor country, last 30 days.</p>
+    <ul class="breakdown" id="countries"></ul></section>
+  <section class="panel" aria-labelledby="dev-h"><h2 id="dev-h">Devices</h2>
+    <p class="small muted">Counted per answer. We keep totals only: no IP addresses, no visitor profiles.</p>
+    <ul class="breakdown" id="devices"></ul></section>
+</div>`, ['/js/pages/site-overview.js']);
 }
 
 export function siteBannerPage(env: Env, user: SessionUser, siteId: string) {
@@ -177,6 +213,11 @@ ${verifyNotice(user)}
   <div class="field"><label for="password">New password</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="10">${err('password')}</div>
   <button class="btn btn-primary" type="submit">Change password</button>
 </form>
+<section class="panel" aria-labelledby="mail-h">
+  <h2 id="mail-h">Emails</h2>
+  <label class="check"><input type="checkbox" id="weekly-email"> Weekly summary: answers, consent rate and anything that needs a look on your sites</label>
+  <p class="small muted field" id="weekly-note">Sent once a week when your sites had answers. <a href="/app/account/weekly-preview" target="_blank" rel="noopener">See this week’s summary</a></p>
+</section>
 <form id="delete-form" class="panel" novalidate>
   <h2>Delete account</h2>
   <p class="sub">Deletes your account, all sites, banners and consent logs. Banners on your sites stop loading.</p>

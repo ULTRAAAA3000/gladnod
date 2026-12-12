@@ -8,6 +8,7 @@ import { FOUNDING_SEATS, betaMaxSites, billingOn, limitsFor, planOf, siteQuota }
 import { isValidCookieName } from '../lib/vendors';
 import { DAY, clampStr, dayKey, normalizeDomain, now, publicKey, randomId } from '../lib/util';
 import { deleteSiteFiles } from './auth';
+import { accountOverview, breakdown, summarise, tipsFor } from '../lib/insights';
 
 const sites = new Hono<AppEnv>();
 sites.use('*', requireUser, rateLimit('RL_API', 'app'));
@@ -23,18 +24,15 @@ const notFound = (c: Context<AppEnv>) => c.json({ error: 'Site not found.' }, 40
 
 sites.get('/', async (c) => {
   const u = c.get('user')!;
-  const since = dayKey(now() - 29 * DAY);
-  const rows = await c.env.DB.prepare(`SELECT s.id, s.key, s.name, s.domain, s.config, s.last_seen_at, s.created_at,
-      COALESCE(SUM(d.accept_all), 0) AS accept_all, COALESCE(SUM(d.reject_all), 0) AS reject_all, COALESCE(SUM(d.custom), 0) AS custom
-    FROM sites s LEFT JOIN consent_daily d ON d.site_id = s.id AND d.day >= ? WHERE s.user_id = ? GROUP BY s.id ORDER BY s.created_at`)
-    .bind(since, u.id).all<any>();
+  const { sites: rows, overview } = await accountOverview(c.env, u.id, 30);
   let founder: number | null = null;
   if (!billingOn(c.env)) {
     const r = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM users WHERE created_at <= (SELECT created_at FROM users WHERE id = ?)').bind(u.id).first<{ n: number }>();
     founder = r?.n ?? null;
   }
   return c.json({
-    sites: rows.results.map((r) => ({ ...r, config: sanitizeConfig(JSON.parse(r.config)) })),
+    sites: rows.map(({ rejected_host, ...r }) => ({ ...r, config: sanitizeConfig(JSON.parse(r.config)) })),
+    overview,
     quota: siteQuota(c.env, u), plan: planOf(u.plan), beta: !billingOn(c.env), founder, foundingSeats: FOUNDING_SEATS,
   });
 });
@@ -137,17 +135,17 @@ sites.get('/:id/stats', async (c) => {
   const s = await ownSite(c);
   if (!s) return notFound(c);
   const days = Math.min(90, Math.max(7, Number(c.req.query('days')) || 30));
-  const rows = await c.env.DB.prepare('SELECT day, accept_all, reject_all, custom FROM consent_daily WHERE site_id = ? AND day >= ? ORDER BY day')
-    .bind(s.id, dayKey(now() - (days - 1) * DAY)).all<any>();
-  const byDay = new Map(rows.results.map((r) => [r.day, r]));
-  const series = Array.from({ length: days }, (_, i) => {
-    const day = dayKey(now() - (days - 1 - i) * DAY);
-    const r = byDay.get(day);
-    return { day, all: r?.accept_all ?? 0, none: r?.reject_all ?? 0, custom: r?.custom ?? 0 };
-  });
+  const rows = await c.env.DB.prepare('SELECT site_id, day, accept_all, reject_all, custom FROM consent_daily WHERE site_id = ? AND day >= ?')
+    .bind(s.id, dayKey(now() - Math.max(days - 1, 13) * DAY)).all<any>();
+  const sum = summarise(rows.results, days);
+  const series = sum.series;
   const cats = await c.env.DB.prepare(`SELECT COUNT(*) AS n, SUM(analytics) AS analytics, SUM(marketing) AS marketing, SUM(preferences) AS preferences, SUM(gpc) AS gpc
     FROM consents WHERE site_id = ? AND created_at >= ?`).bind(s.id, now() - days * DAY).first<any>();
-  return c.json({ series, categories: cats });
+  const ck = await c.env.DB.prepare('SELECT category, COUNT(*) AS n FROM cookies WHERE site_id = ? GROUP BY category').bind(s.id).all<{ category: string; n: number }>();
+  const cookieCats = Object.fromEntries(ck.results.map((r) => [r.category, r.n]));
+  const split = await breakdown(c.env, [s.id], days);
+  const tips = tipsFor(s.id, sanitizeConfig(JSON.parse(s.config)), cookieCats, { week: sum.week, devices: split.devices });
+  return c.json({ series, categories: cats, week: sum.week, breakdown: split, tips });
 });
 
 sites.get('/:id/consents', async (c) => {

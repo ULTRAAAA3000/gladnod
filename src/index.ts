@@ -22,6 +22,9 @@ import {
   accountPage, adminPage, billingPage, siteBannerPage, siteCookiesPage, siteLogPage, siteOverviewPage, siteSettingsPage, sitesPage,
 } from './views/app';
 import { privacyPolicy } from './legal/privacy';
+import { reportPage } from './views/report';
+import { checkUnsubscribe, weeklyMail } from './lib/weekly';
+import { html } from 'hono/html';
 import { termsOfService } from './legal/terms';
 import { dpa } from './legal/dpa';
 
@@ -153,6 +156,32 @@ app.get('/app/sites/:id/log', (c) => c.html(siteLogPage(c.env, c.get('user')!, s
 app.get('/app/sites/:id/settings', (c) => c.html(siteSettingsPage(c.env, c.get('user')!, sid(c))));
 app.get('/app/billing', (c) => (billingOn(c.env) ? c.html(billingPage(c.env, c.get('user')!)) : c.redirect('/app')));
 app.get('/app/account', (c) => c.html(accountPage(c.env, c.get('user')!)));
+app.get('/app/report', async (c) => {
+  const days = [7, 30, 90].includes(Number(c.req.query('days'))) ? Number(c.req.query('days')) : 30;
+  const site = c.req.query('site') ? String(c.req.query('site')).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) : null;
+  const out = await reportPage(c.env, c.get('user')!, site, days);
+  return out ? c.html(out) : c.html(notFound(c.env), 404);
+});
+// What this week's summary email would look like for the signed-in account.
+app.get('/app/account/weekly-preview', async (c) => {
+  const mail = await weeklyMail(c.env, c.get('user')!);
+  return c.html(mail?.html ?? '<!doctype html><meta charset="utf-8"><title>Weekly summary</title><p style="font:16px system-ui;padding:40px">No answers on your sites in the last two weeks, so there is no summary to send yet.</p>');
+});
+// Weekly summary opt-out: signed link from the email. GET asks, POST (also one-click from mail apps) turns it off.
+app.get('/email/unsubscribe', async (c) => {
+  const u = c.req.query('u') || '', t = c.req.query('t') || '';
+  if (!(await checkUnsubscribe(c.env, u, t))) return c.html(notFound(c.env), 404);
+  return c.html(proseShell(c.env, null, 'Weekly summary', html`<h1>Turn off weekly summaries?</h1>
+    <p>You’ll stop getting the weekly email about your sites’ cookie answers. Your banners and dashboard stay as they are.</p>
+    <form method="post" action="/email/unsubscribe?u=${u}&t=${t}"><button class="btn btn-primary" type="submit">Turn off weekly summaries</button></form>`, undefined, [], { noindex: true }));
+});
+app.post('/email/unsubscribe', async (c) => {
+  const u = c.req.query('u') || '', t = c.req.query('t') || '';
+  if (!(await checkUnsubscribe(c.env, u, t))) return c.json({ error: 'Invalid link.' }, 404);
+  await c.env.DB.prepare('UPDATE users SET weekly_email = 0 WHERE id = ?').bind(u).run();
+  return c.html(proseShell(c.env, null, 'Weekly summary', html`<h1>Done.</h1>
+    <p>You won’t get weekly summaries any more. To turn them back on, open <a href="/app/account">Account</a> in your dashboard.</p>`, undefined, [], { noindex: true }));
+});
 app.get('/admin', (c) => (isSuperadmin(c.env, c.get('user')) ? c.html(adminPage(c.env, c.get('user')!)) : c.html(notFound(c.env), 404)));
 
 app.notFound((c) => (c.req.path.startsWith('/api/') ? c.json({ error: 'Not found.' }, 404) : c.html(notFound(c.env), 404)));

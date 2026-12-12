@@ -41,6 +41,8 @@ const browserOf = (ua: string) => {
   const name = BROWSERS.find(([re]) => re.test(ua))?.[1] || 'Other';
   return `${name}${/Mobile|Android|iPhone/.test(ua) ? ' mobile' : ''}`;
 };
+/** Device type for the aggregate breakdown. Tablets first: iPad and Android tablets have no "Mobile" token. */
+export const deviceOf = (ua: string) => (/iPad|Tablet|PlayBook|Silk|Android(?!.*Mobile)/i.test(ua) ? 'tablet' : /Mobi|iPhone|iPod|Android/i.test(ua) ? 'mobile' : 'desktop');
 const bit = (v: unknown) => (v === 1 || v === true ? 1 : 0);
 
 /** Cookie names learned from visitors' browsers, per site. Stops anonymous callers from filling the database. */
@@ -161,6 +163,15 @@ async function saveConsent(c: Context<AppEnv>, raw: string): Promise<Response> {
       ON CONFLICT(site_id, day) DO UPDATE SET accept_all = accept_all + excluded.accept_all, reject_all = reject_all + excluded.reject_all, custom = custom + excluded.custom`)
       .bind(site.id, day, choice === 'all' ? 1 : 0, choice === 'none' ? 1 : 0, choice === 'custom' ? 1 : 0),
   ];
+  // Aggregate counters by country and device (no visitor-level data), for the dashboard breakdown.
+  const ua = c.req.header('User-Agent') || '';
+  const cc = String((c.req.raw as any).cf?.country || '').toUpperCase();
+  const country = /^[A-Z]{2}$/.test(cc) && cc !== 'XX' && cc !== 'T1' ? cc : '??';
+  for (const [dim, val] of [['country', country], ['device', deviceOf(ua)]]) {
+    stmts.push(db.prepare(`INSERT INTO consent_dims (site_id, day, dim, val, total, accept_all, reject_all) VALUES (?, ?, ?, ?, 1, ?, ?)
+      ON CONFLICT(site_id, day, dim, val) DO UPDATE SET total = total + 1, accept_all = accept_all + excluded.accept_all, reject_all = reject_all + excluded.reject_all`)
+      .bind(site.id, day, dim, val, choice === 'all' ? 1 : 0, choice === 'none' ? 1 : 0));
+  }
 
   // Free plan: full records up to a monthly cap, daily counts always.
   const cap = limitsFor(c.env, site.plan).monthlyLog;
@@ -174,7 +185,7 @@ async function saveConsent(c: Context<AppEnv>, raw: string): Promise<Response> {
     stmts.push(db.prepare(`INSERT INTO consents (site_id, consent_id, choice, analytics, marketing, preferences, gpc, mode, lang, config_hash, revision, url, country, browser, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(site.id, b.id, choice, a, mk, p, bit(b.gpc), b.mode === 'optout' ? 'optout' : 'optin', lang,
       typeof b.h === 'string' ? b.h.slice(0, 16) : null, Number.isInteger(b.r) ? b.r : site.revision, url || null,
-      String((c.req.raw as any).cf?.country || '').slice(0, 2) || null, browserOf(c.req.header('User-Agent') || ''), t));
+      String((c.req.raw as any).cf?.country || '').slice(0, 2) || null, browserOf(ua), t));
   }
   const via = VIAS.includes(b.via) ? b.via : null;
   const pf = PLATFORMS.includes(b.pf) ? b.pf : null;
