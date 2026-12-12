@@ -12,7 +12,10 @@
     "deploy": "wrangler deploy",
     "typecheck": "tsc",
     "test": "node test/e2e.mjs",
-    "wp:zip": "sh scripts/wp-zip.sh"
+    "wp:zip": "sh scripts/wp-zip.sh",
+    "integrations:zip": "sh scripts/integrations-zip.sh",
+    "gtm:build": "python3 integrations/gtm/build.py",
+    "assets:listing": "node scripts/listing-assets.mjs"
   },
   "dependencies": {
     "hono": "^4.13.24"

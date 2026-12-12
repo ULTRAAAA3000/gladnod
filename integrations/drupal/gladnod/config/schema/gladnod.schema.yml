@@ -1,0 +1,7 @@
+gladnod.settings:
+  type: config_object
+  label: 'Gladnod settings'
+  mapping:
+    script_url:
+      type: uri
+      label: 'Banner script URL'

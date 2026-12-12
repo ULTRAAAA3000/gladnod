@@ -5,3 +5,6 @@ node_modules/
 /tmp/
 test-results/
 shots/
+integrations/framer/node_modules/
+integrations/framer/dist/
+integrations/framer/plugin.zip

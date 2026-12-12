@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="plugin" group="system" method="upgrade">
+	<name>plg_system_gladnod</name>
+	<author>Gladnod</author>
+	<creationDate>2026-12</creationDate>
+	<copyright>(C) 2026 AKERR-SHY s.r.o.</copyright>
+	<license>GNU General Public License version 2 or later; see LICENSE.txt</license>
+	<authorUrl>https://gladnod.cc</authorUrl>
+	<version>0.1.0</version>
+	<description>PLG_SYSTEM_GLADNOD_XML_DESCRIPTION</description>
+	<namespace path="src">Gladnod\Plugin\System\Gladnod</namespace>
+	<files>
+		<folder plugin="gladnod">services</folder>
+		<folder>src</folder>
+		<filename>LICENSE.txt</filename>
+	</files>
+	<languages folder="language">
+		<language tag="en-GB">en-GB/plg_system_gladnod.ini</language>
+		<language tag="en-GB">en-GB/plg_system_gladnod.sys.ini</language>
+	</languages>
+	<config>
+		<fields name="params">
+			<fieldset name="basic">
+				<field name="snippet" type="textarea" rows="3" filter="raw"
+					label="PLG_SYSTEM_GLADNOD_FIELD_SNIPPET_LABEL"
+					description="PLG_SYSTEM_GLADNOD_FIELD_SNIPPET_DESC"
+					hint="&lt;script src=&quot;https://gladnod.cc/s/abcd2345.js&quot;&gt;&lt;/script&gt;" />
+				<field name="note_signup" type="note" class="alert alert-info"
+					description="PLG_SYSTEM_GLADNOD_NOTE_SIGNUP" />
+			</fieldset>
+		</fields>
+	</config>
+	<updateservers>
+		<server type="extension" priority="1" name="Gladnod Cookie Consent">https://gladnod.cc/downloads/joomla-update.xml</server>
+	</updateservers>
+</extension>

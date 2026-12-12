@@ -1,0 +1,6 @@
+name: 'Gladnod Cookie Consent'
+type: module
+description: 'Cookie consent banner (GDPR, UK, US) with Google Consent Mode v2, powered by Gladnod.'
+package: 'Privacy'
+core_version_requirement: ^10 || ^11
+configure: gladnod.settings

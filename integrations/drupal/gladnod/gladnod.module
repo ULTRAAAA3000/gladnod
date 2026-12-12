@@ -1,0 +1,38 @@
+<?php
+
+/**
+ * @file
+ * Adds the Gladnod cookie banner script first in <head> on public pages.
+ */
+
+use Drupal\Core\Routing\RouteMatchInterface;
+
+/**
+ * Implements hook_page_attachments().
+ */
+function gladnod_page_attachments(array &$attachments) {
+  $config = \Drupal::config('gladnod.settings');
+  $attachments['#cache']['tags'][] = 'config:gladnod.settings';
+  $url = (string) $config->get('script_url');
+  if ($url === '' || \Drupal::service('router.admin_context')->isAdminRoute()) {
+    return;
+  }
+  $attachments['#attached']['html_head'][] = [
+    [
+      '#tag' => 'script',
+      '#attributes' => ['src' => $url, 'data-cfasync' => 'false'],
+      // Before every other script, so Consent Mode defaults are set first.
+      '#weight' => -1000,
+    ],
+    'gladnod_banner',
+  ];
+}
+
+/**
+ * Implements hook_help().
+ */
+function gladnod_help($route_name, RouteMatchInterface $route_match) {
+  if ($route_name === 'help.page.gladnod') {
+    return '<p>' . t('Shows your Gladnod cookie consent banner. Paste your site key or snippet on the <a href=":url">settings page</a>. Create a free account at <a href="https://gladnod.cc">gladnod.cc</a>.', [':url' => '/admin/config/system/gladnod']) . '</p>';
+  }
+}

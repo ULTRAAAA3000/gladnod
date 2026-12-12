@@ -1,0 +1,7 @@
+gladnod.settings:
+  path: '/admin/config/system/gladnod'
+  defaults:
+    _form: '\Drupal\gladnod\Form\SettingsForm'
+    _title: 'Gladnod Cookie Consent'
+  requirements:
+    _permission: 'administer site configuration'

@@ -1,3 +1,4 @@
+import { platformLinks } from './guides';
 import { html, raw } from 'hono/html';
 import type { Env, SessionUser } from '../env';
 import { botTraps, face, page, siteFooter, siteHeader, type H } from './layout';
@@ -176,9 +177,9 @@ ${siteFooter(env)}`,
   });
 }
 
-export function proseShell(env: Env, user: SessionUser | null, title: string, content: H, description?: string) {
+export function proseShell(env: Env, user: SessionUser | null, title: string, content: H, description?: string, scripts?: string[]) {
   return page({
-    env, title: `${title} | ${env.APP_NAME}`, description,
+    env, title: `${title} | ${env.APP_NAME}`, description, scripts,
     body: html`${siteHeader(env, user)}<main id="main" class="prose-page"><div class="wrap prose">${content}</div></main>${siteFooter(env)}`,
   });
 }
@@ -187,6 +188,8 @@ export function docsPage(env: Env, user: SessionUser | null) {
   return proseShell(env, user, 'Install guide', html`
 <h1>Install guide</h1>
 <p class="lede">One script tag shows the banner. A small change to your tracking tags makes them wait for consent.</p>
+<p><b>Step by step for your platform:</b></p>
+<p class="toc">${platformLinks()}</p>
 <nav class="toc" aria-label="On this page">
   <a class="chip" href="#snippet">Snippet</a><a class="chip" href="#block">Blocking scripts</a><a class="chip" href="#gcm">Consent Mode</a>
   <a class="chip" href="#reopen">Settings link</a><a class="chip" href="#declaration">Cookie list</a><a class="chip" href="#api">JavaScript API</a><a class="chip" href="#modes">EU and US modes</a><a class="chip" href="#wordpress">WordPress</a>
