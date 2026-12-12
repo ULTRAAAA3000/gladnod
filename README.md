@@ -33,8 +33,17 @@ No external LLM APIs, no paid third-party services except Paddle (takes a cut of
 ## Security
 
 - Passwords: PBKDF2-SHA256 (100k, Workers max) with per-user salt, then HMAC
-  with a secret `PEPPER` that is not in the database. Account lockout after 5
-  failures for 15 minutes. Equal timing for unknown emails.
+  with a secret `PEPPER` that is not in the database. Lockout after 5
+  failures for 15 minutes, counted per account and client network (so a
+  stranger can't lock the owner out); 100 failures from all networks pause the
+  whole account. Equal timing for unknown emails.
+- Email codes: 5 guesses per code (penalty charged atomically before checking),
+  20 wrong guesses and 6 code mails per account a day; one reset mail per
+  account every 2 minutes; sign-up names that look like links are dropped from
+  mail greetings. Without Turnstile, sign-ups are capped at 30 an hour.
+- The CDN host (`CDN_URL`) answers only `/s/` and `/api/v1/`; the dashboard
+  and its API live only on `APP_URL`. Paddle events older than the last one
+  applied are ignored. `npm run test:security` checks all of this.
 - Sessions: random 256-bit token in an `HttpOnly; Secure; SameSite=Strict`
   `__Host-` cookie; only its SHA-256 is stored. Reset/verify tokens likewise
   hashed and single-use; the token travels in the URL fragment.

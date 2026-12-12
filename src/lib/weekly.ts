@@ -1,6 +1,6 @@
 import type { Env } from '../env';
 import { accountOverview, rate, type Issue, type Week } from './insights';
-import { build, mailReady, sendMail, type Mail } from './mail';
+import { build, greetName, mailReady, sendMail, type Mail } from './mail';
 import { DAY, hmacHex, now, safeEqual } from './util';
 
 /**
@@ -42,7 +42,7 @@ export async function weeklyMail(env: Env, user: { id: string; name: string }): 
     s.week.cur.total ? `${fmt(s.week.cur.total)} answers · ${pctOf(s.week.cur)} yes` : 'no answers this week']);
   if (ranked.length > 10) rows.push([`${ranked.length - 10} more sites`, 'see the dashboard']);
   const issues = sites.flatMap((s) => s.health.filter((i: Issue) => i.level !== 'info').map((i: Issue) => `${s.name || s.domain}: ${i.text}`));
-  const first = user.name.split(' ')[0] || 'there';
+  const first = greetName(user.name, 'there');
   return {
     ...build(env, `Your week: ${fmt(w.cur.total)} answers, ${pctOf(w.cur)} said yes`, `${fmt(w.cur.total)} cookie answers on your sites in the last 7 days.`, {
       heading: `Hi ${first}, here’s your week`,

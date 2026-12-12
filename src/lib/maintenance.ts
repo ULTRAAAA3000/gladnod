@@ -50,6 +50,7 @@ export async function dailyMaintenance(env: Env) {
   await env.DB.batch([
     env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(t),
     env.DB.prepare('DELETE FROM tokens WHERE expires_at < ?').bind(t),
+    env.DB.prepare('DELETE FROM login_fails WHERE updated_at < ?').bind(t - DAY),
     env.DB.prepare('DELETE FROM audit_log WHERE created_at < ?').bind(t - 2 * 365 * DAY),
     env.DB.prepare('DELETE FROM consent_daily WHERE day < ?').bind(dayKey(t - 2 * 365 * DAY)),
     env.DB.prepare('DELETE FROM consent_dims WHERE day < ?').bind(dayKey(t - 400 * DAY)),

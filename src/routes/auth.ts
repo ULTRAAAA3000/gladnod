@@ -1,12 +1,21 @@
 import { Hono } from 'hono';
 import type { AppEnv, Env } from '../env';
-import { DAY, EMAIL_RE, clampStr, hashPassword, now, randomId, sha256, verifyPassword } from '../lib/util';
-import { audit, createSession, destroySession, looksLikeBot, rateLimit, requireUser, verifyTurnstile } from '../lib/security';
+import { DAY, EMAIL_RE, b64url, clampStr, hashPassword, hmac, now, randomId, sha256, verifyPassword } from '../lib/util';
+import { audit, createSession, destroySession, ipBucket, looksLikeBot, rateLimit, requireUser, turnstileEnabled, verifyTurnstile } from '../lib/security';
 import { emails, mailReady, sendMail } from '../lib/mail';
 import { scriptsBucket } from '../lib/banner';
 
 const MAX_FAILS = 5;
 const LOCK_MS = 15 * 60 * 1000;
+/** Failures from all networks together before the whole account pauses (a wide, distributed attack). */
+const MAX_FAILS_ALL = 100;
+/** Without Turnstile: at most this many new accounts per hour on the whole platform (protects the mail quota). */
+const SIGNUPS_PER_HOUR_NO_CAPTCHA = 30;
+/** Verification codes: sends and wrong guesses per account per day. */
+const MAX_CODES_PER_DAY = 6;
+const MAX_CODE_FAILS_PER_DAY = 20;
+/** No second reset email for the same account within this time. */
+const RESET_GAP = 2 * 60 * 1000;
 const auth = new Hono<AppEnv>();
 const strict = rateLimit('RL_STRICT', 'auth');
 const antiSpam = 'The anti-spam check failed. Reload the page and try again.';
@@ -30,11 +39,10 @@ async function issueToken(env: Env, userId: string, kind: 'verify' | 'reset', tt
 
 async function consumeToken(env: Env, token: unknown, kind: 'verify' | 'reset'): Promise<string | null> {
   if (typeof token !== 'string' || token.length < 20 || token.length > 64) return null;
-  const hash = await sha256(token);
-  const row = await env.DB.prepare('SELECT user_id FROM tokens WHERE id_hash = ? AND kind = ? AND expires_at > ?').bind(hash, kind, now()).first<{ user_id: string }>();
-  if (!row) return null;
-  await env.DB.prepare('DELETE FROM tokens WHERE id_hash = ?').bind(hash).run();
-  return row.user_id;
+  // One statement, so two requests with the same link can't both use it.
+  const row = await env.DB.prepare('DELETE FROM tokens WHERE id_hash = ? AND kind = ? AND expires_at > ? RETURNING user_id')
+    .bind(await sha256(token), kind, now()).first<{ user_id: string }>();
+  return row?.user_id ?? null;
 }
 
 /**
@@ -47,7 +55,14 @@ const CODE_PENALTY = 3 * 60 * 1000;
 const RESEND_GAP = 60 * 1000;
 const codeHash = (env: Env, userId: string, code: string) => sha256(`${env.PEPPER}:code:${userId}:${code}`);
 
+/** Times an audit action was logged for an account in the last 24 hours. */
+async function countToday(env: Env, userId: string, action: string) {
+  const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM audit_log WHERE user_id = ? AND action = ? AND created_at > ?').bind(userId, action, now() - DAY).first<{ n: number }>();
+  return r?.n ?? 0;
+}
+
 export async function sendVerifyCode(env: Env, userId: string, email: string, name: string) {
+  await audit(env, userId, 'email.code_sent');
   const n = crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000;
   const code = String(n).padStart(6, '0');
   await env.DB.batch([
@@ -64,6 +79,11 @@ auth.post('/signup', strict, async (c) => {
   if (!b) return c.json({ error: 'Invalid request.' }, 400);
   if (looksLikeBot(b)) return c.json({ error: 'Your form could not be verified. Reload the page and try again.' }, 400);
   if (!(await verifyTurnstile(c.env, b.turnstile))) return c.json({ error: antiSpam }, 400);
+  if (!turnstileEnabled(c.env)) {
+    // No CAPTCHA yet: cap sign-ups platform-wide, so a bot can't burn the daily mail quota with codes to strangers.
+    const recent = await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM users WHERE created_at > ? AND signup_src IS NOT 'shopify'`).bind(now() - 3600_000).first<{ n: number }>();
+    if ((recent?.n ?? 0) >= SIGNUPS_PER_HOUR_NO_CAPTCHA) return c.json({ error: 'Lots of people are signing up right now. Try again in an hour.' }, 429);
+  }
   const name = clampStr(b.name, 120);
   const email = clampStr(b.email, 254).toLowerCase();
   const errors: Record<string, string> = {};
@@ -94,16 +114,31 @@ auth.post('/login', strict, async (c) => {
   const fail = () => c.json({ error: 'Email or password is incorrect.' }, 401);
   const u = await c.env.DB.prepare('SELECT id, pw_hash, pw_salt, failed_logins, locked_until, disabled FROM users WHERE email = ?').bind(email).first<any>();
   if (!u) { await hashPassword(password, 'x', c.env.PEPPER); return fail(); } // equal timing for unknown emails
-  if (u.disabled) return fail();
-  if (u.locked_until > now()) return c.json({ error: 'Too many failed attempts. This account is locked for 15 minutes.' }, 429);
+  if (u.disabled) { await hashPassword(password, 'x', c.env.PEPPER); return fail(); }
+  const t = now();
+  // Lockout counts per account and client network, so a stranger guessing from elsewhere
+  // locks only themselves out, not the owner. A wide attack from many networks still
+  // pauses the account as a whole (users.failed_logins, MAX_FAILS_ALL).
+  const key = b64url(await hmac(c.env.PEPPER, `login:${u.id}:${ipBucket(c.req.header('CF-Connecting-IP') || 'local')}`)).slice(0, 32);
+  const mine = await c.env.DB.prepare('SELECT n, locked_until FROM login_fails WHERE key = ?').bind(key).first<{ n: number; locked_until: number }>();
+  if ((mine && mine.locked_until > t) || u.locked_until > t) return c.json({ error: 'Too many failed attempts. Wait 15 minutes, or reset your password.' }, 429);
   if (!(await verifyPassword(password, u.pw_salt, u.pw_hash, c.env.PEPPER))) {
-    const fails = u.failed_logins + 1;
-    await c.env.DB.prepare('UPDATE users SET failed_logins = ?, locked_until = ? WHERE id = ?')
-      .bind(fails >= MAX_FAILS ? 0 : fails, fails >= MAX_FAILS ? now() + LOCK_MS : 0, u.id).run();
-    await audit(c.env, u.id, fails >= MAX_FAILS ? 'login.locked' : 'login.failed');
+    const n = (mine?.n ?? 0) + 1;
+    const all = u.failed_logins + 1;
+    await c.env.DB.batch([
+      c.env.DB.prepare(`INSERT INTO login_fails (key, user_id, n, locked_until, updated_at) VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(key) DO UPDATE SET n = excluded.n, locked_until = excluded.locked_until, updated_at = excluded.updated_at`)
+        .bind(key, u.id, n >= MAX_FAILS ? 0 : n, n >= MAX_FAILS ? t + LOCK_MS : 0, t),
+      c.env.DB.prepare('UPDATE users SET failed_logins = ?, locked_until = ? WHERE id = ?')
+        .bind(all >= MAX_FAILS_ALL ? 0 : all, all >= MAX_FAILS_ALL ? t + LOCK_MS : 0, u.id),
+    ]);
+    await audit(c.env, u.id, n >= MAX_FAILS || all >= MAX_FAILS_ALL ? 'login.locked' : 'login.failed');
     return fail();
   }
-  await c.env.DB.prepare('UPDATE users SET failed_logins = 0, locked_until = 0, last_login_at = ? WHERE id = ?').bind(now(), u.id).run();
+  await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE users SET failed_logins = 0, locked_until = 0, last_login_at = ? WHERE id = ?').bind(t, u.id),
+    c.env.DB.prepare('DELETE FROM login_fails WHERE key = ?').bind(key),
+  ]);
   await audit(c.env, u.id, 'login.ok');
   await createSession(c, u.id);
   return c.json({ ok: true });
@@ -120,7 +155,9 @@ auth.post('/forgot', strict, async (c) => {
   if (!(await verifyTurnstile(c.env, b.turnstile))) return c.json({ error: antiSpam }, 400);
   const email = clampStr(b.email, 254).toLowerCase();
   const u = await c.env.DB.prepare('SELECT id FROM users WHERE email = ? AND disabled = 0').bind(email).first<{ id: string }>();
-  if (u) {
+  // One mail per account every two minutes, so the form can't be used to flood someone's inbox.
+  const recent = u && await c.env.DB.prepare(`SELECT 1 FROM tokens WHERE user_id = ? AND kind = 'reset' AND expires_at > ?`).bind(u.id, now() + 60 * 60 * 1000 - RESET_GAP).first();
+  if (u && !recent) {
     const token = await issueToken(c.env, u.id, 'reset', 60 * 60 * 1000);
     c.executionCtx.waitUntil(sendMail(c.env, email, emails.reset(c.env, `${c.env.APP_URL.replace(/\/$/, '')}/reset#${token}`)));
     await audit(c.env, u.id, 'password.reset_requested');
@@ -139,6 +176,7 @@ auth.post('/reset', strict, async (c) => {
     c.env.DB.prepare('UPDATE users SET pw_hash = ?, pw_salt = ?, failed_logins = 0, locked_until = 0, email_verified = 1 WHERE id = ?')
       .bind(await hashPassword(b.password, salt, c.env.PEPPER), salt, userId),
     c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(userId),
+    c.env.DB.prepare('DELETE FROM login_fails WHERE user_id = ?').bind(userId),
   ]);
   await audit(c.env, userId, 'password.reset');
   await createSession(c, userId);
@@ -160,10 +198,13 @@ auth.post('/verify/code', requireUser, strict, async (c) => {
   const b = await c.req.json<any>().catch(() => ({}));
   const code = String(b.code ?? '').replace(/\D/g, '');
   if (code.length !== 6) return c.json({ error: 'Enter the 6-digit code from the email.', fields: { code: 'Enter 6 digits.' } }, 400);
-  const row = await c.env.DB.prepare(`SELECT id_hash FROM tokens WHERE user_id = ? AND kind = 'code' AND expires_at > ?`).bind(u.id, now()).first<{ id_hash: string }>();
+  if ((await countToday(c.env, u.id, 'email.code_failed')) >= MAX_CODE_FAILS_PER_DAY)
+    return c.json({ error: 'Too many wrong codes today. Try again tomorrow.', code: 'expired' }, 429);
+  // Every attempt pays the penalty first, in one statement, so parallel guesses can't share one code's time.
+  const row = await c.env.DB.prepare(`UPDATE tokens SET expires_at = expires_at - ? WHERE user_id = ? AND kind = 'code' AND expires_at > ? RETURNING id_hash`)
+    .bind(CODE_PENALTY, u.id, now()).first<{ id_hash: string }>();
   if (!row) return c.json({ error: 'This code has expired. Send a new one.', code: 'expired' }, 400);
   if (row.id_hash !== (await codeHash(c.env, u.id, code))) {
-    await c.env.DB.prepare(`UPDATE tokens SET expires_at = expires_at - ? WHERE user_id = ? AND kind = 'code'`).bind(CODE_PENALTY, u.id).run();
     await audit(c.env, u.id, 'email.code_failed');
     return c.json({ error: 'That code is not right. Check the email and try again.', fields: { code: 'Wrong code.' } }, 400);
   }
@@ -181,6 +222,8 @@ auth.post('/verify/resend', requireUser, strict, async (c) => {
   if (u.email_verified) return c.json({ ok: true });
   const recent = await c.env.DB.prepare(`SELECT 1 FROM tokens WHERE user_id = ? AND kind = 'code_sent' AND expires_at > ?`).bind(u.id, now()).first();
   if (recent) return c.json({ error: 'We just sent a code. Wait a minute before asking for another.' }, 429);
+  if ((await countToday(c.env, u.id, 'email.code_sent')) >= MAX_CODES_PER_DAY)
+    return c.json({ error: 'We sent several codes today. Check your spam folder, or try again tomorrow.' }, 429);
   await sendVerifyCode(c.env, u.id, u.email, u.name);
   return c.json({ ok: true });
 });
