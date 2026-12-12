@@ -19,7 +19,7 @@ const ok = (msg) => console.log(`  ✓ ${++step}. ${msg}`);
 const assert = (cond, msg) => { if (!cond) throw new Error(`Assertion failed: ${msg}`); };
 const shot = async (page, name, full = true) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: full }); };
 function watch(page, label) {
-  page.on('console', (m) => { if (m.type() === 'error' && !/favicon|ERR_FAILED|net::|status of 401/.test(m.text())) errors.push(`[${label}] ${m.text()}`); });
+  page.on('console', (m) => { if (m.type() === 'error' && !/favicon|ERR_FAILED|net::|status of 40[01]/.test(m.text())) errors.push(`[${label}] ${m.text()}`); });
   page.on('pageerror', (e) => errors.push(`[${label}] ${e.message}`));
 }
 

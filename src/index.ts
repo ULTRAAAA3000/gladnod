@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import type { AppEnv, Env } from './env';
 import { isSuperadmin, loadSession, requireUser, sameOrigin, securityHeaders } from './lib/security';
 import { dailyMaintenance } from './lib/maintenance';
+import { ensureSchema } from './lib/schema';
 import authApi from './routes/auth';
 import sitesApi from './routes/sites';
 import billingApi from './routes/billing';
@@ -18,12 +19,34 @@ import { dpa } from './legal/dpa';
 
 const app = new Hono<AppEnv>();
 
+const OPTIONAL_VARS = ['APP_URL', 'CDN_URL', 'MAIL_FROM', 'TURNSTILE_SITE_KEY', 'SUPERADMIN_EMAILS', 'PADDLE_ENV', 'PADDLE_CLIENT_TOKEN', 'PADDLE_PRICE_SITE', 'PADDLE_PRICE_AGENCY'] as const;
+function withDefaults(env: Env) {
+  for (const k of OPTIONAL_VARS) if (typeof env[k] !== 'string') (env as any)[k] = '';
+  if (!env.PADDLE_ENV) env.PADDLE_ENV = 'sandbox';
+  return env;
+}
+
+// Optional settings default to empty; APP_URL defaults to the address the Worker is opened at.
+app.use('*', async (c, next) => {
+  withDefaults(c.env);
+  if (!c.env.APP_URL) c.env.APP_URL = new URL(c.req.url).origin;
+  return next();
+});
 app.use('*', securityHeaders);
 app.use('*', sameOrigin);
+app.get('/healthz', (c) => c.json({ ok: true }));
+app.use('*', async (c, next) => {
+  if (!c.env.PEPPER || c.env.PEPPER.length < 16) {
+    console.error('PEPPER secret is missing: run `wrangler secret put PEPPER`');
+    const msg = 'Setup needed: add the PEPPER secret (Workers → Settings → Variables and Secrets).';
+    return c.req.path.startsWith('/api/') ? c.json({ error: msg }, 503) : c.text(msg, 503);
+  }
+  await ensureSchema(c.env);
+  return next();
+});
 
 // Called by customers' websites: banner script and consent beacon. No session.
 app.route('/', embed);
-app.get('/healthz', (c) => c.json({ ok: true }));
 
 app.use('*', loadSession);
 app.route('/api/auth', authApi);
@@ -66,6 +89,6 @@ app.onError((err, c) => {
 export default {
   fetch: app.fetch,
   async scheduled(_evt: ScheduledController, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(dailyMaintenance(env));
+    ctx.waitUntil(ensureSchema(withDefaults(env)).then(() => dailyMaintenance(env)));
   },
 } satisfies ExportedHandler<Env>;

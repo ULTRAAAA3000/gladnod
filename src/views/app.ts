@@ -237,6 +237,7 @@ export function adminPage(env: Env, user: SessionUser) {
   <div class="stat"><span class="n" id="a-consents">0</span><span class="l">Answers, 30 days</span></div>
   <div class="stat"><span class="n" id="a-mrr">€0</span><span class="l">Monthly revenue (est.)</span></div>
 </div>
+<section class="panel"><h2>Launch checklist</h2><ul id="setup"></ul></section>
 <section class="panel"><h2>Accounts</h2>
   <div class="table-wrap"><table class="data admin-users"><thead><tr><th>Email</th><th>Name</th><th>Plan</th><th>Sites</th><th>Joined</th><th>Last sign-in</th><th>Status</th></tr></thead><tbody id="users"></tbody></table></div>
 </section>

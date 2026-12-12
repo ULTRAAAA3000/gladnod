@@ -8,8 +8,9 @@
   // without invoking the Worker, so they cost nothing per request.
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": false },
   // The banner core is also bundled into every published site script.
-  "rules": [{ "type": "Text", "globs": ["**/b/core.js"], "fallthrough": false }],
+  "rules": [{ "type": "Text", "globs": ["**/b/core.js", "**/*.sql"], "fallthrough": false }],
   "observability": { "enabled": true, "head_sampling_rate": 0.1 },
+  // D1 database created in the dashboard (Artem, 2026-12-12). Tables are created on first request.
   "d1_databases": [
     { "binding": "DB", "database_name": "gladnod", "database_id": "8cbb637b-6b01-4f69-9d4a-c095c5b5b198", "migrations_dir": "migrations" }
   ],
@@ -21,17 +22,12 @@
     { "name": "RL_CONSENT", "namespace_id": "2003", "simple": { "limit": 30, "period": 60 } }
   ],
   "triggers": { "crons": ["17 3 * * *"] },
+  // Settings you change in the Cloudflare dashboard (Worker → Settings → Variables and Secrets)
+  // are kept on every deploy. Optional settings: APP_URL, CDN_URL, MAIL_FROM, TURNSTILE_SITE_KEY,
+  // SUPERADMIN_EMAILS, PADDLE_ENV, PADDLE_CLIENT_TOKEN, PADDLE_PRICE_SITE, PADDLE_PRICE_AGENCY.
+  "keep_vars": true,
   "vars": {
-    "APP_NAME": "Gladnod",
-    "APP_URL": "http://localhost:8787",
-    "CDN_URL": "",
-    "MAIL_FROM": "",
-    "TURNSTILE_SITE_KEY": "",
-    "SUPERADMIN_EMAILS": "",
-    "PADDLE_ENV": "sandbox",
-    "PADDLE_CLIENT_TOKEN": "",
-    "PADDLE_PRICE_SITE": "",
-    "PADDLE_PRICE_AGENCY": ""
+    "APP_NAME": "Gladnod"
   }
   // Optional: Cloudflare Email Service for verification and password reset mails
   //   "send_email": [{ "name": "EMAIL" }]   and set MAIL_FROM to an address on your onboarded domain.
