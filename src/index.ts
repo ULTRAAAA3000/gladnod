@@ -12,7 +12,10 @@ import embed from './routes/embed';
 import shopifyApp from './routes/shopify';
 import webflowApp from './routes/webflow';
 import { docsPage, landing, notFound, proseShell } from './views/marketing';
-import { guidePage } from './views/guides';
+import { GUIDES, guidePage } from './views/guides';
+import { TOPICS, topicPage } from './views/topics';
+import { abs } from './views/layout';
+import { CONTENT_UPDATED } from './lib/seo';
 import { forgotPage, loginPage, resetPage, signupPage, verifyEmailPage, verifyPage } from './views/auth';
 import { mailReady } from './lib/mail';
 import {
@@ -55,9 +58,36 @@ app.use('*', async (c, next) => {
   }
   return next();
 });
+// One URL per page for search engines: drop a trailing slash, and keep copies on other hosts
+// (preview workers.dev versions, the CDN host) out of search results.
+app.use('*', async (c, next) => {
+  const url = new URL(c.req.url);
+  if ((c.req.method === 'GET' || c.req.method === 'HEAD') && url.pathname.length > 1 && url.pathname.endsWith('/') && !/^\/(api|s)\//.test(url.pathname)) {
+    return c.redirect(`${url.pathname.replace(/\/+$/, '') || '/'}${url.search}`, 301);
+  }
+  await next();
+  if (url.hostname !== new URL(c.env.APP_URL).hostname && !url.hostname.startsWith('localhost') && url.hostname !== '127.0.0.1') {
+    c.res.headers.set('X-Robots-Tag', 'noindex');
+  }
+});
 app.use('*', securityHeaders);
 app.use('*', sameOrigin);
 app.get('/healthz', (c) => c.json({ ok: true }));
+// Every public page, for search engines. Listed in robots.txt.
+app.get('/sitemap.xml', (c) => {
+  const pages: [string, string][] = [
+    ['/', '1.0'], ['/docs', '0.8'],
+    ...Object.keys(TOPICS).map((p) => [p, p.startsWith('/alternatives/') ? '0.7' : '0.8'] as [string, string]),
+    ...Object.keys(GUIDES).map((k) => [`/docs/${k}`, '0.7'] as [string, string]),
+    ['/legal/privacy', '0.3'], ['/legal/terms', '0.3'], ['/legal/dpa', '0.3'],
+  ];
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${pages.map(([p, pr]) => `  <url><loc>${abs(c.env, p)}</loc><lastmod>${CONTENT_UPDATED}</lastmod><priority>${pr}</priority></url>`).join('\n')}
+</urlset>
+`;
+  return c.body(xml, 200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+});
 app.use('*', async (c, next) => {
   if (!c.env.PEPPER || c.env.PEPPER.length < 16) {
     console.error('PEPPER secret is missing: run `wrangler secret put PEPPER`');
@@ -88,9 +118,17 @@ app.get('/docs/:platform', (c) => {
   const p = guidePage(c.env, c.get('user'), c.req.param('platform'));
   return p ? c.html(p) : c.html(notFound(c.env), 404);
 });
-app.get('/legal/privacy', (c) => c.html(proseShell(c.env, c.get('user'), 'Privacy policy', privacyPolicy(c.env))));
-app.get('/legal/terms', (c) => c.html(proseShell(c.env, c.get('user'), 'Terms of service', termsOfService(c.env))));
-app.get('/legal/dpa', (c) => c.html(proseShell(c.env, c.get('user'), 'Data processing agreement', dpa(c.env))));
+app.get('/legal/privacy', (c) => c.html(proseShell(c.env, c.get('user'), 'Privacy policy', privacyPolicy(c.env), 'How Gladnod handles personal data of its customers and of visitors to their websites.', undefined, { path: '/legal/privacy' })));
+app.get('/legal/terms', (c) => c.html(proseShell(c.env, c.get('user'), 'Terms of service', termsOfService(c.env), 'The terms for using Gladnod, the cookie consent banner service.', undefined, { path: '/legal/terms' })));
+app.get('/legal/dpa', (c) => c.html(proseShell(c.env, c.get('user'), 'Data processing agreement', dpa(c.env), 'Gladnod’s data processing agreement under Article 28 GDPR.', undefined, { path: '/legal/dpa' })));
+app.get('/alternatives', (c) => c.html(topicPage(c.env, c.get('user'), '/alternatives')!));
+app.get('/alternatives/:name', (c) => {
+  const p = topicPage(c.env, c.get('user'), `/alternatives/${c.req.param('name')}`);
+  return p ? c.html(p) : c.html(notFound(c.env), 404);
+});
+for (const path of Object.keys(TOPICS).filter((p) => !p.startsWith('/alternatives'))) {
+  app.get(path, (c) => c.html(topicPage(c.env, c.get('user'), path)!));
+}
 app.get('/signup', (c) => (c.get('user') ? c.redirect('/app') : c.html(signupPage(c.env))));
 app.get('/login', (c) => (c.get('user') ? c.redirect('/app') : c.html(loginPage(c.env))));
 app.get('/forgot', (c) => c.html(forgotPage(c.env)));

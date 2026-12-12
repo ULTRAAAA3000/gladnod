@@ -1,4 +1,11 @@
 User-agent: *
+Allow: /
 Disallow: /app
 Disallow: /admin
 Disallow: /api/
+Disallow: /shopify
+Disallow: /verify
+Disallow: /reset
+Disallow: /forgot
+
+Sitemap: https://gladnod.cc/sitemap.xml

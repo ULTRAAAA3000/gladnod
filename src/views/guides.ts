@@ -2,6 +2,7 @@ import { html } from 'hono/html';
 import type { Env, SessionUser } from '../env';
 import type { H } from './layout';
 import { proseShell } from './marketing';
+import { CONTENT_UPDATED, article, breadcrumbs } from '../lib/seo';
 
 /** Install guides per platform, at /docs/<slug>. Plain steps; one snippet everywhere. */
 interface Guide { name: string; title: string; description: string; body: H }
@@ -49,6 +50,16 @@ export const GUIDES: Record<string, Guide> = {
 &lt;/ConsentGate&gt;
 &lt;CookieSettingsButton /&gt;</code></pre>
 <p><code>useConsent()</code> returns <code>{ necessary, preferences, analytics, marketing }</code> or <code>null</code> before the visitor answers. Without React: <code>import { loadGladnod, onConsent, openSettings } from 'gladnod'</code>. All functions are safe during server rendering.</p>`,
+  },
+  shopify: {
+    name: 'Shopify', title: 'Cookie banner for Shopify',
+    description: 'Add a GDPR cookie consent banner to your Shopify store: one line in theme.liquid, Google Consent Mode v2, consent log.',
+    body: html`<p>A Gladnod app for the Shopify App Store is on the way. Until then, add the banner to your theme by hand. It takes two minutes.</p>
+<ol><li>${first}</li>
+<li>In Shopify admin open <b>Online Store → Themes</b>. Next to your live theme click <b>⋯ → Edit code</b>.</li>
+<li>Open <b>layout/theme.liquid</b>, paste the snippet on the line right after <code>&lt;head&gt;</code> and click <b>Save</b>.</li>
+<li>Turn off Shopify’s own cookie banner under <b>Settings → Customer privacy → Cookie banner</b>, so visitors don’t see two.</li></ol>
+<p>When you switch to another theme later, paste the snippet into that theme too.</p>${after}`,
   },
   webflow: {
     name: 'Webflow', title: 'Cookie banner for Webflow',
@@ -127,13 +138,27 @@ export const GUIDES: Record<string, Guide> = {
 export function guidePage(env: Env, user: SessionUser | null, slug: string) {
   const g = GUIDES[slug];
   if (!g) return null;
+  const path = `/docs/${slug}`;
   return proseShell(env, user, g.title, html`
-<p class="muted"><a href="/docs">Install guide</a> / ${g.name}</p>
+<nav class="muted" aria-label="Breadcrumb"><a href="/docs">Install guide</a> / ${g.name}</nav>
 <h1>${g.title}</h1>
-<p class="lede">No Gladnod account yet? <a href="/signup">Create one for free</a>, add your site and design the banner. Then:</p>
+<p class="lede">${slug === 'html' ? 'Gladnod' : html`Gladnod on ${g.name}`} shows a GDPR cookie consent banner, keeps trackers off until the visitor says yes, sends Google Consent Mode v2 signals, honours Global Privacy Control and logs proof of every answer.</p>
+<p>No Gladnod account yet? <a href="/signup">Create one for free</a>, add your site and design the banner. Then:</p>
 ${g.body}
+<h2>What you get on ${g.name}</h2>
+<ul>
+  <li>Equal “Accept all” and “Reject all” buttons, plus per-category choices, in 11 languages.</li>
+  <li>Google Consent Mode v2 defaults set before any Google tag runs.</li>
+  <li>A consent log with time, categories and banner version for each answer, exportable to CSV.</li>
+  <li>A cookie scanner that lists the services on your pages and sorts their cookies into categories.</li>
+</ul>
 <h2>Other platforms</h2>
-<p>${Object.entries(GUIDES).filter(([k]) => k !== slug).map(([k, o], i) => html`${i ? ' · ' : ''}<a href="/docs/${k}">${o.name}</a>`)}</p>`, g.description);
+<p>${Object.entries(GUIDES).filter(([k]) => k !== slug).map(([k, o], i) => html`${i ? ' · ' : ''}<a href="/docs/${k}">${o.name}</a>`)}</p>`, g.description, undefined, {
+    path,
+    fullTitle: g.title.length <= 32 ? `${g.title}: GDPR consent in minutes | ${env.APP_NAME}` : `${g.title} | ${env.APP_NAME}`,
+    ogTitle: `${g.title} | ${env.APP_NAME}`,
+    jsonLd: [breadcrumbs(env, [['Home', '/'], ['Install guide', '/docs'], [g.name, path]]), article(env, path, g.title, g.description, CONTENT_UPDATED)],
+  });
 }
 
 export const platformLinks = () => html`${Object.entries(GUIDES).map(([k, o]) => html`<a class="chip" href="/docs/${k}">${o.name}</a> `)}`;

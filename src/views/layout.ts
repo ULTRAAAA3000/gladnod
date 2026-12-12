@@ -5,7 +5,7 @@ import { isSuperadmin, turnstileEnabled } from '../lib/security';
 import { billingOn } from '../lib/plans';
 
 export type H = HtmlEscapedString | Promise<HtmlEscapedString>;
-export const ASSET_VERSION = '7';
+export const ASSET_VERSION = '8';
 
 /** The Nod: Gladnod's face. Same drawing as the one inside the banner. */
 export const FACE_SVG = `<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="18" fill="#FFD23F" stroke="currentColor" stroke-width="2.5"/><path d="M11.5 17.5q3 -3.4 6 0M22.5 17.5q3 -3.4 6 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M14 24.5q6 5.5 12 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>`;
@@ -20,7 +20,20 @@ export interface PageOpts {
   description?: string;
   noindex?: boolean;
   bodyClass?: string;
+  /** Public path of the page, e.g. "/docs/wordpress". Gives the canonical URL and og:url. */
+  path?: string;
+  /** schema.org objects, written as one JSON-LD block. */
+  jsonLd?: object[];
+  /** Shorter title for social cards; defaults to the page title. */
+  ogTitle?: string;
 }
+
+/** Absolute URL on the main domain. */
+export const abs = (env: Env, path: string) => `${(env.APP_URL || 'https://gladnod.cc').replace(/\/$/, '')}${path}`;
+
+/** JSON-LD inside <script> must not be able to close the tag. */
+const ldJson = (items: object[]) => JSON.stringify({ '@context': 'https://schema.org', '@graph': items })
+  .replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
 
 export function page(o: PageOpts) {
   const ts = o.turnstile && turnstileEnabled(o.env);
@@ -32,8 +45,22 @@ export function page(o: PageOpts) {
 <title>${o.title}</title>
 ${o.description ? html`<meta name="description" content="${o.description}">` : ''}
 ${o.noindex ? html`<meta name="robots" content="noindex, nofollow">` : ''}
+${o.path && !o.noindex ? html`<link rel="canonical" href="${abs(o.env, o.path)}">
+<meta property="og:type" content="${o.path === '/' ? 'website' : 'article'}">
+<meta property="og:site_name" content="${o.env.APP_NAME}">
+<meta property="og:title" content="${o.ogTitle || o.title}">
+${o.description ? html`<meta property="og:description" content="${o.description}">` : ''}
+<meta property="og:url" content="${abs(o.env, o.path)}">
+<meta property="og:image" content="${abs(o.env, '/og.png')}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Gladnod: the cookie banner that takes no for an answer.">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">` : ''}
+${o.jsonLd?.length ? html`<script type="application/ld+json">${raw(ldJson(o.jsonLd))}</script>` : ''}
 <meta name="theme-color" content="#FFD23F">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/bagel-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/app.css?v=${ASSET_VERSION}">
@@ -82,9 +109,12 @@ export function siteFooter(env: Env) {
   return html`<footer class="site-foot"><div class="wrap">
   <div class="no-banner">${face()}<span>No cookie banner on this site: it sets no tracking cookies. Only a sign-in cookie when you use the dashboard.</span></div>
   <nav aria-label="Footer">
-    <a href="/docs">Docs</a><a href="/#pricing">${billingOn(env) ? 'Pricing' : 'Free beta'}</a><a href="/docs#wordpress">WordPress</a><a href="/legal/privacy">Privacy</a><a href="/legal/terms">Terms</a><a href="/legal/dpa">DPA</a>
+    <a href="/docs">Docs</a><a href="/#pricing">${billingOn(env) ? 'Pricing' : 'Free beta'}</a><a href="/docs/wordpress">WordPress</a><a href="/alternatives">Alternatives</a><a href="/legal/privacy">Privacy</a><a href="/legal/terms">Terms</a><a href="/legal/dpa">DPA</a>
   </nav>
   <div>${poweredBy()}</div>
+  <nav class="foot-topics" aria-label="Topics">
+    <a href="/gdpr-cookie-banner">GDPR cookie banner</a><a href="/google-consent-mode-v2">Google Consent Mode v2</a><a href="/ccpa-cookie-banner">CCPA and GPC</a><a href="/docs/shopify">Shopify</a><a href="/docs/webflow">Webflow</a><a href="/docs/wix">Wix</a><a href="/docs/squarespace">Squarespace</a><a href="/docs/gtm">Google Tag Manager</a>
+  </nav>
 </div></footer>`;
 }
 
