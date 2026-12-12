@@ -22,9 +22,17 @@
   var COOKIE = 'gn_consent';
   var EU_TZ = /^(Europe\/|Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)|Arctic\/Longyearbyen|Asia\/(Nicosia|Famagusta))/;
 
-  var FACE = '<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="18" fill="#FFD23F" stroke="currentColor" stroke-width="2.5"/>' +
-    '<path d="M11.5 17.5q3 -3.4 6 0M22.5 17.5q3 -3.4 6 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>' +
-    '<path d="M14 24.5q6 5.5 12 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>';
+  // The face is built with DOM calls, not innerHTML, so sites that enforce
+  // Trusted Types (require-trusted-types-for 'script') can still show it.
+  var FACE = [['circle', { cx: 20, cy: 20, r: 18, fill: '#FFD23F', stroke: 'currentColor', 'stroke-width': 2.5 }],
+    ['path', { d: 'M11.5 17.5q3 -3.4 6 0M22.5 17.5q3 -3.4 6 0', fill: 'none', stroke: 'currentColor', 'stroke-width': 2.5, 'stroke-linecap': 'round' }],
+    ['path', { d: 'M14 24.5q6 5.5 12 0', fill: 'none', stroke: 'currentColor', 'stroke-width': 2.5, 'stroke-linecap': 'round' }]];
+  function faceSvg() {
+    var NS = 'http://www.w3.org/2000/svg', svg = d.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 40 40'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
+    FACE.forEach(function (p) { var e = d.createElementNS(NS, p[0]); for (var k in p[1]) e.setAttribute(k, p[1][k]); svg.appendChild(e); });
+    return svg;
+  }
 
   var CSS = [
     ':host{all:initial}',
@@ -88,7 +96,7 @@
     (kids || []).forEach(function (c) { if (c) e.appendChild(typeof c === 'string' ? d.createTextNode(c) : c); });
     return e;
   }
-  function face() { var f = el('span', { 'class': 'face' }); f.innerHTML = FACE; return f; }
+  function face() { var f = el('span', { 'class': 'face' }); f.appendChild(faceSvg()); return f; }
   function rid() {
     var a = new Uint8Array(18); (w.crypto || w.msCrypto).getRandomValues(a);
     return btoa(String.fromCharCode.apply(null, a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -466,7 +474,7 @@
       if (!reopenBtn) {
         reopenBtn = el('button', { type: 'button', 'class': 'reopen ' + (cfg.layout === 'box' && cfg.position === 'right' ? 'right' : 'left'),
           'aria-label': strings(cfg, pickLang(cfg)).settings, title: strings(cfg, pickLang(cfg)).settings, onclick: function () { show('prefs'); } });
-        reopenBtn.innerHTML = FACE;
+        reopenBtn.appendChild(faceSvg());
         shadow.appendChild(reopenBtn);
       }
       reopenBtn.hidden = false;

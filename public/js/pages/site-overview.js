@@ -1,14 +1,18 @@
 import { $, api, copyText, fmtDate, h, num, pct, relTime } from '../lib.js';
-import { siteId, siteReady } from './site-common.js';
+import { loadSite, siteId, siteReady } from './site-common.js';
 
-siteReady.then((d) => {
-  $('#snippet').textContent = d.snippet;
-  $('#copy-snippet').addEventListener('click', (e) => copyText(d.snippet, e.target));
+function showLive(d) {
   const live = d.site.lastSeenAt && d.site.lastSeenAt > Date.now() - 7 * 864e5;
   const st = $('#live-status');
   st.textContent = '';
   st.append(h('span', { class: `dot ${live ? 'live' : 'wait'}` }),
     h('span', {}, live ? `Live. Last answer ${relTime(d.site.lastSeenAt)}.` : 'Waiting for the first answer from your site. Answers appear here within a minute.'));
+}
+
+siteReady.then((d) => {
+  $('#snippet').textContent = d.snippet;
+  $('#copy-snippet').addEventListener('click', (e) => copyText(d.snippet, e.target));
+  showLive(d);
   const rj = d.rejected;
   if (rj && (!d.site.lastSeenAt || rj.at > d.site.lastSeenAt)) {
     st.after(h('div', { class: 'notice', role: 'status' }, h('p', {},
@@ -21,7 +25,7 @@ siteReady.then((d) => {
   }
 });
 
-api(`/api/sites/${siteId}/stats?days=30`).then(({ series, categories }) => {
+const loadStats = () => api(`/api/sites/${siteId}/stats?days=30`).then(({ series, categories }) => {
   const t = series.reduce((a, r) => ({ all: a.all + r.all, none: a.none + r.none, custom: a.custom + r.custom }), { all: 0, none: 0, custom: 0 });
   const total = t.all + t.none + t.custom;
   $('#s-total').textContent = num(total);
@@ -30,6 +34,7 @@ api(`/api/sites/${siteId}/stats?days=30`).then(({ series, categories }) => {
   $('#s-custom').textContent = pct(t.custom, total);
   const max = Math.max(1, ...series.map((r) => r.all + r.none + r.custom));
   const chart = $('#chart');
+  chart.textContent = '';
   for (const r of series) {
     const col = h('div', { class: 'col', title: `${fmtDate(new Date(r.day).getTime())}: ${r.all} accepted all, ${r.custom} chose some, ${r.none} rejected all` },
       h('i', { class: 'a' }), h('i', { class: 'c' }), h('i', { class: 'n' }));
@@ -44,3 +49,13 @@ api(`/api/sites/${siteId}/stats?days=30`).then(({ series, categories }) => {
     $('#cat-line').textContent = `Of ${num(categories.n)} logged answers: analytics allowed ${pct(categories.analytics, categories.n)}, marketing ${pct(categories.marketing, categories.n)}, preferences ${pct(categories.preferences, categories.n)}. ${categories.gpc ? `${num(categories.gpc)} came with a Global Privacy Control signal.` : ''}`;
   }
 });
+
+loadStats();
+// Live numbers: refresh while the tab is open and visible.
+const refresh = () => {
+  if (document.hidden) return;
+  loadStats().catch(() => {});
+  loadSite().then(showLive).catch(() => {});
+};
+setInterval(refresh, 15000);
+document.addEventListener('visibilitychange', refresh);
