@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import type { AppEnv } from '../env';
 import { limited } from '../lib/security';
 import { classifyCookie, isValidCookieName } from '../lib/vendors';
-import { LANGS, scriptCacheKey } from '../lib/banner';
+import { LANGS, scriptCacheKey, scriptsBucket } from '../lib/banner';
 import { PLANS, planOf } from '../lib/plans';
 import { DAY, dayKey, hostMatches, now } from '../lib/util';
 
@@ -20,7 +20,7 @@ embed.get('/s/:file', async (c) => {
   const cacheKey = scriptCacheKey(c.env, m[1]);
   const hit = await cache.match(cacheKey);
   if (hit) return new Response(hit.body, hit);
-  const obj = await c.env.FILES.get(`s/${m[1]}.js`);
+  const obj = await scriptsBucket(c.env).get(`s/${m[1]}.js`);
   if (!obj) return c.text('/* Gladnod: unknown site key. Check the snippet in your dashboard. */', 404, {
     'Content-Type': 'application/javascript', 'Cache-Control': 'public, max-age=60' });
   const res = new Response(obj.body, {
@@ -43,6 +43,29 @@ const browserOf = (ua: string) => {
 };
 const bit = (v: unknown) => (v === 1 || v === true ? 1 : 0);
 
+/** Cookie names learned from visitors' browsers, per site. Stops anonymous callers from filling the database. */
+const MAX_BROWSER_COOKIES = 300;
+
+/**
+ * Data minimisation: page paths can hold personal data (an email, an order or
+ * reset token). Keep the path shape, drop the values.
+ */
+export function redactPath(path: string): string {
+  return path
+    .split('/')
+    .map((seg) => {
+      let s = seg;
+      try { s = decodeURIComponent(seg); } catch { /* keep raw */ }
+      if (s.includes('@')) return ':email';
+      if (/^\d{6,}$/.test(s)) return ':id'; // order and customer numbers (keeps years like 2024)
+      if (/^[0-9a-f-]{16,}$/i.test(s) && /\d/.test(s)) return ':id'; // UUIDs, hex tokens
+      if (s.length >= 20 && /^[A-Za-z0-9_~]+$/.test(s) && /\d/.test(s) && /[A-Za-z]/.test(s)) return ':id'; // random tokens, not hyphenated slugs
+      return seg;
+    })
+    .join('/')
+    .slice(0, 200);
+}
+
 /**
  * Consent beacon. Sent with navigator.sendBeacon as text/plain, so no CORS
  * preflight is needed. No IP address or cookie value is stored.
@@ -60,6 +83,10 @@ embed.post('/api/v1/consent', async (c) => {
   const site = await c.env.DB.prepare(`SELECT s.id, s.domain, s.extra_domains, s.revision, s.last_seen_at, u.plan FROM sites s JOIN users u ON u.id = s.user_id
     WHERE s.key = ? AND u.disabled = 0`).bind(b.k).first<any>();
   if (!site) return c.body(null, 404);
+  // Per-site ceiling on top of the per-visitor limit, so a botnet with many
+  // addresses cannot flood one customer's log. Above it the answer still
+  // counts in the daily totals, but no full record or cookie names are stored.
+  const siteFlooded = await limited(c, 'RL_SITE', 'site', site.id);
 
   // The beacon must come from the customer's own domain (or one they listed).
   let host = '';
@@ -71,8 +98,13 @@ embed.post('/api/v1/consent', async (c) => {
   const db = c.env.DB;
   const cookieStmts = [];
   // Cookie names the visitor's browser holds for this site (names only, never values).
-  if (Array.isArray(b.ck)) {
-    for (const n of b.ck.slice(0, 40)) {
+  let room = 0;
+  if (Array.isArray(b.ck) && b.ck.length && !siteFlooded) {
+    const known = await db.prepare(`SELECT COUNT(*) AS n FROM cookies WHERE site_id = ? AND source = 'browser'`).bind(site.id).first<{ n: number }>();
+    room = MAX_BROWSER_COOKIES - (known?.n ?? 0);
+  }
+  if (room > 0) {
+    for (const n of b.ck.slice(0, Math.min(40, room))) {
       if (!isValidCookieName(n)) continue;
       const cl = classifyCookie(n);
       cookieStmts.push(db.prepare(`INSERT INTO cookies (site_id, name, category, vendor, purpose, duration, source, first_seen, last_seen) VALUES (?, ?, ?, ?, ?, ?, 'browser', ?, ?)
@@ -91,7 +123,7 @@ embed.post('/api/v1/consent', async (c) => {
   const day = dayKey(t);
   const lang = LANGS.includes(b.lang) ? b.lang : 'en';
   let url = '';
-  try { url = typeof b.u === 'string' ? new URL(b.u, `https://${site.domain}`).pathname.slice(0, 200) : ''; } catch { /* ignore */ }
+  try { url = typeof b.u === 'string' ? redactPath(new URL(b.u, `https://${site.domain}`).pathname) : ''; } catch { /* ignore */ }
 
   const stmts = [
     db.prepare(`INSERT INTO consent_daily (site_id, day, accept_all, reject_all, custom) VALUES (?, ?, ?, ?, ?)
@@ -101,8 +133,8 @@ embed.post('/api/v1/consent', async (c) => {
 
   // Free plan: full records up to a monthly cap, daily counts always.
   const cap = PLANS[planOf(site.plan)].monthlyLog;
-  let logIt = true;
-  if (Number.isFinite(cap)) {
+  let logIt = !siteFlooded;
+  if (logIt && Number.isFinite(cap)) {
     const month = await db.prepare('SELECT COALESCE(SUM(accept_all + reject_all + custom), 0) AS n FROM consent_daily WHERE site_id = ? AND day >= ?')
       .bind(site.id, day.slice(0, 8) + '01').first<{ n: number }>();
     logIt = (month?.n ?? 0) < cap;

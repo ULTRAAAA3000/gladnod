@@ -3,6 +3,7 @@ import type { AppEnv, Env } from '../env';
 import { DAY, EMAIL_RE, clampStr, hashPassword, now, randomId, sha256, verifyPassword } from '../lib/util';
 import { audit, createSession, destroySession, looksLikeBot, rateLimit, requireUser, verifyTurnstile } from '../lib/security';
 import { sendMail } from '../lib/mail';
+import { scriptsBucket } from '../lib/banner';
 
 const MAX_FAILS = 5;
 const LOCK_MS = 15 * 60 * 1000;
@@ -179,7 +180,7 @@ auth.post('/delete-account', requireUser, strict, async (c) => {
 });
 
 export async function deleteSiteFiles(env: Env, siteId: string, key: string) {
-  await env.FILES.delete(`s/${key}.js`);
+  await scriptsBucket(env).delete(`s/${key}.js`);
   let cursor: string | undefined;
   do {
     const list = await env.FILES.list({ prefix: `logs/${siteId}/`, cursor });
