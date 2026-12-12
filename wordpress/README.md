@@ -18,7 +18,7 @@ The plugin uses `https://gladnod.cc` (`GLADNOD_DEFAULT_SERVER`). Snippets from `
 
 ## Submitting to WordPress.org (steps for Artem)
 Before you submit:
-- Legal pages must have no placeholders: company details are in PR #4, a contact email is still missing (`src/legal/config.ts`). Reviewers open the Terms and Privacy links from readme.txt.
+- Legal pages are complete: company details and the contact email hello@gladnod.cc are in `src/legal/config.ts`. Reviewers open the Terms and Privacy links from readme.txt.
 
 1. Create an account at wordpress.org (login.wordpress.org/register). Turn on two-factor authentication: it is required to submit.
 2. Run `npm run wp:zip`, take `public/downloads/gladnod-cookie-consent.zip`.

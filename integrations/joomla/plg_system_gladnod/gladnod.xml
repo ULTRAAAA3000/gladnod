@@ -5,6 +5,7 @@
 	<creationDate>2026-12</creationDate>
 	<copyright>(C) 2026 AKERR-SHY s.r.o.</copyright>
 	<license>GNU General Public License version 2 or later; see LICENSE.txt</license>
+	<authorEmail>hello@gladnod.cc</authorEmail>
 	<authorUrl>https://gladnod.cc</authorUrl>
 	<version>0.1.0</version>
 	<description>PLG_SYSTEM_GLADNOD_XML_DESCRIPTION</description>
