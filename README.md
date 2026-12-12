@@ -79,8 +79,9 @@ first request. The only thing it needs before it starts is one secret:
   random string (40+ characters). Never change it later, or all passwords stop working.
 
 The site then works at the workers.dev address, `/admin` included once your
-email is in `SUPERADMIN_EMAILS`. Before launch, in `wrangler.jsonc` → `vars`
-(or the dashboard): `APP_URL` (e.g. `https://gladnod.com`; empty means
+email is in `SUPERADMIN_EMAILS`. All settings live in the Cloudflare dashboard
+(Worker → Settings → Variables and Secrets); `keep_vars` keeps them across
+deploys. Before launch set: `APP_URL` (e.g. `https://gladnod.com`; empty means
 "the address the Worker is opened at"), `SUPERADMIN_EMAILS`,
 `TURNSTILE_SITE_KEY` + secret `TURNSTILE_SECRET` (without them the anti-bot
 check is skipped), and optionally:

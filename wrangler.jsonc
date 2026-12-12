@@ -21,17 +21,12 @@
     { "name": "RL_CONSENT", "namespace_id": "2003", "simple": { "limit": 30, "period": 60 } }
   ],
   "triggers": { "crons": ["17 3 * * *"] },
+  // Settings you change in the Cloudflare dashboard (Worker → Settings → Variables and Secrets)
+  // are kept on every deploy. Optional settings: APP_URL, CDN_URL, MAIL_FROM, TURNSTILE_SITE_KEY,
+  // SUPERADMIN_EMAILS, PADDLE_ENV, PADDLE_CLIENT_TOKEN, PADDLE_PRICE_SITE, PADDLE_PRICE_AGENCY.
+  "keep_vars": true,
   "vars": {
-    "APP_NAME": "Gladnod",
-    "APP_URL": "", // empty = the URL the Worker is opened at; set e.g. "https://gladnod.com" once the domain is live
-    "CDN_URL": "",
-    "MAIL_FROM": "",
-    "TURNSTILE_SITE_KEY": "",
-    "SUPERADMIN_EMAILS": "",
-    "PADDLE_ENV": "sandbox",
-    "PADDLE_CLIENT_TOKEN": "",
-    "PADDLE_PRICE_SITE": "",
-    "PADDLE_PRICE_AGENCY": ""
+    "APP_NAME": "Gladnod"
   }
   // Optional: Cloudflare Email Service for verification and password reset mails
   //   "send_email": [{ "name": "EMAIL" }]   and set MAIL_FROM to an address on your onboarded domain.

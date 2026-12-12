@@ -2,3 +2,4 @@ PEPPER=dev-pepper-change-me-0123456789abcdef
 TURNSTILE_SECRET=dev
 PADDLE_WEBHOOK_SECRET=dev
 SUPERADMIN_EMAILS=owner@example.com
+APP_URL=http://localhost:8787

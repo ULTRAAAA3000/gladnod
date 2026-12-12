@@ -19,9 +19,17 @@ import { dpa } from './legal/dpa';
 
 const app = new Hono<AppEnv>();
 
-// APP_URL defaults to the address the Worker is reached at (workers.dev or your domain).
+const OPTIONAL_VARS = ['APP_URL', 'CDN_URL', 'MAIL_FROM', 'TURNSTILE_SITE_KEY', 'SUPERADMIN_EMAILS', 'PADDLE_ENV', 'PADDLE_CLIENT_TOKEN', 'PADDLE_PRICE_SITE', 'PADDLE_PRICE_AGENCY'] as const;
+function withDefaults(env: Env) {
+  for (const k of OPTIONAL_VARS) if (typeof env[k] !== 'string') (env as any)[k] = '';
+  if (!env.PADDLE_ENV) env.PADDLE_ENV = 'sandbox';
+  return env;
+}
+
+// Optional settings default to empty; APP_URL defaults to the address the Worker is opened at.
 app.use('*', async (c, next) => {
-  if (!c.env.APP_URL) (c.env as Env).APP_URL = new URL(c.req.url).origin;
+  withDefaults(c.env);
+  if (!c.env.APP_URL) c.env.APP_URL = new URL(c.req.url).origin;
   return next();
 });
 app.use('*', securityHeaders);
@@ -80,6 +88,6 @@ app.onError((err, c) => {
 export default {
   fetch: app.fetch,
   async scheduled(_evt: ScheduledController, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(ensureSchema(env).then(() => dailyMaintenance(env)));
+    ctx.waitUntil(ensureSchema(withDefaults(env)).then(() => dailyMaintenance(env)));
   },
 } satisfies ExportedHandler<Env>;
