@@ -69,8 +69,13 @@ try {
   await a.fill('#email', ADMIN.email); await a.fill('#password', ADMIN.password);
   await a.click('#login button[type=submit]');
   await a.waitForTimeout(1500);
+  let signedUp = false;
   if (!a.url().includes('/app')) {
-    await a.goto(`${BASE}/signup`);
+    // Arrive from a tagged link, then follow the header's sign-up link: the source must travel along.
+    await a.goto(`${BASE}/?ref=e2e-test`);
+    await a.click('header a[href^="/signup"]');
+    await a.waitForURL('**/signup?src=e2e-test');
+    signedUp = true;
     await a.fill('#name', ADMIN.name); await a.fill('#email', ADMIN.email); await a.fill('#password', 'short');
     await a.check('#terms');
     await a.waitForTimeout(2600);
@@ -209,6 +214,13 @@ try {
   assert(js2.includes('cart_token') && js2.includes('"_ga","analytics"'), 'cookie list published into the banner');
   ok('stats, cookies reported by browsers and classified, manual cookie published');
 
+  if (signedUp) {
+    const ov = await a.evaluate(async () => (await fetch('/api/admin/overview')).json());
+    assert(ov.sources.some((r) => r.src === 'e2e-test' && r.accounts === 1), 'sign-up source recorded');
+    assert(ov.recent.some((u) => u.signup_src === 'e2e-test'), 'source shown on the account');
+  }
+  const st = await a.evaluate(async (u) => (await fetch(u)).json(), `/api/sites/${siteId}/stats?days=30`);
+  assert(st.usage && st.usage.monthlyLog > 0 && st.usage.month >= 3, 'stats include monthly usage');
   // 9. Settings, billing, account, admin pages render.
   for (const [path, name] of [[`${siteUrl}/settings`, '13-site-settings'], ['/app', '03-sites'], ['/app/billing', '14-billing'], ['/app/account', '15-account'], ['/admin', '16-admin']]) {
     await a.goto(path.startsWith('http') ? path : `${BASE}${path}`);
