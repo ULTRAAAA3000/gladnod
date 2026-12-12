@@ -25,12 +25,15 @@ ${billingOn(env) ? '' : html`<div class="notice beta-note" id="beta-note"><p><b>
   ${face()}<h2>Add your first site.</h2><p class="muted">Type the domain where the banner should appear. You can restyle the banner afterwards.</p>
 </div>
 <form id="add-site" class="add-form panel" novalidate>
+  <h2 class="add-title">Add a site</h2>
   <div class="form-error" id="form-error" role="alert" tabindex="-1"></div>
-  <div class="field"><label for="domain">Domain</label><input id="domain" name="domain" placeholder="shop.com" autocomplete="off" required>${err('domain')}</div>
-  <div class="field"><label for="site-name">Name <span class="hint">Optional, for your own list.</span></label><input id="site-name" name="name" placeholder="My shop" maxlength="80"></div>
-  <div class="field"><span class="label">&nbsp;</span><button class="btn btn-primary" type="submit">Add site</button></div>
+  <div class="add-grid">
+    <div class="field"><label for="domain">Domain</label><input id="domain" name="domain" placeholder="shop.com" autocomplete="off" required>${err('domain')}</div>
+    <div class="field"><label for="site-name">Name <span class="opt">optional</span></label><input id="site-name" name="name" placeholder="My shop" maxlength="80"></div>
+    <button class="btn btn-primary" type="submit">Add site</button>
+  </div>
 </form>
-<ul class="site-list" id="site-list" aria-label="Sites"></ul>`, ['/js/pages/sites.js']);
+<ul class="site-grid" id="site-list" aria-label="Sites"></ul>`, ['/js/pages/sites.js']);
 }
 
 type Tab = 'overview' | 'banner' | 'cookies' | 'log' | 'settings';

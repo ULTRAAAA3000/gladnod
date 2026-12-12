@@ -393,3 +393,40 @@ table.data select { padding: 6px 10px; font-size: .88rem; border-radius: 10px; w
 
 .quota-edit { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
 .quota-input { width: 72px; padding: 4px 8px; }
+
+/* Sites page: add form on one line, sites as cards */
+.add-form { display: block; }
+.add-title { font: 400 1.5rem/1.1 var(--display); margin-bottom: 14px; }
+.add-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 14px; align-items: end; }
+.add-grid .field { margin: 0; }
+.add-grid .btn { height: 52px; }
+.opt { font-weight: 500; color: var(--ink-3); font-size: .85rem; margin-left: 4px; }
+.site-grid { list-style: none; padding: 0; margin: 0 0 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 20px; }
+.site-card { min-width: 0; position: relative; border: 2px solid var(--ink); border-radius: var(--r-l); background: var(--paper); padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; transition: transform .15s, box-shadow .15s; }
+.site-card:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
+.site-card.is-live { background: linear-gradient(180deg, var(--butter) 0, var(--paper) 90px); }
+.sc-head { display: flex; gap: 12px; align-items: center; }
+.sc-mono { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--ink); background: var(--yolk); display: grid; place-items: center; font: 400 1.3rem/1 var(--display); }
+.sc-title { flex: 1; min-width: 0; }
+.sc-title h3 { font-size: 1.15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-title h3 a { text-decoration: none; }
+.sc-title h3 a::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-l); }
+.sc-dom { position: relative; z-index: 1; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; font-size: .88rem; color: var(--ink-3); text-decoration: none; }
+.sc-dom:hover { text-decoration: underline; }
+.sc-head .chip { flex: none; background: var(--paper); padding: 3px 10px; font-size: .8rem; white-space: nowrap; }
+.sc-head .chip .dot { width: 9px; height: 9px; border-width: 1.5px; }
+.sc-head .chip.ok { background: #E7F7EE; border-color: #1E7A4C; color: #14593A; }
+.sc-stats { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.sc-num { display: block; font: 400 2.4rem/1 var(--display); }
+.sc-lbl { font-size: .85rem; color: var(--ink-2); }
+.sc-pcts { display: flex; gap: 12px; font-size: .85rem; color: var(--ink-2); }
+.sc-pcts i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; border: 1px solid var(--ink); vertical-align: -1px; }
+.sc-pcts .a { background: var(--ink); } .sc-pcts .c { background: var(--yolk); } .sc-pcts .n { background: #D8D4F5; }
+.sc-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: auto; padding-top: 12px; border-top: 1.5px dashed var(--line); }
+.sc-foot .row-actions { position: relative; z-index: 1; }
+@media (max-width: 720px) {
+  .add-grid { grid-template-columns: 1fr; }
+  .add-grid .btn { height: auto; }
+  .site-grid { grid-template-columns: minmax(0, 1fr); }
+  .site-card { padding: 18px; }
+}
