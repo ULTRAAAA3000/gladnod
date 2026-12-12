@@ -20,7 +20,15 @@ admin.get('/overview', async (c) => {
     db.prepare(`SELECT s.domain, s.last_seen_at, u.email, COALESCE(SUM(d.accept_all + d.reject_all + d.custom), 0) AS n
       FROM sites s JOIN users u ON u.id = s.user_id LEFT JOIN consent_daily d ON d.site_id = s.id AND d.day >= ? GROUP BY s.id ORDER BY n DESC LIMIT 20`).bind(since),
   ]);
-  return c.json({ users: users.results[0], sites: sites.results[0], consents: consents.results[0], plans: plans.results, recent: recent.results, top: top.results });
+  const e = c.env;
+  const setup = [
+    ['Turnstile anti-bot keys', Boolean(e.TURNSTILE_SITE_KEY && e.TURNSTILE_SECRET)],
+    ['Email (send_email binding + MAIL_FROM)', Boolean(e.EMAIL && e.MAIL_FROM)],
+    ['Paddle (client token, prices, webhook secret)', Boolean(e.PADDLE_CLIENT_TOKEN && e.PADDLE_PRICE_SITE && e.PADDLE_PRICE_AGENCY && e.PADDLE_WEBHOOK_SECRET)],
+    ['CDN_URL for banner scripts (public R2 domain)', Boolean(e.CDN_URL)],
+    ['APP_URL is https', e.APP_URL.startsWith('https://')],
+  ];
+  return c.json({ setup, users: users.results[0], sites: sites.results[0], consents: consents.results[0], plans: plans.results, recent: recent.results, top: top.results });
 });
 
 admin.post('/users/:id/disabled', async (c) => {

@@ -88,7 +88,11 @@ export const turnstileEnabled = (env: Env) => Boolean(env.TURNSTILE_SITE_KEY);
 
 /** Verify a Cloudflare Turnstile token. Never sends the user's IP. */
 export async function verifyTurnstile(env: Env, token: unknown): Promise<boolean> {
-  if (!turnstileEnabled(env)) return !isHttps(env); // only allowed in local development
+  if (!turnstileEnabled(env)) {
+    // Not configured yet (first test deploy): honeypot and rate limits still apply. Set TURNSTILE_SITE_KEY before launch.
+    if (isHttps(env)) console.warn('Turnstile is not configured');
+    return true;
+  }
   if (typeof token !== 'string' || token.length < 10 || token.length > 4096 || !env.TURNSTILE_SECRET) return false;
   const body = new FormData();
   body.append('secret', env.TURNSTILE_SECRET);

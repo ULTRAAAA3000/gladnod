@@ -62,7 +62,7 @@ npm test                         # end-to-end test (Playwright), needs `npm run 
 SHOTS_DIR=shots DSF=2 npm test   # same, and saves desktop + mobile screenshots
 ```
 
-Without `TURNSTILE_SITE_KEY` the anti-bot check is skipped on plain http only.
+Without `TURNSTILE_SITE_KEY` the Turnstile check is skipped (honeypot and rate limits still apply). `/admin` shows a launch checklist of what is still missing.
 Without the `EMAIL` binding, verify and reset links are written to the log.
 
 ## Deploy (Cloudflare Workers, not Pages)
@@ -71,25 +71,30 @@ Import the repository in **Workers & Pages → Create → Workers → Import a r
 (Workers Builds). Do not create a Pages project. Build command: none. Deploy
 command: `npx wrangler deploy`.
 
-One-time setup:
+The first deploy creates the D1 database and the R2 bucket by itself
+(Wrangler automatic provisioning), and the Worker creates its tables on the
+first request. The only thing it needs before it starts is one secret:
 
-```bash
-npx wrangler d1 create gladnod --jurisdiction eu    # put the id into wrangler.jsonc
-npx wrangler r2 bucket create gladnod-files --jurisdiction eu
-npm run db:migrate
-npx wrangler secret put PEPPER                 # long random string; never change it later
-npx wrangler secret put TURNSTILE_SECRET
-npx wrangler secret put PADDLE_WEBHOOK_SECRET
-```
+- Worker → Settings → Variables and Secrets → add secret `PEPPER`: a long
+  random string (40+ characters). Never change it later, or all passwords stop working.
 
-Then in `wrangler.jsonc` → `vars`: `APP_URL` (e.g. `https://gladnod.com`),
-`TURNSTILE_SITE_KEY`, `SUPERADMIN_EMAILS`, and optionally:
+The site then works at the workers.dev address, `/admin` included once your
+email is in `SUPERADMIN_EMAILS`. Before launch, in `wrangler.jsonc` → `vars`
+(or the dashboard): `APP_URL` (e.g. `https://gladnod.com`; empty means
+"the address the Worker is opened at"), `SUPERADMIN_EMAILS`,
+`TURNSTILE_SITE_KEY` + secret `TURNSTILE_SECRET` (without them the anti-bot
+check is skipped), and optionally:
 
 - `CDN_URL`: connect a custom domain such as `cdn.gladnod.com` to the R2
   bucket (R2 → bucket → Settings → Custom domains) and set it here. Banner
   scripts are then served straight from R2 + cache.
 - Email: onboard the domain in **Email Service**, uncomment `send_email` and
   set `MAIL_FROM` (e.g. `hello@gladnod.com`).
+- EU data location: provisioning places D1 near where you deploy from. For a
+  strict EU guarantee create them yourself first with
+  `npx wrangler d1 create gladnod --jurisdiction eu` and
+  `npx wrangler r2 bucket create gladnod-files --jurisdiction eu`, put the D1 id
+  into `wrangler.jsonc` and add `"jurisdiction": "eu"` to the R2 binding.
 - Paddle: create two monthly prices (Per site €2 with quantity, Agency €19),
   set `PADDLE_CLIENT_TOKEN`, `PADDLE_PRICE_SITE`, `PADDLE_PRICE_AGENCY`,
   `PADDLE_ENV=production`, and point a webhook for `subscription.*` events to

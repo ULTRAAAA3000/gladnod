@@ -9,6 +9,9 @@ async function load() {
   $('#a-consents').textContent = num(d.consents.n);
   const mrr = d.plans.reduce((s, p) => s + (p.plan === 'site' ? 2 * p.quota : p.plan === 'agency' ? 19 * p.n : 0), 0);
   $('#a-mrr').textContent = `€${num(mrr)}`;
+  const setup = $('#setup');
+  setup.textContent = '';
+  for (const [label, done] of d.setup) setup.append(h('li', {}, h('span', { class: `chip ${done ? 'ok' : 'warn'}` }, done ? 'Done' : 'To do'), ' ', label));
   const users = $('#users');
   users.textContent = '';
   for (const u of d.recent) {

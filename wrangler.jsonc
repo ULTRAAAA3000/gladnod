@@ -8,13 +8,13 @@
   // without invoking the Worker, so they cost nothing per request.
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": false },
   // The banner core is also bundled into every published site script.
-  "rules": [{ "type": "Text", "globs": ["**/b/core.js"], "fallthrough": false }],
+  "rules": [{ "type": "Text", "globs": ["**/b/core.js", "**/*.sql"], "fallthrough": false }],
   "observability": { "enabled": true, "head_sampling_rate": 0.1 },
-  "d1_databases": [
-    { "binding": "DB", "database_name": "gladnod", "database_id": "REPLACE_WITH_D1_ID", "migrations_dir": "migrations" }
-  ],
+  // No IDs: `wrangler deploy` creates the D1 database and R2 bucket on first deploy
+  // (automatic provisioning) and the Worker creates its tables on first request.
+  "d1_databases": [{ "binding": "DB", "database_name": "gladnod", "migrations_dir": "migrations" }],
   // Published banner scripts (s/<key>.js) and archived consent logs (logs/<site>/<day>.ndjson.gz).
-  "r2_buckets": [{ "binding": "FILES", "bucket_name": "gladnod-files", "jurisdiction": "eu" }],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "gladnod-files" }],
   "ratelimits": [
     { "name": "RL_STRICT", "namespace_id": "2001", "simple": { "limit": 10, "period": 60 } },
     { "name": "RL_API", "namespace_id": "2002", "simple": { "limit": 120, "period": 60 } },
@@ -23,7 +23,7 @@
   "triggers": { "crons": ["17 3 * * *"] },
   "vars": {
     "APP_NAME": "Gladnod",
-    "APP_URL": "http://localhost:8787",
+    "APP_URL": "", // empty = the URL the Worker is opened at; set e.g. "https://gladnod.com" once the domain is live
     "CDN_URL": "",
     "MAIL_FROM": "",
     "TURNSTILE_SITE_KEY": "",
