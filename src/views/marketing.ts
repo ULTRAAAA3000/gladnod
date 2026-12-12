@@ -5,9 +5,9 @@ import { botTraps, face, page, siteFooter, siteHeader, type H } from './layout';
 import { BETA, FOUNDING_SEATS, billingOn } from '../lib/plans';
 import { CONTENT_UPDATED, article, breadcrumbs, faqPage, organization, softwareApp, website } from '../lib/seo';
 
-const TICK = raw(`<svg class="tick" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#FFFFFF" stroke="#1D1A5C" stroke-width="2.5"/><path d="M9 15.5l4 4 8-9" fill="none" stroke="#1D1A5C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
+export const TICK = raw(`<svg class="tick" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#FFFFFF" stroke="#1D1A5C" stroke-width="2.5"/><path d="M9 15.5l4 4 8-9" fill="none" stroke="#1D1A5C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
 
-const FEATURES: [string, string][] = [
+export const FEATURES: [string, string][] = [
   ['Trackers wait for a yes', 'Scripts and iframes you mark with data-gn stay switched off until the visitor allows their category.'],
   ['Google Consent Mode v2', 'Sends the four consent signals Google Ads and Analytics need in the EU, before any tag fires.'],
   ['Global Privacy Control', 'Honours the GPC browser signal that 12 US states now require, and records that it did.'],
@@ -18,7 +18,7 @@ const FEATURES: [string, string][] = [
   ['Small and sealed off', 'One script from Cloudflare’s network, drawn in its own shadow DOM so your CSS can’t break it.'],
 ];
 
-const FAQ: [string, H][] = [
+export const FAQ: [string, H][] = [
   ['Does Gladnod make my site GDPR compliant?', html`<p>It gives you the parts the law asks for: a real choice before tracking, an equal “Reject all”, a way to change your mind, and a record of each answer. You still decide which categories and texts fit your site. Gladnod is a tool, not legal advice.</p>`],
   ['Why is it so cheap?', html`<p>The banner script is served from Cloudflare’s cache, so a page view costs us nearly nothing. We only write to the database when a visitor answers. We pass that on: a flat price per site, whatever your traffic.</p>`],
   ['Do you store visitors’ IP addresses?', html`<p>No. The consent log keeps a random ID that lives in the visitor’s own cookie, the categories they chose, the time, the country and the browser family. Nothing else.</p>`],
@@ -27,9 +27,9 @@ const FAQ: [string, H][] = [
   ['Is it IAB TCF certified?', html`<p>Not yet. If you run Google AdSense or Ad Manager in the EU you need a TCF-certified banner. For Google Ads, Analytics and everything else, Consent Mode v2 is what counts.</p>`],
 ];
 
-const pricingSection = () => html`<section class="section" id="pricing" aria-labelledby="price-h"><div class="wrap">
-  <h2 id="price-h">Three prices. That’s the whole list.</h2>
-  <p class="intro">Every plan has every banner feature. You pay for more sites and a longer log.</p>
+export const pricingSection = (heading = true) => html`<section class="section" id="pricing" aria-labelledby="price-h"><div class="wrap">
+  ${heading ? html`<h2 id="price-h">Three prices. That’s the whole list.</h2>
+  <p class="intro">Every plan has every banner feature. You pay for more sites and a longer log.</p>` : html`<h2 id="price-h" class="sr">Plans</h2>`}
   <div class="pricing">
     <div class="plan">
       <h3>Free</h3><div class="price">€0</div><p class="per">For one site, for as long as you like.</p>
@@ -51,9 +51,9 @@ const pricingSection = () => html`<section class="section" id="pricing" aria-lab
 </div></section>`;
 
 /** Shown instead of prices while payments are off (BILLING is not "on"). */
-const betaSection = () => html`<section class="section" id="pricing" aria-labelledby="price-h"><div class="wrap">
-  <h2 id="price-h">Free while we’re in public beta.</h2>
-  <p class="intro">Every banner feature, no card, no trial clock. Tell us what’s missing and we’ll build it.</p>
+export const betaSection = (heading = true) => html`<section class="section" id="pricing" aria-labelledby="price-h"><div class="wrap">
+  ${heading ? html`<h2 id="price-h">Free while we’re in public beta.</h2>
+  <p class="intro">Every banner feature, no card, no trial clock. Tell us what’s missing and we’ll build it.</p>` : html`<h2 id="price-h" class="sr">Beta plans</h2>`}
   <div class="pricing">
     <div class="plan featured">
       <h3>Public beta</h3><div class="price">€0</div><p class="per">Now, for everyone who joins.</p>
@@ -187,7 +187,7 @@ export function proseShell(env: Env, user: SessionUser | null, title: string, co
   return page({
     env, title: seo.fullTitle || `${title} | ${env.APP_NAME}`, description, scripts,
     path: seo.path, jsonLd: seo.jsonLd, ogTitle: seo.ogTitle, noindex: seo.noindex,
-    body: html`${siteHeader(env, user)}<main id="main" class="prose-page"><div class="wrap prose">${content}</div></main>${siteFooter(env)}`,
+    body: html`${siteHeader(env, user, seo.path)}<main id="main" class="prose-page"><div class="wrap prose">${content}</div></main>${siteFooter(env)}`,
   });
 }
 

@@ -5,7 +5,7 @@ import { isSuperadmin, turnstileEnabled } from '../lib/security';
 import { billingOn } from '../lib/plans';
 
 export type H = HtmlEscapedString | Promise<HtmlEscapedString>;
-export const ASSET_VERSION = '10';
+export const ASSET_VERSION = '11';
 
 /** The Nod: Gladnod's face. Same drawing as the one inside the banner. */
 export const FACE_SVG = `<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="18" fill="#FFD23F" stroke="currentColor" stroke-width="2.5"/><path d="M11.5 17.5q3 -3.4 6 0M22.5 17.5q3 -3.4 6 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M14 24.5q6 5.5 12 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>`;
@@ -89,15 +89,22 @@ export function brand(env: Env, href = '/') {
   return html`<a class="brand" href="${href}">${face()}${env.APP_NAME}</a>`;
 }
 
-export function siteHeader(env: Env, user: SessionUser | null) {
+const NAV: [string, string][] = [['/features', 'Features'], ['/pricing', 'Pricing'], ['/integrations', 'Integrations'], ['/docs', 'Docs']];
+
+export function siteHeader(env: Env, user: SessionUser | null, current = '') {
+  const links = NAV.map(([href, label]) => html`<a href="${href}"${current === href || (href !== '/' && current.startsWith(href + '/')) ? raw(' aria-current="page"') : ''}>${href === '/pricing' && !billingOn(env) ? 'Free beta' : label}</a>`);
+  const account = user ? html`<a class="btn btn-ink btn-small" href="/app">Open dashboard</a>`
+    : html`<a href="/login" class="keep">Sign in</a><a class="btn btn-ink btn-small" href="/signup">Start free</a>`;
   return html`<header class="site-head"><div class="wrap">
   ${brand(env)}
-  <nav class="site-nav" aria-label="Main">
-    <a href="/#pricing">${billingOn(env) ? 'Pricing' : 'Free beta'}</a>
-    <a href="/docs">Docs</a>
-    ${user ? html`<a class="btn btn-ink btn-small" href="/app">Open dashboard</a>`
-      : html`<a href="/login" class="keep">Sign in</a><a class="btn btn-ink btn-small" href="/signup">Start free</a>`}
-  </nav>
+  <nav class="site-nav" aria-label="Main">${links}${account}</nav>
+  <details class="menu">
+    <summary aria-label="Menu"><span></span><span></span><span></span></summary>
+    <nav class="menu-panel" aria-label="Main (mobile)">
+      ${links}<a href="/about">About</a><a href="/changelog">Changelog</a><a href="/contact">Contact</a>
+      ${user ? html`<a class="btn btn-ink" href="/app">Open dashboard</a>` : html`<a href="/login">Sign in</a><a class="btn btn-primary" href="/signup">Start free</a>`}
+    </nav>
+  </details>
 </div></header>`;
 }
 
@@ -106,15 +113,18 @@ export function poweredBy() {
 }
 
 export function siteFooter(env: Env) {
+  const col = (title: string, links: [string, string][]) => html`<nav class="foot-col" aria-label="${title}"><h2>${title}</h2>${links.map(([h, l]) => html`<a href="${h}">${l}</a>`)}</nav>`;
   return html`<footer class="site-foot"><div class="wrap">
-  <div class="no-banner">${face()}<span>No cookie banner on this site: it sets no tracking cookies. Only a sign-in cookie when you use the dashboard.</span></div>
-  <nav aria-label="Footer">
-    <a href="/docs">Docs</a><a href="/#pricing">${billingOn(env) ? 'Pricing' : 'Free beta'}</a><a href="/docs/wordpress">WordPress</a><a href="/alternatives">Alternatives</a><a href="/legal/privacy">Privacy</a><a href="/legal/terms">Terms</a><a href="/legal/dpa">DPA</a><a href="mailto:hello@gladnod.cc">Contact</a>
-  </nav>
-  <div>${poweredBy()}</div>
-  <nav class="foot-topics" aria-label="Topics">
-    <a href="/gdpr-cookie-banner">GDPR cookie banner</a><a href="/google-consent-mode-v2">Google Consent Mode v2</a><a href="/ccpa-cookie-banner">CCPA and GPC</a><a href="/docs/shopify">Shopify</a><a href="/docs/webflow">Webflow</a><a href="/docs/wix">Wix</a><a href="/docs/squarespace">Squarespace</a><a href="/docs/gtm">Google Tag Manager</a>
-  </nav>
+  <div class="foot-brand">
+    ${brand(env)}
+    <p>The cookie banner that takes no for an answer. ${billingOn(env) ? 'A flat price per site.' : 'Free during the public beta.'}</p>
+    <div class="no-banner">${face()}<span>No cookie banner on this site: it sets no tracking cookies. Only a sign-in cookie when you use the dashboard.</span></div>
+  </div>
+  ${col('Product', [['/features', 'Features'], ['/pricing', billingOn(env) ? 'Pricing' : 'Free beta'], ['/integrations', 'Integrations'], ['/security', 'Security'], ['/changelog', 'Changelog']])}
+  ${col('Guides', [['/docs', 'Install guide'], ['/gdpr-cookie-banner', 'GDPR cookie banner'], ['/google-consent-mode-v2', 'Consent Mode v2'], ['/ccpa-cookie-banner', 'CCPA and GPC'], ['/alternatives', 'Alternatives'], ['/faq', 'FAQ']])}
+  ${col('Platforms', [['/docs/wordpress', 'WordPress'], ['/docs/shopify', 'Shopify'], ['/docs/webflow', 'Webflow'], ['/docs/wix', 'Wix'], ['/docs/gtm', 'Google Tag Manager'], ['/integrations', 'All platforms']])}
+  ${col('Company', [['/about', 'About'], ['/contact', 'Contact'], ['/legal/privacy', 'Privacy'], ['/legal/terms', 'Terms'], ['/legal/dpa', 'DPA']])}
+  <div class="foot-base"><span>© ${new Date().getUTCFullYear()} AKERR-SHY s.r.o.</span>${poweredBy()}</div>
 </div></footer>`;
 }
 

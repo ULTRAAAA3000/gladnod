@@ -1,0 +1,507 @@
+import { html } from 'hono/html';
+import type { Env, SessionUser } from '../env';
+import { face, page, siteFooter, siteHeader, type H } from './layout';
+import { FAQ, TICK, betaSection, pricingSection } from './marketing';
+import { GUIDES } from './guides';
+import { BETA, FOUNDING_SEATS, PLANS, billingOn } from '../lib/plans';
+import { LEGAL } from '../legal/config';
+import { breadcrumbs, faqPage, organization } from '../lib/seo';
+
+/**
+ * The marketing site's own pages: features, pricing, integrations, about, security, FAQ,
+ * changelog, contact. Honest, checkable statements only: no testimonials, customer logos
+ * or numbers we can't show. Each page is listed in SITE_PAGES, which feeds the sitemap.
+ */
+
+interface SitePage {
+  /** <title>, under ~60 characters. */
+  title: string;
+  description: string;
+  crumb: string;
+  priority: string;
+  render: (env: Env, user: SessionUser | null) => H;
+  /** Extra JSON-LD beside breadcrumbs. */
+  jsonLd?: (env: Env) => object[];
+}
+
+const shell = (env: Env, user: SessionUser | null, path: string, content: H) => {
+  const p = SITE_PAGES[path];
+  return page({
+    env, title: `${p.title} | ${env.APP_NAME}`, description: p.description, path,
+    jsonLd: [breadcrumbs(env, [['Home', '/'], [p.crumb, path]]), ...(p.jsonLd ? p.jsonLd(env) : [])],
+    body: html`${siteHeader(env, user, path)}<main id="main">${content}</main>${siteFooter(env)}`,
+  });
+};
+
+/** Yolk band that opens every page. */
+const head = (h1: string, lede: H | string, extra: H | string = '') => html`<section class="page-head"><div class="wrap">
+  <div><h1>${h1}</h1><p class="lede">${lede}</p>${extra}</div>
+  <div class="page-head-face" aria-hidden="true">${face()}</div>
+</div></section>`;
+
+const ctaBand = (text = 'Your visitors will say yes or no. The Nod is fine with both.') => html`<section class="section yolk cta-band"><div class="wrap">
+  <h2>${text}</h2>
+  <div class="row-actions">${face()}<a class="btn btn-primary" href="/signup">Add your first site free</a></div>
+</div></section>`;
+
+/* ---------- Features ---------- */
+
+const FEATURE_GROUPS: { id: string; tab: string; title: string; intro: string; items: [string, string][] }[] = [
+  {
+    id: 'banner', tab: 'The banner', title: 'A banner people can actually answer', intro: 'Short, friendly and fair. “Reject all” is as big and as easy as “Accept all”.',
+    items: [
+      ['Three themes and your colour', 'Light, dark or yolk, with your accent colour on the buttons. Corner box, bottom bar or centred popup.'],
+      ['Live preview while you design', 'Every change in the dashboard shows on a preview page before you publish it.'],
+      ['11 languages, picked per visitor', 'English, German, French, Spanish, Italian, Dutch, Polish, Czech, Portuguese, Swedish and Danish. You can rewrite any text.'],
+      ['A way to change your mind', 'A small round button stays in the corner after the answer. Or put a “Cookie settings” link anywhere with one attribute.'],
+      ['Sealed off from your CSS', 'The banner draws itself in a shadow DOM, so your theme can’t break it and it can’t break your theme.'],
+      ['Keyboard and screen reader friendly', 'Real buttons, visible focus, a labelled dialog and no motion when the visitor asks for reduced motion.'],
+    ],
+  },
+  {
+    id: 'blocking', tab: 'Blocking', title: 'Trackers wait for a yes', intro: 'Nothing optional runs before the visitor allows it. You decide which category each script belongs to.',
+    items: [
+      ['Script and iframe blocking', 'Mark a script with data-gn and type text/plain. Gladnod turns it on only when its category is allowed.'],
+      ['Embeds stay quiet', 'YouTube, maps and other iframes load from data-gn-src once their category is allowed.'],
+      ['Clean take-backs', 'When a visitor withdraws a category, Gladnod deletes its known cookies and reloads the page so the scripts stop.'],
+      ['WordPress tracker capture', 'The WordPress plugin holds back trackers that other plugins add, such as Meta Pixel, Hotjar and Clarity.'],
+    ],
+  },
+  {
+    id: 'signals', tab: 'Consent Mode and GPC', title: 'The signals Google and US law ask for', intro: 'Set up before any tag fires, without extra work.',
+    items: [
+      ['Google Consent Mode v2', 'All four signals (ad_storage, ad_user_data, ad_personalization, analytics_storage) default to denied and update on the answer.'],
+      ['Google Tag Manager template', 'Use the Gladnod template in GTM, or fire your own tags on the gladnod_consent event.'],
+      ['Global Privacy Control', 'A GPC signal switches marketing off on its own, and the log records that it did.'],
+      ['EU and US modes', 'Opt-in for Europe, a lighter opt-out notice for the US, or automatic by the visitor’s time zone.'],
+      ['WP Consent API', 'On WordPress, the visitor’s choice is passed on, so WooCommerce and Site Kit follow it.'],
+    ],
+  },
+  {
+    id: 'proof', tab: 'Consent log', title: 'Proof for every answer', intro: 'If anyone asks, you can show what each visitor chose and which banner they saw.',
+    items: [
+      ['Consent log', 'Time, categories, mode, language, banner version and page for every answer. Search it by consent ID.'],
+      ['No IP addresses', 'Each visitor gets a random consent ID in their own cookie. We keep the country and browser family, nothing more.'],
+      ['CSV export', 'Download the log as a spreadsheet, for your records or an auditor.'],
+      ['Live stats', 'See how visitors answer on each site, so you know how the banner is doing.'],
+    ],
+  },
+  {
+    id: 'scanner', tab: 'Scanner', title: 'A scanner that knows the usual suspects', intro: 'Find out what your pages load before a regulator does.',
+    items: [
+      ['Finds 40+ known services', 'Google Analytics, Meta Pixel, Hotjar, TikTok, LinkedIn and more, with their cookies sorted into categories.'],
+      ['Learns from real visits', 'Cookies seen on your live site show up in the dashboard, so the list stays current.'],
+      ['Cookie list for your policy', 'Add one element to your cookie policy page and Gladnod fills it with a table in the visitor’s language.'],
+    ],
+  },
+  {
+    id: 'speed', tab: 'Speed', title: 'Light on your site, light on our servers', intro: 'Why we can charge a flat price per site.',
+    items: [
+      ['Served from Cloudflare’s network', 'Your banner script is cached close to your visitors. A page view doesn’t wait for our database.'],
+      ['One small script', 'About 15 KB compressed, loaded once and cached.'],
+      ['Works with strict security policies', 'Sites with a Content Security Policy only need to allow one host. Trusted Types sites work too.'],
+    ],
+  },
+];
+
+function featuresPage(env: Env, user: SessionUser | null) {
+  return shell(env, user, '/features', html`
+${head('Everything a cookie banner owes you.', 'Gladnod asks your visitors, keeps trackers off until they say yes, and keeps proof of every answer. Every feature is in every plan.',
+    html`<div class="ctas"><a class="btn btn-primary" href="/signup">Add your first site free</a><a class="btn btn-quiet" href="/pricing">${billingOn(env) ? 'See pricing' : 'Free beta'}</a></div>`)}
+<nav class="section-tabs" aria-label="On this page"><div class="wrap">
+  ${FEATURE_GROUPS.map((g) => html`<a class="chip" href="#${g.id}">${g.tab}</a>`)}
+</div></nav>
+${FEATURE_GROUPS.map((g, i) => html`<section class="section ${i % 2 ? 'yolk' : ''} feature-group" id="${g.id}" aria-labelledby="${g.id}-h"><div class="wrap">
+  <div class="fg-head"><h2 id="${g.id}-h">${g.title}</h2><p class="intro">${g.intro}</p></div>
+  <ul class="checklist">${g.items.map(([t, d]) => html`<li>${TICK}<div><h3>${t}</h3><p>${d}</p></div></li>`)}</ul>
+</div></section>`)}
+<section class="section" aria-labelledby="not-h"><div class="wrap">
+  <h2 id="not-h">What Gladnod doesn’t do yet.</h2>
+  <p class="intro">So you can decide before you sign up.</p>
+  <ul class="plain-list">
+    <li><b>IAB TCF v2.2.</b> If you run Google AdSense or Ad Manager in the EU, you need a TCF-certified banner. We plan to add it once Gladnod is bigger.</li>
+    <li><b>A public cookie checker.</b> The scanner works inside the dashboard today; a free checker for any address is planned.</li>
+    <li><b>Legal advice.</b> Gladnod is a tool. You still choose the categories and texts that fit your site.</li>
+  </ul>
+  <p>See what changed recently in the <a href="/changelog">changelog</a>.</p>
+</div></section>
+${ctaBand()}`);
+}
+
+/* ---------- Pricing ---------- */
+
+const PRICE_FAQ: [string, H][] = [
+  ['Why is it free right now?', html`<p>Gladnod is in public beta. We want real sites using it and telling us what’s missing before we charge anyone. Every feature is on, and we don’t ask for payment details.</p>`],
+  ['What happens when the beta ends?', html`<p>We email every account at least 30 days before anything costs money. A free plan for one site stays. Your banners keep working the whole time, whatever you decide.</p>`],
+  ['What is Founding 100?', html`<p>The first ${FOUNDING_SEATS} accounts keep 50% off the paid plans for life. Your dashboard shows if your account has a seat.</p>`],
+  ['Will prices depend on my traffic?', html`<p>No. Prices are per site, with no page or pageview limits. A banner costs us about the same on a quiet blog as on a busy shop, so we charge the same.</p>`],
+  ['How will I pay?', html`<p>When paid plans start, payments and invoices will go through a reseller that handles VAT and sales tax for you. Prices shown are before tax.</p>`],
+];
+
+function pricingPage(env: Env, user: SessionUser | null) {
+  const beta = !billingOn(env);
+  const f = PLANS.free, s = PLANS.site, a = PLANS.agency;
+  const months = (d: number) => (d >= 365 ? `${Math.round(d / 30.4)} months` : `${d} days`);
+  return shell(env, user, '/pricing', html`
+${head(beta ? 'Free while we’re in beta. Fair after.' : 'Pay per site, not per pageview.',
+    beta ? `Every feature, up to ${BETA.sites} sites per account, no card. When paid plans start, they will be a flat price per site, whatever your traffic.`
+      : 'Three prices. Every plan has every banner feature. You pay for more sites and a longer log.')}
+${beta ? betaSection(false) : pricingSection(false)}
+<section class="section tight-top" aria-labelledby="cmp-h"><div class="wrap">
+  <h2 id="cmp-h">${beta ? 'Plans after the beta.' : 'Compare plans.'}</h2>
+  <p class="intro">${beta ? 'Planned, not final. Founding 100 accounts get half of these prices for life.' : 'All prices a month, before VAT or sales tax.'}</p>
+  <div class="table-scroll"><table class="compare-table">
+    <thead><tr><th scope="col"></th><th scope="col">Free</th><th scope="col">Per site</th><th scope="col">Agency</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Price</th><td>€0</td><td>€2 per site</td><td>€19 for up to 50 sites</td></tr>
+      <tr><th scope="row">Sites</th><td>${f.sites}</td><td>1 to ${s.sites}</td><td>Up to ${a.sites}</td></tr>
+      <tr><th scope="row">Consent log kept for</th><td>${months(f.retentionDays)}</td><td>${months(s.retentionDays)}</td><td>${months(a.retentionDays)}</td></tr>
+      <tr><th scope="row">Logged answers a month</th><td>${f.monthlyLog.toLocaleString('en')} per site</td><td>No limit</td><td>No limit</td></tr>
+      <tr><th scope="row">Pageview limits</th><td>None</td><td>None</td><td>None</td></tr>
+      <tr><th scope="row">“Consent by Gladnod” link</th><td>Yes</td><td>No</td><td>No</td></tr>
+      <tr><th scope="row">All banner features</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted small">Above the monthly answer limit the banner keeps working; we only keep daily counts instead of full records.</p>
+</div></section>
+<section class="section yolk" aria-labelledby="pfaq-h"><div class="wrap">
+  <h2 id="pfaq-h">Pricing questions.</h2>
+  <div class="faq">${PRICE_FAQ.map(([q, a]) => html`<details><summary>${q}</summary>${a}</details>`)}</div>
+  <p class="more-link">More answers on the <a href="/faq">FAQ page</a>.</p>
+</div></section>
+${ctaBand('Start free today. Decide about money later.')}`);
+}
+
+/* ---------- Integrations ---------- */
+
+interface Integration { name: string; how: string; guide?: string; kind: 'plugin' | 'app' | 'snippet' | 'template' | 'package' }
+const INTEGRATIONS: { title: string; intro: string; items: Integration[] }[] = [
+  {
+    title: 'Plugins and apps', intro: 'Install from your platform. The banner goes first in the page head on its own.',
+    items: [
+      { name: 'WordPress', how: 'Plugin. Also holds back trackers from other plugins and talks to the WP Consent API.', guide: 'wordpress', kind: 'plugin' },
+      { name: 'Google Tag Manager', how: 'Community template that sets Consent Mode before your tags fire.', guide: 'gtm', kind: 'template' },
+      { name: 'Joomla', how: 'System plugin for Joomla 4, 5 and 6, with automatic updates.', guide: 'joomla', kind: 'plugin' },
+      { name: 'Drupal', how: 'Module for Drupal 10 and 11.', guide: 'drupal', kind: 'plugin' },
+      { name: 'Webflow', how: 'Webflow app that adds the banner to your site for you.', guide: 'webflow', kind: 'app' },
+      { name: 'Framer', how: 'Framer plugin that adds the snippet to your site’s custom code.', guide: 'framer', kind: 'plugin' },
+      { name: 'Shopify', how: 'Paste the snippet in your theme today. A Shopify app is coming.', guide: 'shopify', kind: 'snippet' },
+      { name: 'React and Next.js', how: 'npm package gladnod, or the snippet in your root layout.', guide: 'react', kind: 'package' },
+    ],
+  },
+  {
+    title: 'Paste one line', intro: 'Any platform that lets you add code to the page head works. These have step-by-step guides.',
+    items: [
+      { name: 'Wix', how: 'Settings, Custom code, head, all pages.', guide: 'wix', kind: 'snippet' },
+      { name: 'Squarespace', how: 'Settings, Advanced, Code injection, header.', guide: 'squarespace', kind: 'snippet' },
+      { name: 'Ghost', how: 'Settings, Code injection, site header.', guide: 'ghost', kind: 'snippet' },
+      { name: 'Tilda', how: 'Site settings, More, HTML code for the head.', guide: 'tilda', kind: 'snippet' },
+      { name: 'Any website', how: 'Put the script tag first inside head. That’s all.', guide: 'html', kind: 'snippet' },
+    ],
+  },
+  {
+    title: 'Works with your tags', intro: 'Gladnod sets the consent signals these tools read. No extra setup.',
+    items: [
+      { name: 'Google Analytics 4', how: 'analytics_storage follows the Analytics category.', kind: 'snippet' },
+      { name: 'Google Ads', how: 'ad_storage, ad_user_data and ad_personalization follow Marketing.', kind: 'snippet' },
+      { name: 'Meta Pixel, TikTok, LinkedIn, Hotjar, Clarity', how: 'Mark their scripts with data-gn and they wait for a yes.', kind: 'snippet' },
+      { name: 'YouTube, Vimeo, Google Maps', how: 'Embeds load from data-gn-src once allowed.', kind: 'snippet' },
+    ],
+  },
+];
+
+const KIND_LABEL = { plugin: 'Plugin', app: 'App', snippet: 'Snippet', template: 'Template', package: 'npm package' } as const;
+
+function integrationsPage(env: Env, user: SessionUser | null) {
+  return shell(env, user, '/integrations', html`
+${head('Works where your site lives.', 'Plugins for the big platforms, a one-line snippet for everything else, and the consent signals your tags already understand.',
+    html`<div class="ctas"><a class="btn btn-primary" href="/signup">Add your first site free</a><a class="btn btn-quiet" href="/docs">Install guide</a></div>`)}
+${INTEGRATIONS.map((g, i) => html`<section class="section ${i === 1 ? 'yolk' : ''}" aria-labelledby="int-${i}"><div class="wrap">
+  <h2 id="int-${i}">${g.title}</h2>
+  <p class="intro">${g.intro}</p>
+  <ul class="int-list">${g.items.map((it) => html`<li>
+    <div class="int-name"><h3>${it.name}</h3>${i < 2 ? html`<span class="chip ${it.kind === 'snippet' ? '' : 'ok'}">${KIND_LABEL[it.kind]}</span>` : ''}</div>
+    <p>${it.how}</p>
+    ${it.guide && GUIDES[it.guide] ? html`<a class="int-go" href="/docs/${it.guide}">Guide<span class="sr"> for ${it.name}</span></a>` : ''}
+  </li>`)}</ul>
+</div></section>`)}
+<section class="section tight-top" aria-labelledby="dev-h"><div class="wrap">
+  <h2 id="dev-h">For developers.</h2>
+  <p class="intro">A small JavaScript API and a browser event, so your own code can follow the visitor’s choice.</p>
+  <pre class="code-sheet"><code>Gladnod.get()        // { necessary, preferences, analytics, marketing } or null
+Gladnod.open()       // open the settings
+Gladnod.on(fn)       // called now and after every change
+window.addEventListener('gladnod:consent', (e) =&gt; console.log(e.detail));</code></pre>
+  <p>Full reference in the <a href="/docs#api">install guide</a>. Missing a platform? Write to <a href="mailto:${LEGAL.contactEmail}">${LEGAL.contactEmail}</a>.</p>
+</div></section>
+${ctaBand()}`);
+}
+
+/* ---------- About ---------- */
+
+function aboutPage(env: Env, user: SessionUser | null) {
+  return shell(env, user, '/about', html`
+${head('A small banner company with one rule.', 'Saying no should be as easy as saying yes. For your visitors, and for you when you look at the bill.')}
+<section class="section" aria-labelledby="why-h"><div class="wrap split">
+  <div>
+    <h2 id="why-h">Why Gladnod exists.</h2>
+  </div>
+  <div class="prose">
+    <p>Cookie banners became a tax on small websites. The popular ones charge more as your traffic grows, add a fee for every extra domain, and many still nudge visitors towards “Accept” with a big bright button and a grey, hidden “Reject”.</p>
+    <p>Running a banner costs about the same on a quiet blog as on a busy shop: the script sits in a cache, and the only real work happens when a visitor answers. So we built one that charges per site, not per pageview, and that treats “no” as a perfectly good answer.</p>
+    <p>That’s the Nod, our little yellow face. It nods at every answer, yes or no.</p>
+  </div>
+</div></section>
+<section class="section yolk" aria-labelledby="believe-h"><div class="wrap">
+  <h2 id="believe-h">What we hold ourselves to.</h2>
+  <ul class="checklist">
+    <li>${TICK}<div><h3>Fair banners</h3><p>Accept and Reject look the same and sit side by side. We don’t ship dark patterns, even as an option.</p></div></li>
+    <li>${TICK}<div><h3>Flat prices</h3><p>A price per site that doesn’t climb with your traffic. During the beta, no price at all.</p></div></li>
+    <li>${TICK}<div><h3>Less data, not more</h3><p>No IP addresses in the consent log. No tracking on our own site, so it needs no cookie banner.</p></div></li>
+    <li>${TICK}<div><h3>Data in the EU</h3><p>Accounts and consent logs are stored in the EU on Cloudflare. See <a href="/security">security</a>.</p></div></li>
+    <li>${TICK}<div><h3>Plain words</h3><p>Short texts for visitors, honest claims for customers. If we don’t do something yet, we say so.</p></div></li>
+    <li>${TICK}<div><h3>Built in public</h3><p>Every change goes into the <a href="/changelog">changelog</a>.</p></div></li>
+  </ul>
+</div></section>
+<section class="section" aria-labelledby="who-h"><div class="wrap split">
+  <div><h2 id="who-h">Who’s behind it.</h2></div>
+  <div class="prose">
+    <p>Gladnod is a young, independent product of ${LEGAL.companyName}, a company registered in the Czech Republic. It launched as a public beta in December 2026. No investors, no ad business on the side: the plan is to be paid by the sites that use it.</p>
+    <dl class="facts">
+      <dt>Company</dt><dd>${LEGAL.companyName}</dd>
+      <dt>Company ID (IČO)</dt><dd>${LEGAL.companyId}</dd>
+      <dt>Registered office</dt><dd>${LEGAL.address}</dd>
+      <dt>Registered in</dt><dd>${LEGAL.register}</dd>
+      <dt>Email</dt><dd><a href="mailto:${LEGAL.contactEmail}">${LEGAL.contactEmail}</a></dd>
+    </dl>
+  </div>
+</div></section>
+${ctaBand('Try the banner on your own site. It takes about five minutes.')}`);
+}
+
+/* ---------- Security ---------- */
+
+const SECURITY: { title: string; items: [string, string][] }[] = [
+  {
+    title: 'Your visitors’ data',
+    items: [
+      ['No IP addresses', 'The consent log stores a random consent ID, the choice, the time, the country, the browser family, the page and the banner version. Not the IP address.'],
+      ['Stored in the EU', 'Accounts and consent logs live in Cloudflare’s database and storage in the EU. Archived logs sit in an EU-only storage bucket.'],
+      ['Kept only as long as your plan says', 'Old consent records are deleted on a schedule. You can export them first.'],
+      ['We are your processor', 'For your visitors’ consent records we act for you, under our Data Processing Agreement.'],
+    ],
+  },
+  {
+    title: 'Your account',
+    items: [
+      ['Hashed and peppered passwords', 'PBKDF2-SHA256 with a salt for each user, then a secret pepper kept outside the database. A leaked database alone can’t be cracked offline.'],
+      ['Sessions you can trust', 'Session cookies are HttpOnly, Secure and SameSite=Strict. We store only a hash of each session token.'],
+      ['Email confirmation', 'New accounts confirm their email with a one-time code.'],
+      ['Bots and brute force', 'Rate limits on sign-in and sign-up, bot traps on forms, and a 15-minute lock after repeated wrong passwords.'],
+    ],
+  },
+  {
+    title: 'The platform',
+    items: [
+      ['HTTPS everywhere', 'TLS on every request, with HSTS preload.'],
+      ['Strict browser policies', 'A strict Content Security Policy, no framing, same-origin checks on every change and no third-party scripts in the dashboard.'],
+      ['Encrypted connection tokens', 'Tokens from platforms like Shopify and Webflow are encrypted with AES-GCM before they are stored.'],
+      ['Few sub-processors', 'Cloudflare for hosting and storage, and an EU-region email provider for account emails. The full list is in the privacy policy.'],
+    ],
+  },
+];
+
+function securityPage(env: Env, user: SessionUser | null) {
+  return shell(env, user, '/security', html`
+${head('Security and privacy, built in.', 'A consent tool should collect as little as it can and guard what it keeps. Here is how Gladnod does both.')}
+${SECURITY.map((g, i) => html`<section class="section ${i === 1 ? 'yolk' : ''}" aria-labelledby="sec-${i}"><div class="wrap">
+  <h2 id="sec-${i}">${g.title}</h2>
+  <ul class="checklist">${g.items.map(([t, d]) => html`<li>${TICK}<div><h3>${t}</h3><p>${d}</p></div></li>`)}</ul>
+</div></section>`)}
+<section class="section tight-top" aria-labelledby="report-h"><div class="wrap split">
+  <div><h2 id="report-h">Found a problem?</h2></div>
+  <div class="prose">
+    <p>Please tell us at <a href="mailto:${LEGAL.contactEmail}?subject=Security">${LEGAL.contactEmail}</a> with “Security” in the subject. Give us a reasonable time to fix it before you share it, and don’t access other people’s data or disrupt the service while testing. We’ll thank you in the changelog if you like.</p>
+    <p>Our contact details are also in <a href="/.well-known/security.txt">security.txt</a>.</p>
+    <p>Legal documents: <a href="/legal/privacy">Privacy policy</a> · <a href="/legal/terms">Terms</a> · <a href="/legal/dpa">Data Processing Agreement</a></p>
+  </div>
+</div></section>
+${ctaBand()}`);
+}
+
+/* ---------- FAQ ---------- */
+
+const moreFaq = (env: Env): { title: string; items: [string, H][] }[] => [
+  {
+    title: 'Getting started',
+    items: [
+      ['How long does setup take?', html`<p>Usually about five minutes: add your site, paste one line into the page head, publish. Marking your tracking scripts so they wait for consent takes a few minutes more. See the <a href="/docs">install guide</a>.</p>`],
+      ['Do I need to know how to code?', html`<p>No. On WordPress, Joomla, Drupal, Webflow and Framer you can use our plugin or app. On Wix, Squarespace and similar builders you paste one line into a settings box. <a href="/integrations">All integrations</a>.</p>`],
+      ['How many sites can I add?', html`<p>${billingOn(env) ? 'One on the free plan, up to 49 on Per site and up to 50 on Agency. ' : `During the beta, up to ${BETA.sites} sites per account. `}Write to us if you need more, for example as an agency.</p>`],
+    ],
+  },
+  {
+    title: 'Pricing and beta',
+    items: PRICE_FAQ,
+  },
+];
+
+function faqPageView(env: Env, user: SessionUser | null) {
+  const groups: { title: string; items: [string, H][] }[] = [{ title: 'Compliance and data', items: FAQ }, ...moreFaq(env)];
+  return shell(env, user, '/faq', html`
+${head('Questions people ask.', html`Short answers about the banner, the law, your data and the beta. Still stuck? Write to <a href="mailto:${LEGAL.contactEmail}">${LEGAL.contactEmail}</a>.`)}
+${groups.map((g, i) => html`<section class="section ${i === 1 ? 'yolk' : ''}" aria-labelledby="faq-${i}"><div class="wrap">
+  <h2 id="faq-${i}">${g.title}</h2>
+  <div class="faq">${g.items.map(([q, a]) => html`<details><summary>${q}</summary>${a}</details>`)}</div>
+</div></section>`)}
+${ctaBand()}`);
+}
+
+/* ---------- Changelog ---------- */
+
+/** Newest first. Add an entry when a user-visible change ships. */
+export const CHANGELOG: { date: string; iso: string; title: string; items: string[] }[] = [
+  {
+    date: '12 December 2026', iso: '2026-12-12', title: 'Public beta',
+    items: [
+      'Gladnod opens as a free public beta at gladnod.cc. The first 100 accounts get Founding 100: half price for life once paid plans start.',
+      'The banner works on sites with a strict Content Security Policy and on sites that enforce Trusted Types.',
+      'Live answer stats for each site.',
+      'Plugins and apps for WordPress, Google Tag Manager, Joomla, Drupal, Webflow and Framer, an npm package for React and Next.js, and step-by-step guides for 13 platforms.',
+      'Sign-up is confirmed with a one-time code sent by email.',
+      'New sites page: add a site in one line, see each site’s status at a glance.',
+      'Security hardening across sign-in, sessions and rate limits after a full code review.',
+    ],
+  },
+  {
+    date: '12 December 2026', iso: '2026-12-12', title: 'First version',
+    items: [
+      'Cookie banner with three themes, three layouts and 11 languages, EU opt-in and US opt-out modes.',
+      'Google Consent Mode v2 and Global Privacy Control.',
+      'Script and iframe blocking until consent.',
+      'Cookie scanner with 40+ known services, consent log with CSV export, and a cookie list for your policy page.',
+    ],
+  },
+];
+
+const NEXT = [
+  'A free public cookie checker for any website.',
+  'Shopify app in the Shopify App Store.',
+  'Listings in the WordPress.org, Joomla and Google Tag Manager directories.',
+  'Paid plans, with at least 30 days’ notice by email.',
+  'IAB TCF v2.2, later, for sites that run ad networks.',
+];
+
+function changelogPage(env: Env, user: SessionUser | null) {
+  return shell(env, user, '/changelog', html`
+${head('What’s new.', 'Every change that you can see, newest first.')}
+<section class="section" aria-label="Releases"><div class="wrap">
+  <ol class="timeline">
+    ${CHANGELOG.map((e) => html`<li>
+      <time datetime="${e.iso}">${e.date}</time>
+      <div><h2>${e.title}</h2><ul>${e.items.map((t) => html`<li>${t}</li>`)}</ul></div>
+    </li>`)}
+  </ol>
+</div></section>
+<section class="section yolk" aria-labelledby="next-h"><div class="wrap">
+  <h2 id="next-h">Coming next.</h2>
+  <p class="intro">Plans, not promises with dates. Tell us what you need first.</p>
+  <ul class="plain-list">${NEXT.map((t) => html`<li>${t}</li>`)}</ul>
+  <p><a class="btn" href="/contact">Suggest a feature</a></p>
+</div></section>
+`);
+}
+
+/* ---------- Contact ---------- */
+
+function contactPage(env: Env, user: SessionUser | null) {
+  const mail = LEGAL.contactEmail;
+  return shell(env, user, '/contact', html`
+${head('Talk to a human.', 'Questions, bugs, a platform we don’t support yet, or a quote for many sites: one address reaches us.')}
+<section class="section" aria-labelledby="mail-h"><div class="wrap split">
+  <div>
+    <h2 id="mail-h">Email us.</h2>
+    <p class="big-mail"><a href="mailto:${mail}">${mail}</a></p>
+    <p class="muted">We answer every email ourselves, usually within a couple of working days.</p>
+  </div>
+  <div class="prose">
+    <h3>Help us help you faster</h3>
+    <ul>
+      <li>The address of the site with the banner.</li>
+      <li>What you expected and what happened instead.</li>
+      <li>For banner problems: any message in the browser console that starts with “Gladnod:”.</li>
+    </ul>
+    <h3>Before you write</h3>
+    <ul>
+      <li><a href="/docs">Install guide</a> and <a href="/integrations">platform guides</a></li>
+      <li><a href="/faq">FAQ</a> and <a href="/pricing">pricing</a></li>
+      <li>Security issue? See <a href="/security#report-h">how to report it</a>.</li>
+      <li>Data protection request? Write to <a href="mailto:${LEGAL.privacyEmail}">${LEGAL.privacyEmail}</a>, see the <a href="/legal/privacy">privacy policy</a>.</li>
+    </ul>
+  </div>
+</div></section>
+<section class="section yolk" aria-labelledby="co-h"><div class="wrap split">
+  <div><h2 id="co-h">Company details.</h2></div>
+  <dl class="facts">
+    <dt>Company</dt><dd>${LEGAL.companyName}</dd>
+    <dt>Company ID (IČO)</dt><dd>${LEGAL.companyId}</dd>
+    <dt>Registered office</dt><dd>${LEGAL.address}</dd>
+    <dt>Registered in</dt><dd>${LEGAL.register}</dd>
+  </dl>
+</div></section>`);
+}
+
+/* ---------- registry ---------- */
+
+export const SITE_PAGES: Record<string, SitePage> = {
+  '/features': {
+    title: 'Features: cookie consent banner, scanner, consent log', crumb: 'Features', priority: '0.9', render: featuresPage,
+    description: 'Everything in Gladnod: a fair cookie banner, script blocking, Google Consent Mode v2, GPC, consent log without IP addresses, cookie scanner, 11 languages.',
+  },
+  '/pricing': {
+    title: 'Pricing: free beta, then a flat price per site', crumb: 'Pricing', priority: '0.9', render: pricingPage,
+    description: 'Gladnod is free during the public beta. Planned after it: a free plan for one site, €2 a month per site, €19 for up to 50 sites. No pageview limits.',
+    jsonLd: () => [faqPage(PRICE_FAQ)],
+  },
+  '/integrations': {
+    title: 'Integrations: WordPress, GTM, Shopify, Webflow and more', crumb: 'Integrations', priority: '0.8', render: integrationsPage,
+    description: 'Add the Gladnod cookie banner to WordPress, Google Tag Manager, Shopify, Webflow, Framer, Wix, Squarespace, Joomla, Drupal, React or any website.',
+  },
+  '/security': {
+    title: 'Security and data protection', crumb: 'Security', priority: '0.6', render: securityPage,
+    description: 'How Gladnod protects your account and your visitors’ consent data: EU storage, no IP addresses, hashed passwords, strict browser policies.',
+  },
+  '/faq': {
+    title: 'FAQ: cookie banner, GDPR, pricing and beta', crumb: 'FAQ', priority: '0.7', render: faqPageView,
+    description: 'Answers about Gladnod: GDPR compliance, IP addresses, Consent Mode, platforms, setup time, the free beta and Founding 100.',
+    jsonLd: (env) => [faqPage([...FAQ, ...moreFaq(env).flatMap((g) => g.items)])],
+  },
+  '/about': {
+    title: 'About Gladnod', crumb: 'About', priority: '0.5', render: aboutPage,
+    description: 'Why we built a cookie banner with a flat price per site and an equal “Reject all”, and the company behind Gladnod.',
+    jsonLd: (env) => [{ ...organization(env), email: LEGAL.contactEmail, legalName: LEGAL.companyName, address: LEGAL.address }],
+  },
+  '/changelog': {
+    title: 'Changelog', crumb: 'Changelog', priority: '0.5', render: changelogPage,
+    description: 'What’s new in Gladnod, the cookie consent banner: releases, fixes and what’s coming next.',
+  },
+  '/contact': {
+    title: 'Contact', crumb: 'Contact', priority: '0.4', render: contactPage,
+    description: `Contact the Gladnod team at ${LEGAL.contactEmail}: questions, bugs, integrations and quotes for many sites.`,
+  },
+};
+
+export const sitePage = (env: Env, user: SessionUser | null, path: string) => SITE_PAGES[path]?.render(env, user) ?? null;
+
+/** RFC 9116. Expires is moved forward every time the Worker serves it. */
+export function securityTxt(env: Env) {
+  const exp = new Date(Date.now() + 180 * 86400_000).toISOString().replace(/\.\d+Z$/, 'Z');
+  const base = (env.APP_URL || 'https://gladnod.cc').replace(/\/$/, '');
+  return `Contact: mailto:${LEGAL.contactEmail}
+Expires: ${exp}
+Preferred-Languages: en, cs
+Canonical: ${base}/.well-known/security.txt
+Policy: ${base}/security
+`;
+}
+
