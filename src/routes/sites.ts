@@ -238,7 +238,7 @@ sites.put('/:id/cookies', async (c) => {
 sites.delete('/:id/cookies/:name', async (c) => {
   const s = await ownSite(c);
   if (!s) return notFound(c);
-  await c.env.DB.prepare('DELETE FROM cookies WHERE site_id = ? AND name = ?').bind(s.id, decodeURIComponent(c.req.param('name'))).run();
+  await c.env.DB.prepare('DELETE FROM cookies WHERE site_id = ? AND name = ?').bind(s.id, c.req.param('name')).run(); // Hono already decodes the path parameter
   await publishSite(c.env, s);
   return c.json({ ok: true });
 });

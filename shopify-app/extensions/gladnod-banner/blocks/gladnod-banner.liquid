@@ -1,0 +1,16 @@
+{%- comment -%}
+  Gladnod cookie banner. App embed: the merchant turns it on in Theme editor → App embeds.
+  The script URL is written by the Gladnod app into an app-owned metafield when the app is opened.
+{%- endcomment -%}
+{%- assign gladnod_src = app.metafields.gladnod.script_url.value -%}
+{%- if gladnod_src != blank -%}
+  <script src="{{ gladnod_src }}" defer></script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Gladnod cookie banner",
+  "target": "head",
+  "settings": []
+}
+{% endschema %}

@@ -1,11 +1,14 @@
 export interface Env {
   DB: D1Database;
   FILES: R2Bucket;
+  /** Optional separate bucket for public banner scripts (s/<key>.js). Use it when CDN_URL is a public R2 domain, so consent logs never sit in a public bucket. */
+  SCRIPTS?: R2Bucket;
   ASSETS: Fetcher;
   EMAIL?: { send(msg: { to: string; from: string; subject: string; html?: string; text?: string }): Promise<unknown> };
   RL_STRICT?: RateLimit;
   RL_API?: RateLimit;
   RL_CONSENT?: RateLimit;
+  RL_SITE?: RateLimit;
   APP_NAME: string;
   APP_URL: string;
   CDN_URL: string;
@@ -23,6 +26,16 @@ export interface Env {
   PADDLE_WEBHOOK_SECRET?: string;
   PADDLE_PRICE_SITE: string;
   PADDLE_PRICE_AGENCY: string;
+  /** Shopify app (Dev Dashboard → app → Settings): client ID and secret. Empty = Shopify app off. */
+  SHOPIFY_API_KEY: string;
+  SHOPIFY_API_SECRET?: string;
+  /** App handle in admin.shopify.com/store/<store>/apps/<handle>. Default "gladnod". */
+  SHOPIFY_APP_HANDLE: string;
+  /** Monthly price of the paid Shopify plan in USD. Default "4.99". */
+  SHOPIFY_PRICE: string;
+  SHOPIFY_TRIAL_DAYS: string;
+  /** "1" = test charges (required on development stores; set to "0" after approval). */
+  SHOPIFY_BILLING_TEST: string;
 }
 
 export interface SessionUser {

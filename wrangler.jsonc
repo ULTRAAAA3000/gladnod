@@ -16,10 +16,15 @@
   ],
   // Published banner scripts (s/<key>.js) and archived consent logs (logs/<site>/<day>.ndjson.gz).
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "gladnod-files", "jurisdiction": "eu" }],
+  // Before you point CDN_URL at a public R2 domain, give the scripts their own bucket so the
+  // private consent logs in gladnod-files are never public:
+  //   { "binding": "SCRIPTS", "bucket_name": "gladnod-scripts", "jurisdiction": "eu" }   and make only that bucket public.
   "ratelimits": [
     { "name": "RL_STRICT", "namespace_id": "2001", "simple": { "limit": 10, "period": 60 } },
     { "name": "RL_API", "namespace_id": "2002", "simple": { "limit": 120, "period": 60 } },
-    { "name": "RL_CONSENT", "namespace_id": "2003", "simple": { "limit": 30, "period": 60 } }
+    { "name": "RL_CONSENT", "namespace_id": "2003", "simple": { "limit": 30, "period": 60 } },
+    // Per customer site (all visitors together): above it answers are only counted, not logged in full.
+    { "name": "RL_SITE", "namespace_id": "2004", "simple": { "limit": 600, "period": 60 } }
   ],
   "triggers": { "crons": ["17 3 * * *"] },
   // Settings you change in the Cloudflare dashboard (Worker → Settings → Variables and Secrets)

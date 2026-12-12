@@ -1,0 +1,36 @@
+// Test-only config: the Worker with a fake Shopify API (see mock-entry.ts). Not for deploy.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gladnod-shopify-test",
+  "main": "mock-entry.ts",
+  "compatibility_date": "2025-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // Static files (CSS, fonts, page scripts, banner core) are served by Cloudflare
+  // without invoking the Worker, so they cost nothing per request.
+  "assets": { "directory": "../../public", "binding": "ASSETS", "run_worker_first": false },
+  // The banner core is also bundled into every published site script.
+  "rules": [{ "type": "Text", "globs": ["**/b/core.js", "**/*.sql"], "fallthrough": false }],
+  "observability": { "enabled": true, "head_sampling_rate": 0.1 },
+  // D1 database created in the dashboard (Artem, 2026-12-12). Tables are created on first request.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "gladnod", "database_id": "8cbb637b-6b01-4f69-9d4a-c095c5b5b198", "migrations_dir": "../../migrations" }
+  ],
+  // Published banner scripts (s/<key>.js) and archived consent logs (logs/<site>/<day>.ndjson.gz).
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "gladnod-files", "jurisdiction": "eu" }],
+  "ratelimits": [
+    { "name": "RL_STRICT", "namespace_id": "2001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "RL_API", "namespace_id": "2002", "simple": { "limit": 120, "period": 60 } },
+    { "name": "RL_CONSENT", "namespace_id": "2003", "simple": { "limit": 30, "period": 60 } }
+  ],
+  "triggers": { "crons": ["17 3 * * *"] },
+  // Settings you change in the Cloudflare dashboard (Worker → Settings → Variables and Secrets)
+  // are kept on every deploy. Optional settings: APP_URL, CDN_URL, MAIL_FROM, TURNSTILE_SITE_KEY,
+  // SUPERADMIN_EMAILS, PADDLE_ENV, PADDLE_CLIENT_TOKEN, PADDLE_PRICE_SITE, PADDLE_PRICE_AGENCY.
+  "keep_vars": true,
+  "vars": {
+    "APP_NAME": "Gladnod"
+  }
+  // Optional: Cloudflare Email Service for verification and password reset mails
+  //   "send_email": [{ "name": "EMAIL" }]   and set MAIL_FROM to an address on your onboarded domain.
+  // Secrets (wrangler secret put): PEPPER, TURNSTILE_SECRET, PADDLE_WEBHOOK_SECRET
+}

@@ -1,0 +1,25 @@
+# Deploys the Shopify app configuration (URLs, webhooks) and the theme app extension.
+# Run it by hand: GitHub → Actions → "Deploy Shopify app" → Run workflow.
+# Needs one repository secret: SHOPIFY_CLI_PARTNERS_TOKEN (Partner Dashboard → Settings → CLI token)
+# or SHOPIFY_SERVICE_ACCOUNT_TOKEN (Dev Dashboard → app → Settings → service account with App development).
+name: Deploy Shopify app
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: shopify-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g @shopify/cli@3
+      - run: shopify app deploy --allow-updates --source-control-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA"
+        env:
+          SHOPIFY_CLI_PARTNERS_TOKEN: ${{ secrets.SHOPIFY_CLI_PARTNERS_TOKEN }}
+          SHOPIFY_SERVICE_ACCOUNT_TOKEN: ${{ secrets.SHOPIFY_SERVICE_ACCOUNT_TOKEN }}

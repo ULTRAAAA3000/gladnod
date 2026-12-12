@@ -20,6 +20,7 @@ export const termsOfService = (env: Env) => html`
 ${billingOn(env) ? '' : html`<p><b>Public beta.</b> While the service is in public beta it is free of charge and we collect no payment details. Beta limits are shown on our website. Before any paid plan applies to you we will tell you by email at least 30 days in advance; you can then choose a plan or delete your account. The points below apply once paid plans start.</p>`}
 <ul>
   <li>The Free plan is free for one site. Paid plans are billed monthly in advance through Paddle, which acts as our reseller and merchant of record. Paddle’s terms apply to the payment.</li>
+  <li>If you install Gladnod from the Shopify App Store, Shopify bills the subscription together with your Shopify invoice in US dollars, and Shopify’s terms apply to the payment. You can change or cancel the plan in the app at any time; uninstalling the app cancels it.</li>
   <li>Prices are shown on our website and exclude VAT or sales tax, which Paddle adds where it applies.</li>
   <li>You can cancel any time; the plan runs until the end of the paid period. We do not refund partial months unless the law requires it.</li>
   <li>We may change prices with 30 days’ notice by email. The new price applies from your next billing period after that.</li>

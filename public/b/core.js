@@ -326,6 +326,24 @@
       });
     }
 
+    /* Shopify stores: pass the visitor's choice to Shopify's Customer Privacy API, so Shopify's own
+       analytics and pixels follow it. Only called after the visitor has answered (now or on an earlier visit). */
+    function shopify(c, onlyIfUnset) {
+      var S = w.Shopify;
+      if (!S || typeof S.loadFeatures !== 'function') return;
+      try {
+        S.loadFeatures([{ name: 'consent-tracking-api', version: '1.0' }], function (err) {
+          var cp = w.Shopify && w.Shopify.customerPrivacy;
+          if (err || !cp || typeof cp.setTrackingConsent !== 'function') return;
+          if (onlyIfUnset && typeof cp.currentVisitorConsent === 'function') {
+            var cur = cp.currentVisitorConsent() || {};
+            if (cur.analytics || cur.marketing || cur.preferences) return;
+          }
+          cp.setTrackingConsent({ analytics: !!c.analytics, marketing: !!c.marketing, preferences: !!c.preferences }, function () {});
+        });
+      } catch (e) { /* never break the host page */ }
+    }
+
     function emit() {
       var detail = { id: stored && stored.i, categories: { necessary: true, preferences: current.preferences, analytics: current.analytics, marketing: current.marketing } };
       dl.push({ event: 'gladnod_consent', gladnod: detail.categories });
@@ -353,6 +371,7 @@
       d.cookie = COOKIE + '=' + encodeURIComponent(JSON.stringify(stored)) + '; Max-Age=' + (cfg.expiryDays * 86400) + '; path=/; SameSite=Lax' +
         (location.protocol === 'https:' ? '; Secure' : '') + (dom ? '; domain=' + dom : '');
       var lang = ui ? ui.lang : pickLang(cfg);
+      shopify(c, false);
       beacon({ k: cfg.key, id: id, c: short, mode: mode, lang: lang, h: cfg.hash, r: cfg.rev, u: location.pathname, gpc: gpc ? 1 : 0, ck: cookieNames() });
       // Report cookies that tracking scripts set after consent, so the dashboard learns them.
       if (c.analytics || c.marketing || c.preferences) {
@@ -402,7 +421,7 @@
     }
 
     function start() {
-      if (stored) { apply(fromStored(stored), false); showReopen(); }
+      if (stored) { apply(fromStored(stored), false); shopify(current, true); showReopen(); }
       else { current = defaults(); if (mode === 'optout') activate(current); show('main'); }
       d.addEventListener('click', function (e) {
         var t = e.target && e.target.closest && e.target.closest('[data-gn-open]');

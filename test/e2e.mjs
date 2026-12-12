@@ -4,6 +4,7 @@
 // consent beacons and the consent log, CSV export, cookies, admin, logout/login.
 // Set SHOTS_DIR=<dir> to save desktop and mobile screenshots.
 import { createRequire } from 'module';
+import { execFileSync } from 'child_process';
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
 
@@ -81,6 +82,8 @@ try {
     await a.waitForURL('**/app');
     ok('signup validates password, creates account');
   } else ok('owner signed in');
+  // Superadmin needs a confirmed email. Local dev has no mail, so confirm it in the local database.
+  execFileSync('npx', ['wrangler', 'd1', 'execute', 'gladnod', '--local', '--command', `UPDATE users SET email_verified = 1 WHERE email = '${ADMIN.email}'`], { stdio: 'ignore' });
 
   // 3. Add a site (free plan allows one; delete an old test site first if needed).
   await a.waitForSelector('#quota-line:not(:empty)');

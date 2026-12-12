@@ -2,6 +2,7 @@ import type { Context, MiddlewareHandler } from 'hono';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import type { AppEnv, Env, SessionUser } from '../env';
 import { DAY, b64url, hmac, now, randomId, sha256 } from './util';
+import { validShop } from './shopify';
 
 const SESSION_TTL = 7 * DAY;
 
@@ -22,24 +23,27 @@ export const securityHeaders: MiddlewareHandler<AppEnv> = async (c, next) => {
     return;
   }
   const paddle = c.req.path.startsWith('/app/billing');
+  // The Shopify admin page is shown inside Shopify's admin, so only that store and admin.shopify.com may frame it.
+  const embedded = c.req.path === '/shopify';
+  const shop = embedded ? validShop(c.req.query('shop')) : null;
   const csp = [
     "default-src 'self'",
-    `script-src 'self' https://challenges.cloudflare.com${paddle ? ' https://cdn.paddle.com' : ''}`,
-    `style-src 'self'${paddle ? " 'unsafe-inline'" : ''}`,
-    "img-src 'self' data:",
+    `script-src 'self' https://challenges.cloudflare.com${paddle ? ' https://cdn.paddle.com' : ''}${embedded ? ' https://cdn.shopify.com' : ''}`,
+    `style-src 'self'${paddle || embedded ? " 'unsafe-inline'" : ''}`,
+    `img-src 'self' data:${embedded ? ' https://cdn.shopify.com' : ''}`,
     "font-src 'self'",
-    `connect-src 'self'${paddle ? ' https://*.paddle.com' : ''}`,
+    `connect-src 'self'${paddle ? ' https://*.paddle.com' : ''}${embedded ? ' https://*.shopify.com' : ''}`,
     `frame-src https://challenges.cloudflare.com${paddle ? ' https://*.paddle.com' : ''}`,
-    "frame-ancestors 'none'",
+    embedded ? `frame-ancestors ${shop ? `https://${shop}` : 'https://*.myshopify.com'} https://admin.shopify.com` : "frame-ancestors 'none'",
     "form-action 'self'",
     "base-uri 'none'",
     "object-src 'none'",
   ].join('; ');
   h.set('Content-Security-Policy', csp);
-  h.set('X-Frame-Options', 'DENY');
+  if (!embedded) h.set('X-Frame-Options', 'DENY');
   h.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   h.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()');
-  h.set('Cross-Origin-Opener-Policy', 'same-origin');
+  if (!embedded) h.set('Cross-Origin-Opener-Policy', 'same-origin');
   h.set('Cross-Origin-Resource-Policy', 'same-origin');
   if (isHttps(c.env)) h.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
   if (!h.has('Cache-Control')) h.set('Cache-Control', 'no-store');
@@ -48,7 +52,8 @@ export const securityHeaders: MiddlewareHandler<AppEnv> = async (c, next) => {
 /** CSRF: state-changing requests must come from our own origin with a JSON body. Cookies are also SameSite=Strict. */
 export const sameOrigin: MiddlewareHandler<AppEnv> = async (c, next) => {
   const m = c.req.method;
-  if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS' || isPublicEmbed(c.req.path) || c.req.path === '/api/billing/paddle-webhook') return next();
+  if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS' || isPublicEmbed(c.req.path) || c.req.path === '/api/billing/paddle-webhook'
+    || c.req.path === '/shopify/webhooks') return next();
   const origin = c.req.header('Origin');
   const expected = new URL(c.req.url).origin;
   const app = new URL(c.env.APP_URL).origin;
@@ -60,20 +65,33 @@ export const sameOrigin: MiddlewareHandler<AppEnv> = async (c, next) => {
 };
 
 /**
+ * IPv6 clients usually get a whole /64, so one attacker can rotate through
+ * billions of addresses. Rate limits count per /64 for IPv6, per address for IPv4.
+ */
+export function ipBucket(ip: string): string {
+  if (!ip.includes(':') || ip.includes('.')) return ip;
+  let [head, tail = ''] = ip.toLowerCase().split('::');
+  const h = head ? head.split(':') : [];
+  const t = tail ? tail.split(':') : [];
+  const groups = ip.includes('::') ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t] : h;
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':')}::/64`;
+}
+
+/**
  * Rate-limit key: HMAC of the client IP with a daily salt, so raw IPs are
  * never stored or logged.
  */
 export async function clientKey(c: Context<AppEnv>, scope: string): Promise<string> {
-  const ip = c.req.header('CF-Connecting-IP') || 'local';
+  const ip = ipBucket(c.req.header('CF-Connecting-IP') || 'local');
   const day = Math.floor(now() / DAY);
   return `${scope}:${b64url(await hmac(c.env.PEPPER, `${day}:${ip}`)).slice(0, 22)}`;
 }
 
-type RL = 'RL_STRICT' | 'RL_API' | 'RL_CONSENT';
-export async function limited(c: Context<AppEnv>, binding: RL, scope: string): Promise<boolean> {
+type RL = 'RL_STRICT' | 'RL_API' | 'RL_CONSENT' | 'RL_SITE';
+export async function limited(c: Context<AppEnv>, binding: RL, scope: string, key?: string): Promise<boolean> {
   const rl = c.env[binding];
   if (!rl) return false;
-  const { success } = await rl.limit({ key: await clientKey(c, scope) });
+  const { success } = await rl.limit({ key: key ? `${scope}:${key}` : await clientKey(c, scope) });
   return !success;
 }
 
@@ -149,8 +167,12 @@ export const requireUser: MiddlewareHandler<AppEnv> = async (c, next) => {
   return next();
 };
 
+/**
+ * Operator access. The email must be confirmed: otherwise anyone could sign up
+ * with an address from SUPERADMIN_EMAILS (before its owner does) and become admin.
+ */
 export function isSuperadmin(env: Env, user: SessionUser | null): boolean {
-  if (!user) return false;
+  if (!user || user.email_verified !== 1) return false;
   return env.SUPERADMIN_EMAILS.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean).includes(user.email);
 }
 
