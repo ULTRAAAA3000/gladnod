@@ -60,3 +60,6 @@ onSubmit(form, async () => {
   location.href = `/app/sites/${r.id}`;
 });
 load().catch((e) => toast(e.message));
+// Live numbers: refresh while the tab is open and visible.
+setInterval(() => { if (!document.hidden) load().catch(() => {}); }, 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load().catch(() => {}); });
