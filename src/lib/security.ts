@@ -60,20 +60,33 @@ export const sameOrigin: MiddlewareHandler<AppEnv> = async (c, next) => {
 };
 
 /**
+ * IPv6 clients usually get a whole /64, so one attacker can rotate through
+ * billions of addresses. Rate limits count per /64 for IPv6, per address for IPv4.
+ */
+export function ipBucket(ip: string): string {
+  if (!ip.includes(':') || ip.includes('.')) return ip;
+  let [head, tail = ''] = ip.toLowerCase().split('::');
+  const h = head ? head.split(':') : [];
+  const t = tail ? tail.split(':') : [];
+  const groups = ip.includes('::') ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t] : h;
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':')}::/64`;
+}
+
+/**
  * Rate-limit key: HMAC of the client IP with a daily salt, so raw IPs are
  * never stored or logged.
  */
 export async function clientKey(c: Context<AppEnv>, scope: string): Promise<string> {
-  const ip = c.req.header('CF-Connecting-IP') || 'local';
+  const ip = ipBucket(c.req.header('CF-Connecting-IP') || 'local');
   const day = Math.floor(now() / DAY);
   return `${scope}:${b64url(await hmac(c.env.PEPPER, `${day}:${ip}`)).slice(0, 22)}`;
 }
 
-type RL = 'RL_STRICT' | 'RL_API' | 'RL_CONSENT';
-export async function limited(c: Context<AppEnv>, binding: RL, scope: string): Promise<boolean> {
+type RL = 'RL_STRICT' | 'RL_API' | 'RL_CONSENT' | 'RL_SITE';
+export async function limited(c: Context<AppEnv>, binding: RL, scope: string, key?: string): Promise<boolean> {
   const rl = c.env[binding];
   if (!rl) return false;
-  const { success } = await rl.limit({ key: await clientKey(c, scope) });
+  const { success } = await rl.limit({ key: key ? `${scope}:${key}` : await clientKey(c, scope) });
   return !success;
 }
 
@@ -149,8 +162,12 @@ export const requireUser: MiddlewareHandler<AppEnv> = async (c, next) => {
   return next();
 };
 
+/**
+ * Operator access. The email must be confirmed: otherwise anyone could sign up
+ * with an address from SUPERADMIN_EMAILS (before its owner does) and become admin.
+ */
 export function isSuperadmin(env: Env, user: SessionUser | null): boolean {
-  if (!user) return false;
+  if (!user || user.email_verified !== 1) return false;
   return env.SUPERADMIN_EMAILS.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean).includes(user.email);
 }
 

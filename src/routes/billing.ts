@@ -44,10 +44,20 @@ billing.post('/paddle-webhook', async (c) => {
   const userId = d?.custom_data?.user_id;
   if (typeof userId !== 'string') return c.json({ ok: true });
   const env = c.env;
+  // custom_data.user_id comes from the browser at checkout, so anyone can put
+  // another user's id there. Only the subscription already linked to the account
+  // may change it; a new subscription may link only while none is linked.
+  const owner = await env.DB.prepare('SELECT paddle_subscription_id FROM users WHERE id = ?').bind(userId).first<{ paddle_subscription_id: string | null }>();
+  if (!owner) return c.json({ ok: true });
+  if (owner.paddle_subscription_id && owner.paddle_subscription_id !== d.id) {
+    await audit(env, userId, 'billing.ignored_foreign_subscription', String(d.id ?? '').slice(0, 64));
+    return c.json({ ok: true });
+  }
   const items: { price?: { id?: string }; quantity?: number }[] = d.items || [];
   const agency = items.find((i) => i.price?.id === env.PADDLE_PRICE_AGENCY);
   const site = items.find((i) => i.price?.id === env.PADDLE_PRICE_SITE);
   const status = d.status === 'active' || d.status === 'trialing' ? 'active' : d.status === 'past_due' ? 'past_due' : 'canceled';
+  if (status === 'canceled' && !owner.paddle_subscription_id) return c.json({ ok: true }); // nothing linked to cancel
   let plan = 'free', quota = 1;
   if (status !== 'canceled') {
     if (agency) { plan = 'agency'; quota = 50; }

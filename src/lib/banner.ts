@@ -67,6 +67,9 @@ export function sanitizeConfig(input: any): BannerConfig {
   };
 }
 
+/** Bucket for public banner scripts: SCRIPTS if bound, otherwise the main bucket. */
+export const scriptsBucket = (env: Env) => env.SCRIPTS ?? env.FILES;
+
 export const scriptUrl = (env: Env, key: string) => `${(env.CDN_URL || env.APP_URL).replace(/\/$/, '')}/s/${key}.js`;
 /** Cache API key for a site script (same key on read and purge). */
 export const scriptCacheKey = (env: Env, key: string) => new Request(`${env.APP_URL.replace(/\/$/, '')}/s/${key}.js`);
@@ -96,7 +99,7 @@ export async function publishSite(env: Env, site: SiteRow) {
     cookies: cookies.results.map((c) => [c.name, c.category, c.vendor || '', c.purpose || '', c.duration || '']),
   };
   const body = `/*! Gladnod cookie banner | ${site.key} | ${new Date().toISOString()} */\nwindow.__gn_cfg=${jsJson(built)};\n${core}`;
-  await env.FILES.put(`s/${site.key}.js`, body, {
+  await scriptsBucket(env).put(`s/${site.key}.js`, body, {
     httpMetadata: { contentType: 'application/javascript; charset=utf-8', cacheControl: 'public, max-age=300' },
   });
   // Purge this data centre's copy at once; other locations refresh within 5 minutes (max-age=300).

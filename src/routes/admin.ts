@@ -26,6 +26,8 @@ admin.get('/overview', async (c) => {
     ['Email (send_email binding + MAIL_FROM)', Boolean(e.EMAIL && e.MAIL_FROM)],
     ['Paddle (client token, prices, webhook secret)', Boolean(e.PADDLE_CLIENT_TOKEN && e.PADDLE_PRICE_SITE && e.PADDLE_PRICE_AGENCY && e.PADDLE_WEBHOOK_SECRET)],
     ['CDN_URL for banner scripts (public R2 domain)', Boolean(e.CDN_URL)],
+    ['Public scripts in their own R2 bucket (SCRIPTS binding) when CDN_URL is set', !e.CDN_URL || Boolean(e.SCRIPTS)],
+    ['Per-site consent limit (RL_SITE binding)', Boolean(e.RL_SITE)],
     ['APP_URL is https', e.APP_URL.startsWith('https://')],
   ];
   return c.json({ setup, users: users.results[0], sites: sites.results[0], consents: consents.results[0], plans: plans.results, recent: recent.results, top: top.results });
