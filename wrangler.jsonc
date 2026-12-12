@@ -11,7 +11,7 @@
   "rules": [{ "type": "Text", "globs": ["**/b/core.js"], "fallthrough": false }],
   "observability": { "enabled": true, "head_sampling_rate": 0.1 },
   "d1_databases": [
-    { "binding": "DB", "database_name": "gladnod", "database_id": "REPLACE_WITH_D1_ID", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "gladnod", "database_id": "8cbb637b-6b01-4f69-9d4a-c095c5b5b198", "migrations_dir": "migrations" }
   ],
   // Published banner scripts (s/<key>.js) and archived consent logs (logs/<site>/<day>.ndjson.gz).
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "gladnod-files", "jurisdiction": "eu" }],
