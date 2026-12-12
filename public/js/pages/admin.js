@@ -5,7 +5,7 @@ async function load() {
   $('#a-users').textContent = num(d.users.n);
   $('#a-new').textContent = num(d.users.new30);
   $('#a-sites').textContent = num(d.sites.n);
-  $('#a-live').textContent = num(d.sites.live);
+  $('#a-live').textContent = `${num(d.sites.live)} live this week${d.beta ? `, beta cap ${num(d.beta.maxSites)}` : ''}`;
   $('#a-consents').textContent = num(d.consents.n);
   const mrr = d.plans.reduce((s, p) => s + (p.plan === 'site' ? 2 * p.quota : p.plan === 'agency' ? 19 * p.n : 0), 0);
   $('#a-mrr').textContent = `€${num(mrr)}`;

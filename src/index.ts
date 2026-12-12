@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import type { AppEnv, Env } from './env';
 import { isSuperadmin, loadSession, requireUser, sameOrigin, securityHeaders } from './lib/security';
 import { dailyMaintenance } from './lib/maintenance';
+import { billingOn } from './lib/plans';
 import { ensureSchema } from './lib/schema';
 import authApi from './routes/auth';
 import sitesApi from './routes/sites';
@@ -19,7 +20,7 @@ import { dpa } from './legal/dpa';
 
 const app = new Hono<AppEnv>();
 
-const OPTIONAL_VARS = ['APP_URL', 'CDN_URL', 'MAIL_FROM', 'TURNSTILE_SITE_KEY', 'SUPERADMIN_EMAILS', 'PADDLE_ENV', 'PADDLE_CLIENT_TOKEN', 'PADDLE_PRICE_SITE', 'PADDLE_PRICE_AGENCY'] as const;
+const OPTIONAL_VARS = ['BILLING', 'BETA_MAX_SITES', 'APP_URL', 'CDN_URL', 'MAIL_FROM', 'TURNSTILE_SITE_KEY', 'SUPERADMIN_EMAILS', 'PADDLE_ENV', 'PADDLE_CLIENT_TOKEN', 'PADDLE_PRICE_SITE', 'PADDLE_PRICE_AGENCY'] as const;
 function withDefaults(env: Env) {
   for (const k of OPTIONAL_VARS) if (typeof env[k] !== 'string') (env as any)[k] = '';
   if (!env.PADDLE_ENV) env.PADDLE_ENV = 'sandbox';
@@ -76,7 +77,7 @@ app.get('/app/sites/:id/banner', (c) => c.html(siteBannerPage(c.env, c.get('user
 app.get('/app/sites/:id/cookies', (c) => c.html(siteCookiesPage(c.env, c.get('user')!, sid(c))));
 app.get('/app/sites/:id/log', (c) => c.html(siteLogPage(c.env, c.get('user')!, sid(c))));
 app.get('/app/sites/:id/settings', (c) => c.html(siteSettingsPage(c.env, c.get('user')!, sid(c))));
-app.get('/app/billing', (c) => c.html(billingPage(c.env, c.get('user')!)));
+app.get('/app/billing', (c) => (billingOn(c.env) ? c.html(billingPage(c.env, c.get('user')!)) : c.redirect('/app')));
 app.get('/app/account', (c) => c.html(accountPage(c.env, c.get('user')!)));
 app.get('/admin', (c) => (isSuperadmin(c.env, c.get('user')) ? c.html(adminPage(c.env, c.get('user')!)) : c.html(notFound(c.env), 404)));
 

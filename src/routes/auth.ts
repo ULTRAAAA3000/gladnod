@@ -38,7 +38,7 @@ async function consumeToken(env: Env, token: unknown, kind: 'verify' | 'reset'):
 
 export async function sendVerifyMail(env: Env, userId: string, email: string) {
   const token = await issueToken(env, userId, 'verify', 3 * DAY);
-  return sendMail(env, email, `Confirm your email for ${env.APP_NAME}`, ['Confirm your email address so we can reach you about billing and your account.'],
+  return sendMail(env, email, `Confirm your email for ${env.APP_NAME}`, ['Confirm your email address so we can reach you about your account.'],
     { url: `${env.APP_URL}/verify#${token}`, label: 'Confirm email' });
 }
 

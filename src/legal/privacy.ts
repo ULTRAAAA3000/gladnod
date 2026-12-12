@@ -1,6 +1,7 @@
 import { html } from 'hono/html';
 import type { Env } from '../env';
 import { mail, v } from './render';
+import { billingOn } from '../lib/plans';
 
 export const privacyPolicy = (env: Env) => html`
 <h1>Privacy policy</h1>
@@ -17,7 +18,7 @@ export const privacyPolicy = (env: Env) => html`
 <table><thead><tr><th>Data</th><th>Purpose</th><th>Legal basis (GDPR)</th><th>Kept for</th></tr></thead><tbody>
 <tr><td>Name, email, password hash</td><td>Your account and sign-in</td><td>Contract, Art. 6(1)(b)</td><td>Until you delete the account</td></tr>
 <tr><td>Your sites, banner settings, cookie lists, scan results</td><td>Providing the service</td><td>Contract</td><td>Until you delete the site or account; scans 90 days</td></tr>
-<tr><td>Plan, subscription status, Paddle customer and subscription IDs</td><td>Billing</td><td>Contract; legal obligation, Art. 6(1)(c)</td><td>As long as accounting law requires</td></tr>
+${billingOn(env) ? html`<tr><td>Plan, subscription status, Paddle customer and subscription IDs</td><td>Billing</td><td>Contract; legal obligation, Art. 6(1)(c)</td><td>As long as accounting law requires</td></tr>` : ''}
 <tr><td>Security log (sign-ins, changes) without IP addresses</td><td>Protecting accounts, finding abuse</td><td>Legitimate interest, Art. 6(1)(f)</td><td>2 years</td></tr>
 <tr><td>Session cookie <code>__Host-gn</code></td><td>Keeping you signed in</td><td>Strictly necessary</td><td>7 days</td></tr>
 </tbody></table>
@@ -38,7 +39,7 @@ export const privacyPolicy = (env: Env) => html`
 <h2>4. Who processes data for us</h2>
 <table><thead><tr><th>Sub-processor</th><th>What for</th><th>Location</th></tr></thead><tbody>
 <tr><td>Cloudflare, Inc.</td><td>Hosting, database (D1), file storage (R2), content delivery, bot protection (Turnstile), transactional email</td><td>Data stored in the EU; global network for delivery. EU Standard Contractual Clauses and EU-US Data Privacy Framework</td></tr>
-<tr><td>Paddle.com Market Ltd</td><td>Payments, invoices and tax as our reseller (merchant of record)</td><td>UK and EU; adequacy decision and Standard Contractual Clauses</td></tr>
+${billingOn(env) ? html`<tr><td>Paddle.com Market Ltd</td><td>Payments, invoices and tax as our reseller (merchant of record)</td><td>UK and EU; adequacy decision and Standard Contractual Clauses</td></tr>` : ''}
 </tbody></table>
 <p>We do not sell personal data and do not use it for advertising.</p>
 

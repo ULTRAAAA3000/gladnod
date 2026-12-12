@@ -1,6 +1,7 @@
 import { html } from 'hono/html';
 import type { Env } from '../env';
 import { mail, v } from './render';
+import { billingOn } from '../lib/plans';
 
 export const termsOfService = (env: Env) => html`
 <h1>Terms of service</h1>
@@ -16,6 +17,7 @@ export const termsOfService = (env: Env) => html`
 <p>Keep your password secret. You are responsible for activity under your account. Tell us at ${mail('contactEmail')} if you suspect misuse.</p>
 
 <h2>4. Plans and payment</h2>
+${billingOn(env) ? '' : html`<p><b>Public beta.</b> While the service is in public beta it is free of charge and we collect no payment details. Beta limits are shown on our website. Before any paid plan applies to you we will tell you by email at least 30 days in advance; you can then choose a plan or delete your account. The points below apply once paid plans start.</p>`}
 <ul>
   <li>The Free plan is free for one site. Paid plans are billed monthly in advance through Paddle, which acts as our reseller and merchant of record. Paddle’s terms apply to the payment.</li>
   <li>Prices are shown on our website and exclude VAT or sales tax, which Paddle adds where it applies.</li>

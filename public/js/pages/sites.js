@@ -6,12 +6,20 @@ const form = $('#add-site');
 async function load() {
   const d = await api('/api/sites');
   const used = d.sites.length;
-  $('#quota-line').textContent = `${used} of ${d.quota} site${d.quota === 1 ? '' : 's'} on the ${d.plan === 'free' ? 'Free' : d.plan === 'site' ? 'Per site' : 'Agency'} plan.`;
+  const label = d.plan === 'site' ? 'Per site' : d.plan === 'agency' ? 'Agency' : d.beta ? 'Beta' : 'Free';
+  $('#quota-line').textContent = `${used} of ${d.quota} site${d.quota === 1 ? '' : 's'} on the ${label} plan.`;
+  if (d.beta && d.founder && d.founder <= d.foundingSeats && $('#founder-line'))
+    $('#founder-line').textContent = `You are founding member #${d.founder} of ${d.foundingSeats}: when paid plans start, you keep 50% off for life.`;
   $('#sites-empty').hidden = used > 0;
+  let pending = null;
+  try { pending = sessionStorage.getItem('gn_add_domain'); sessionStorage.removeItem('gn_add_domain'); } catch { /* storage off */ }
+  if (pending && !d.sites.some((s) => s.domain === pending) && $('#domain')) $('#domain').value = pending;
   form.hidden = used >= d.quota;
   list.textContent = '';
   $('#quota-note')?.remove();
-  if (used >= d.quota) list.after(h('p', { class: 'small muted field', id: 'quota-note' }, 'To add more sites, ', h('a', { href: '/app/billing' }, 'upgrade on the Billing page'), '.'));
+  if (used >= d.quota) list.after(d.beta
+    ? h('p', { class: 'small muted field', id: 'quota-note' }, `During the beta each account can have ${d.quota} sites.`)
+    : h('p', { class: 'small muted field', id: 'quota-note' }, 'To add more sites, ', h('a', { href: '/app/billing' }, 'upgrade on the Billing page'), '.'));
   for (const s of d.sites) {
     const total = s.accept_all + s.reject_all + s.custom;
     const live = s.last_seen_at && s.last_seen_at > Date.now() - 7 * 864e5;

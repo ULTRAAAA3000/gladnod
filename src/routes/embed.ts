@@ -3,7 +3,7 @@ import type { AppEnv } from '../env';
 import { limited } from '../lib/security';
 import { classifyCookie, isValidCookieName } from '../lib/vendors';
 import { LANGS, scriptCacheKey } from '../lib/banner';
-import { PLANS, planOf } from '../lib/plans';
+import { limitsFor } from '../lib/plans';
 import { DAY, dayKey, hostMatches, now } from '../lib/util';
 
 /**
@@ -100,7 +100,7 @@ embed.post('/api/v1/consent', async (c) => {
   ];
 
   // Free plan: full records up to a monthly cap, daily counts always.
-  const cap = PLANS[planOf(site.plan)].monthlyLog;
+  const cap = limitsFor(c.env, site.plan).monthlyLog;
   let logIt = true;
   if (Number.isFinite(cap)) {
     const month = await db.prepare('SELECT COALESCE(SUM(accept_all + reject_all + custom), 0) AS n FROM consent_daily WHERE site_id = ? AND day >= ?')

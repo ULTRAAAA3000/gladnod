@@ -1,6 +1,7 @@
 import { html, raw } from 'hono/html';
 import type { Env, SessionUser } from '../env';
 import { botTraps, face, page, siteFooter, siteHeader, type H } from './layout';
+import { BETA, FOUNDING_SEATS, billingOn } from '../lib/plans';
 
 const TICK = raw(`<svg class="tick" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#FFFFFF" stroke="#1D1A5C" stroke-width="2.5"/><path d="M9 15.5l4 4 8-9" fill="none" stroke="#1D1A5C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
 
@@ -20,14 +21,63 @@ const FAQ: [string, H][] = [
   ['Why is it so cheap?', html`<p>The banner script is served from Cloudflare’s cache, so a page view costs us nearly nothing. We only write to the database when a visitor answers. We pass that on: a flat price per site, whatever your traffic.</p>`],
   ['Do you store visitors’ IP addresses?', html`<p>No. The consent log keeps a random ID that lives in the visitor’s own cookie, the categories they chose, the time, the country and the browser family. Nothing else.</p>`],
   ['What happens to my analytics when people click Reject?', html`<p>Tags that you block simply don’t load. With Google Consent Mode on, Google tags send cookieless pings instead, which Google uses to model the missing conversions.</p>`],
-  ['Does it work with WordPress, Shopify, Webflow or Wix?', html`<p>Yes. Paste the one-line snippet into the site’s header settings or theme. Plugins for WordPress and Shopify are on the way.</p>`],
+  ['Does it work with WordPress, Shopify, Webflow or Wix?', html`<p>Yes. Paste the one-line snippet into the site’s header settings or theme. On WordPress you can use <a href="/docs#wordpress">our plugin</a> instead. A Shopify app is on the way.</p>`],
   ['Is it IAB TCF certified?', html`<p>Not yet. If you run Google AdSense or Ad Manager in the EU you need a TCF-certified banner. For Google Ads, Analytics and everything else, Consent Mode v2 is what counts.</p>`],
 ];
 
+const pricingSection = () => html`<section class="section" id="pricing" aria-labelledby="price-h"><div class="wrap">
+  <h2 id="price-h">Three prices. That’s the whole list.</h2>
+  <p class="intro">Every plan has every banner feature. You pay for more sites and a longer log.</p>
+  <div class="pricing">
+    <div class="plan">
+      <h3>Free</h3><div class="price">€0</div><p class="per">For one site, for as long as you like.</p>
+      <ul><li>1 site</li><li>All banner features</li><li>30-day consent log, up to 20,000 answers a month</li><li>Small “Consent by Gladnod” link in the banner</li></ul>
+      <a class="btn" href="/signup">Start free</a>
+    </div>
+    <div class="plan featured">
+      <h3>Per site</h3><div class="price">€2</div><p class="per">A month for each site. Add or remove sites any time.</p>
+      <ul><li>1 to 49 sites</li><li>No Gladnod link</li><li>12-month consent log, no limits</li><li>No pageview limits</li></ul>
+      <a class="btn btn-primary" href="/signup">Start free, upgrade later</a>
+    </div>
+    <div class="plan">
+      <h3>Agency</h3><div class="price">€19</div><p class="per">A month for up to 50 client sites.</p>
+      <ul><li>Up to 50 sites in one dashboard</li><li>No Gladnod link</li><li>24-month consent log, no limits</li><li>No pageview limits</li></ul>
+      <a class="btn" href="/signup">Start free, upgrade later</a>
+    </div>
+  </div>
+  <p class="price-note muted">Prices are before VAT or sales tax. Payments and invoices are handled by Paddle, our reseller.</p>
+</div></section>`;
+
+/** Shown instead of prices while payments are off (BILLING is not "on"). */
+const betaSection = () => html`<section class="section" id="pricing" aria-labelledby="price-h"><div class="wrap">
+  <h2 id="price-h">Free while we’re in public beta.</h2>
+  <p class="intro">Every banner feature, no card, no trial clock. Tell us what’s missing and we’ll build it.</p>
+  <div class="pricing">
+    <div class="plan featured">
+      <h3>Public beta</h3><div class="price">€0</div><p class="per">Now, for everyone who joins.</p>
+      <ul><li>Up to ${BETA.sites} sites per account</li><li>All banner features</li><li>12-month consent log, up to ${BETA.monthlyLog.toLocaleString('en')} answers a site each month</li><li>Small “Consent by Gladnod” link in the banner</li></ul>
+      <a class="btn btn-primary" href="/signup">Join the beta</a>
+    </div>
+    <div class="plan">
+      <h3>Founding ${FOUNDING_SEATS}</h3><div class="price">50%</div><p class="per">Off for life, for the first ${FOUNDING_SEATS} accounts.</p>
+      <ul><li>When paid plans start, you keep half price forever</li><li>Your banners keep working the whole time</li><li>We tell you by email at least 30 days before anything costs money</li></ul>
+      <a class="btn" href="/signup">Claim a seat</a>
+    </div>
+    <div class="plan">
+      <h3>After the beta</h3><div class="price">€2</div><p class="per">A month per site, planned. Any traffic.</p>
+      <ul><li>A free plan for one site stays</li><li>No pageview limits, ever</li><li>Agency plan for up to 50 client sites</li></ul>
+      <a class="btn" href="/docs#wordpress">Using WordPress?</a>
+    </div>
+  </div>
+  <p class="price-note muted">Nothing is charged during the beta and we don’t ask for payment details.</p>
+</div></section>`;
+
 export function landing(env: Env, user: SessionUser | null) {
+  const beta = !billingOn(env);
   return page({
     env, title: `${env.APP_NAME}: the cookie banner that takes no for an answer`,
-    description: 'Cookie consent banner with Google Consent Mode v2, GPC, cookie scanner and consent log. €2 per site a month, no pageview limits.',
+    description: beta ? 'Cookie consent banner with Google Consent Mode v2, GPC, cookie scanner and consent log. Free during the public beta, WordPress plugin included.'
+      : 'Cookie consent banner with Google Consent Mode v2, GPC, cookie scanner and consent log. €2 per site a month, no pageview limits.',
     scripts: ['/b/core.js', '/js/pages/landing.js'],
     body: html`
 <div class="hero">
@@ -38,9 +88,9 @@ export function landing(env: Env, user: SessionUser | null) {
       <p class="lede">Gladnod asks your visitors, keeps trackers off until they say yes, and logs proof of every answer. One flat price per site. No pageview meter.</p>
       <div class="ctas">
         <a class="btn btn-primary" href="/signup">Add your first site free</a>
-        <a class="btn btn-quiet" href="#pricing">See pricing</a>
+        <a class="btn btn-quiet" href="#pricing">${beta ? 'Free beta' : 'See pricing'}</a>
       </div>
-      <p class="fine">Free for one site. Then €2 a month per site, any traffic.</p>
+      <p class="fine">${beta ? `Public beta: free, no card. First ${FOUNDING_SEATS} accounts keep 50% off for life.` : 'Free for one site. Then €2 a month per site, any traffic.'}</p>
     </div>
     <div class="stage">
       <div class="stage-face" id="demo-face" aria-hidden="true">${face()}</div>
@@ -111,28 +161,7 @@ export function landing(env: Env, user: SessionUser | null) {
   </ul>
 </div></section>
 
-<section class="section" id="pricing" aria-labelledby="price-h"><div class="wrap">
-  <h2 id="price-h">Three prices. That’s the whole list.</h2>
-  <p class="intro">Every plan has every banner feature. You pay for more sites and a longer log.</p>
-  <div class="pricing">
-    <div class="plan">
-      <h3>Free</h3><div class="price">€0</div><p class="per">For one site, for as long as you like.</p>
-      <ul><li>1 site</li><li>All banner features</li><li>30-day consent log, up to 20,000 answers a month</li><li>Small “Consent by Gladnod” link in the banner</li></ul>
-      <a class="btn" href="/signup">Start free</a>
-    </div>
-    <div class="plan featured">
-      <h3>Per site</h3><div class="price">€2</div><p class="per">A month for each site. Add or remove sites any time.</p>
-      <ul><li>1 to 49 sites</li><li>No Gladnod link</li><li>12-month consent log, no limits</li><li>No pageview limits</li></ul>
-      <a class="btn btn-primary" href="/signup">Start free, upgrade later</a>
-    </div>
-    <div class="plan">
-      <h3>Agency</h3><div class="price">€19</div><p class="per">A month for up to 50 client sites.</p>
-      <ul><li>Up to 50 sites in one dashboard</li><li>No Gladnod link</li><li>24-month consent log, no limits</li><li>No pageview limits</li></ul>
-      <a class="btn" href="/signup">Start free, upgrade later</a>
-    </div>
-  </div>
-  <p class="price-note muted">Prices are before VAT or sales tax. Payments and invoices are handled by Paddle, our reseller.</p>
-</div></section>
+${billingOn(env) ? pricingSection() : betaSection()}
 
 <section class="section tight-top" aria-labelledby="faq-h"><div class="wrap">
   <h2 id="faq-h">Questions people ask.</h2>
@@ -160,7 +189,7 @@ export function docsPage(env: Env, user: SessionUser | null) {
 <p class="lede">One script tag shows the banner. A small change to your tracking tags makes them wait for consent.</p>
 <nav class="toc" aria-label="On this page">
   <a class="chip" href="#snippet">Snippet</a><a class="chip" href="#block">Blocking scripts</a><a class="chip" href="#gcm">Consent Mode</a>
-  <a class="chip" href="#reopen">Settings link</a><a class="chip" href="#declaration">Cookie list</a><a class="chip" href="#api">JavaScript API</a><a class="chip" href="#modes">EU and US modes</a>
+  <a class="chip" href="#reopen">Settings link</a><a class="chip" href="#declaration">Cookie list</a><a class="chip" href="#api">JavaScript API</a><a class="chip" href="#modes">EU and US modes</a><a class="chip" href="#wordpress">WordPress</a>
 </nav>
 
 <h2 id="snippet">1. Add the snippet</h2>
@@ -212,7 +241,15 @@ window.addEventListener('gladnod:consent', (e) =&gt; console.log(e.detail));</co
   <li><b>Opt-out notice (US):</b> optional cookies are on by default, with a clear “Opt out” button. A Global Privacy Control signal switches marketing off on its own.</li>
   <li><b>Automatic:</b> opt-in when the visitor’s time zone is in Europe, the notice elsewhere. No location lookup is needed, so the script stays fully cached.</li>
 </ul>
-<p>Every answer is logged with the mode, so you can show which rules applied.</p>`, 'How to install the Gladnod cookie banner, block scripts until consent, and use Google Consent Mode v2.');
+<p>Every answer is logged with the mode, so you can show which rules applied.</p>
+
+<h2 id="wordpress">8. WordPress plugin</h2>
+<p>The plugin puts the banner first in <code>&lt;head&gt;</code>, holds back trackers that other plugins add (Meta Pixel, LinkedIn, TikTok, Hotjar, Clarity and more) until the visitor allows them, and passes the visitor’s choice to the WP Consent API, so WooCommerce and Site Kit follow it.</p>
+<ol>
+  <li><a href="/downloads/gladnod-cookie-consent.zip">Download the plugin</a>, then in WordPress go to <b>Plugins → Add New → Upload Plugin</b>. Once it is listed on WordPress.org you can also search for “Gladnod”.</li>
+  <li>Go to <b>Settings → Gladnod</b>, paste the snippet from your site’s Install section, and save.</li>
+</ol>
+<p>Add <code>[gladnod_settings]</code> where visitors should find a “Cookie settings” link, and <code>[gladnod_cookie_list]</code> on your cookie policy page.</p>`, 'How to install the Gladnod cookie banner, block scripts until consent, and use Google Consent Mode v2.');
 }
 
 export function notFound(env: Env) {

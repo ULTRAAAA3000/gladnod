@@ -3,7 +3,7 @@ import type { AppEnv } from '../env';
 import { DEFAULT_CONFIG, publishSite, sanitizeConfig, scriptUrl, snippet } from '../lib/banner';
 import { scanSite } from '../lib/scanner';
 import { audit, rateLimit, requireUser } from '../lib/security';
-import { PLANS, planOf } from '../lib/plans';
+import { FOUNDING_SEATS, betaMaxSites, billingOn, limitsFor, planOf, siteQuota } from '../lib/plans';
 import { isValidCookieName } from '../lib/vendors';
 import { DAY, clampStr, dayKey, normalizeDomain, now, publicKey, randomId } from '../lib/util';
 import { deleteSiteFiles } from './auth';
@@ -27,9 +27,14 @@ sites.get('/', async (c) => {
       COALESCE(SUM(d.accept_all), 0) AS accept_all, COALESCE(SUM(d.reject_all), 0) AS reject_all, COALESCE(SUM(d.custom), 0) AS custom
     FROM sites s LEFT JOIN consent_daily d ON d.site_id = s.id AND d.day >= ? WHERE s.user_id = ? GROUP BY s.id ORDER BY s.created_at`)
     .bind(since, u.id).all<any>();
+  let founder: number | null = null;
+  if (!billingOn(c.env)) {
+    const r = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM users WHERE created_at <= (SELECT created_at FROM users WHERE id = ?)').bind(u.id).first<{ n: number }>();
+    founder = r?.n ?? null;
+  }
   return c.json({
     sites: rows.results.map((r) => ({ ...r, config: sanitizeConfig(JSON.parse(r.config)) })),
-    quota: u.site_quota, plan: planOf(u.plan),
+    quota: siteQuota(c.env, u), plan: planOf(u.plan), beta: !billingOn(c.env), founder, foundingSeats: FOUNDING_SEATS,
   });
 });
 
@@ -39,8 +44,16 @@ sites.post('/', async (c) => {
   const domain = normalizeDomain(b.domain);
   if (!domain) return c.json({ error: 'Enter a domain like shop.com.', fields: { domain: 'Enter a domain like shop.com.' } }, 400);
   const count = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM sites WHERE user_id = ?').bind(u.id).first<{ n: number }>();
-  if ((count?.n ?? 0) >= u.site_quota)
-    return c.json({ error: `Your plan includes ${u.site_quota} site${u.site_quota === 1 ? '' : 's'}. Add more on the Billing page.`, code: 'quota' }, 402);
+  const quota = siteQuota(c.env, u);
+  if ((count?.n ?? 0) >= quota) {
+    const more = billingOn(c.env) ? 'Add more on the Billing page.' : 'That is the limit during the beta. Write to us if you need more.';
+    return c.json({ error: `Your plan includes ${quota} site${quota === 1 ? '' : 's'}. ${more}`, code: 'quota' }, 402);
+  }
+  if (!billingOn(c.env)) {
+    const all = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM sites').first<{ n: number }>();
+    if ((all?.n ?? 0) >= betaMaxSites(c.env))
+      return c.json({ error: 'The beta is full for now. We open more places every week, so try again soon.', code: 'beta_full' }, 403);
+  }
   if (await c.env.DB.prepare('SELECT 1 FROM sites WHERE user_id = ? AND domain = ?').bind(u.id, domain).first())
     return c.json({ error: 'You already added this domain.', fields: { domain: 'Already added.' } }, 409);
   const site = { id: randomId(), key: publicKey(), user_id: u.id, config: JSON.stringify(DEFAULT_CONFIG), revision: 1, domain };
@@ -62,7 +75,7 @@ sites.get('/:id', async (c) => {
     config: sanitizeConfig(JSON.parse(s.config)),
     scriptUrl: scriptUrl(c.env, s.key),
     snippet: snippet(c.env, s.key),
-    badge: PLANS[planOf(c.get('user')!.plan)].badge,
+    badge: limitsFor(c.env, c.get('user')!.plan).badge,
   });
 });
 
@@ -142,7 +155,7 @@ sites.get('/:id/consents', async (c) => {
     ? await c.env.DB.prepare('SELECT * FROM consents WHERE site_id = ? AND consent_id = ? ORDER BY id DESC LIMIT 50').bind(s.id, q).all<any>()
     : await c.env.DB.prepare('SELECT * FROM consents WHERE site_id = ? AND id < ? ORDER BY id DESC LIMIT 50').bind(s.id, before).all<any>();
   const archives = await c.env.DB.prepare('SELECT day, rows, bytes FROM archives WHERE site_id = ? ORDER BY day DESC LIMIT 400').bind(s.id).all<any>();
-  return c.json({ consents: rows.results.map(({ site_id, ...r }) => r), archives: archives.results, retentionDays: PLANS[planOf(c.get('user')!.plan)].retentionDays });
+  return c.json({ consents: rows.results.map(({ site_id, ...r }) => r), archives: archives.results, retentionDays: limitsFor(c.env, c.get('user')!.plan).retentionDays });
 });
 
 const CSV_COLS = ['created_at', 'consent_id', 'choice', 'analytics', 'marketing', 'preferences', 'gpc', 'mode', 'lang', 'revision', 'config_hash', 'url', 'country', 'browser'];
