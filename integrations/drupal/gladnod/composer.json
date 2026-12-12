@@ -1,0 +1,10 @@
+{
+    "name": "drupal/gladnod",
+    "type": "drupal-module",
+    "description": "Cookie consent banner (GDPR, UK, US) with Google Consent Mode v2, powered by Gladnod.",
+    "keywords": ["Drupal", "cookie consent", "GDPR", "consent mode"],
+    "license": "GPL-2.0-or-later",
+    "homepage": "https://www.drupal.org/project/gladnod",
+    "support": { "issues": "https://www.drupal.org/project/issues/gladnod" },
+    "require": { "drupal/core": "^10 || ^11" }
+}

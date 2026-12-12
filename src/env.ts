@@ -42,6 +42,12 @@ export interface Env {
   SHOPIFY_TRIAL_DAYS: string;
   /** "1" = test charges (required on development stores; set to "0" after approval). */
   SHOPIFY_BILLING_TEST: string;
+  /** Webflow app (Webflow → Workspace settings → Apps & Integrations → Develop): client ID and secret. Empty = Webflow app off. */
+  WEBFLOW_CLIENT_ID: string;
+  WEBFLOW_CLIENT_SECRET?: string;
+  /** Tests only: send Webflow calls to a mock. */
+  WEBFLOW_API_URL?: string;
+  WEBFLOW_TOKEN_URL?: string;
 }
 
 export interface SessionUser {

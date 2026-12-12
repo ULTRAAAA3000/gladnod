@@ -10,7 +10,9 @@ import billingApi from './routes/billing';
 import adminApi from './routes/admin';
 import embed from './routes/embed';
 import shopifyApp from './routes/shopify';
+import webflowApp from './routes/webflow';
 import { docsPage, landing, notFound, proseShell } from './views/marketing';
+import { guidePage } from './views/guides';
 import { forgotPage, loginPage, resetPage, signupPage, verifyEmailPage, verifyPage } from './views/auth';
 import { mailReady } from './lib/mail';
 import {
@@ -23,7 +25,7 @@ import { dpa } from './legal/dpa';
 const app = new Hono<AppEnv>();
 
 const OPTIONAL_VARS = ['BILLING', 'BETA_MAX_SITES', 'APP_URL', 'CDN_URL', 'MAIL_FROM', 'TURNSTILE_SITE_KEY', 'SUPERADMIN_EMAILS', 'PADDLE_ENV', 'PADDLE_CLIENT_TOKEN', 'PADDLE_PRICE_SITE', 'PADDLE_PRICE_AGENCY',
-  'SHOPIFY_API_KEY', 'SHOPIFY_APP_HANDLE', 'SHOPIFY_PRICE', 'SHOPIFY_TRIAL_DAYS', 'SHOPIFY_BILLING_TEST'] as const;
+  'SHOPIFY_API_KEY', 'SHOPIFY_APP_HANDLE', 'SHOPIFY_PRICE', 'SHOPIFY_TRIAL_DAYS', 'SHOPIFY_BILLING_TEST', 'WEBFLOW_CLIENT_ID'] as const;
 function withDefaults(env: Env) {
   for (const k of OPTIONAL_VARS) if (typeof env[k] !== 'string') (env as any)[k] = '';
   if (!env.PADDLE_ENV) env.PADDLE_ENV = 'sandbox';
@@ -72,6 +74,8 @@ app.route('/', embed);
 app.route('/', shopifyApp);
 
 app.use('*', loadSession);
+// Webflow app: OAuth install and the setup page (Webflow token in an encrypted cookie, no database).
+app.route('/', webflowApp);
 app.route('/api/auth', authApi);
 app.route('/api/sites', sitesApi);
 app.route('/api/billing', billingApi);
@@ -80,6 +84,10 @@ app.get('/api/me', requireUser, (c) => c.json({ user: c.get('user'), superadmin:
 
 app.get('/', (c) => c.html(landing(c.env, c.get('user'))));
 app.get('/docs', (c) => c.html(docsPage(c.env, c.get('user'))));
+app.get('/docs/:platform', (c) => {
+  const p = guidePage(c.env, c.get('user'), c.req.param('platform'));
+  return p ? c.html(p) : c.html(notFound(c.env), 404);
+});
 app.get('/legal/privacy', (c) => c.html(proseShell(c.env, c.get('user'), 'Privacy policy', privacyPolicy(c.env))));
 app.get('/legal/terms', (c) => c.html(proseShell(c.env, c.get('user'), 'Terms of service', termsOfService(c.env))));
 app.get('/legal/dpa', (c) => c.html(proseShell(c.env, c.get('user'), 'Data processing agreement', dpa(c.env))));

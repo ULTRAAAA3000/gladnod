@@ -1,0 +1,9 @@
+main { display: flex; flex-direction: column; gap: 10px; padding: 0 15px 15px; user-select: none; }
+p { margin: 0; line-height: 1.45; }
+.lead { color: var(--framer-color-text); }
+.status { color: var(--framer-color-text-secondary); font-size: 12px; }
+.status.ok { color: var(--framer-color-text); }
+.error { color: #e5484d; font-size: 12px; }
+.hint { font-size: 12px; }
+textarea { width: 100%; resize: none; font: 11px/1.4 ui-monospace, Menlo, monospace; padding: 8px; }
+button { width: 100%; }

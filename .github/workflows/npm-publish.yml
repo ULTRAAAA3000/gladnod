@@ -1,0 +1,24 @@
+# Publishes integrations/npm to npmjs.com as the "gladnod" package.
+# Needs repository secret NPM_TOKEN (npmjs.com → Access Tokens → Granular, read and write, package "gladnod").
+# Run: Actions → Publish npm package → Run workflow. Bump the version in integrations/npm/package.json first.
+name: Publish npm package
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: integrations/npm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - run: node test.mjs
+      - run: npm publish --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

@@ -273,7 +273,10 @@
     }
     function fromStored(v) { var c = {}; CATS.forEach(function (k) { c[k] = !!(v.c && v.c[SHORT[k]]); }); return c; }
 
-    if (cfg.gcm) {
+    /* Google Tag Manager template: it sets the Consent Mode defaults itself and gives us a callback
+       for updates, so we don't send gtag('consent', ...) twice. */
+    var gtm = typeof w.__gladnodGtm === 'function' ? w.__gladnodGtm : null;
+    if (cfg.gcm && !gtm) {
       var def = gcmState(stored ? fromStored(stored) : defaults());
       def.wait_for_update = 500;
       gtag('consent', 'default', def);
@@ -354,7 +357,8 @@
     function apply(c, isNew) {
       var prev = current;
       current = c;
-      if (cfg.gcm) gtag('consent', 'update', gcmState(c));
+      if (gtm) { try { gtm(gcmState(c)); } catch (e) { /* never break the host page */ } }
+      else if (cfg.gcm) gtag('consent', 'update', gcmState(c));
       activate(c);
       emit();
       if (isNew && prev) {

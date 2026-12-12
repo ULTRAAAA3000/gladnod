@@ -1,0 +1,5 @@
+gladnod.settings:
+  title: 'Gladnod Cookie Consent'
+  description: 'Connect the Gladnod cookie banner.'
+  parent: system.admin_config_system
+  route_name: gladnod.settings

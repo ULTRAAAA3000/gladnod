@@ -1,0 +1,24 @@
+{
+  "name": "gladnod",
+  "version": "0.1.0",
+  "description": "Gladnod cookie consent banner for React, Next.js and any JavaScript app: load the banner, read consent, render content only after consent. Google Consent Mode v2.",
+  "keywords": ["cookie consent", "cookie banner", "gdpr", "cmp", "consent mode", "google consent mode v2", "react", "nextjs", "ccpa", "privacy"],
+  "homepage": "https://gladnod.cc/docs/react",
+  "bugs": { "url": "https://github.com/ULTRAAAA3000/gladnod/issues" },
+  "repository": { "type": "git", "url": "git+https://github.com/ULTRAAAA3000/gladnod.git", "directory": "integrations/npm" },
+  "license": "MIT",
+  "author": "Gladnod (https://gladnod.cc)",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./index.cjs",
+  "module": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": { "types": "./index.d.ts", "import": "./index.js", "require": "./index.cjs" },
+    "./react": { "types": "./react.d.ts", "import": "./react.js" },
+    "./package.json": "./package.json"
+  },
+  "files": ["index.js", "index.cjs", "index.d.ts", "react.js", "react.d.ts", "README.md", "LICENSE"],
+  "peerDependencies": { "react": ">=17" },
+  "peerDependenciesMeta": { "react": { "optional": true } }
+}
