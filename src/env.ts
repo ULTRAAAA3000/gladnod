@@ -17,6 +17,10 @@ export interface Env {
   TURNSTILE_SECRET?: string;
   PEPPER: string;
   SUPERADMIN_EMAILS: string;
+  /** "on" turns on paid plans and Paddle. Anything else = free public beta. */
+  BILLING: string;
+  /** Sites allowed on the whole platform during beta (default 300). */
+  BETA_MAX_SITES: string;
   PADDLE_ENV: string;
   PADDLE_CLIENT_TOKEN: string;
   PADDLE_WEBHOOK_SECRET?: string;

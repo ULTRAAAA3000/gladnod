@@ -2,9 +2,10 @@ import { html, raw } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';
 import type { Env, SessionUser } from '../env';
 import { isSuperadmin, turnstileEnabled } from '../lib/security';
+import { billingOn } from '../lib/plans';
 
 export type H = HtmlEscapedString | Promise<HtmlEscapedString>;
-export const ASSET_VERSION = '1';
+export const ASSET_VERSION = '2';
 
 /** The Nod: Gladnod's face. Same drawing as the one inside the banner. */
 export const FACE_SVG = `<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="18" fill="#FFD23F" stroke="currentColor" stroke-width="2.5"/><path d="M11.5 17.5q3 -3.4 6 0M22.5 17.5q3 -3.4 6 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M14 24.5q6 5.5 12 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>`;
@@ -65,7 +66,7 @@ export function siteHeader(env: Env, user: SessionUser | null) {
   return html`<header class="site-head"><div class="wrap">
   ${brand(env)}
   <nav class="site-nav" aria-label="Main">
-    <a href="/#pricing">Pricing</a>
+    <a href="/#pricing">${billingOn(env) ? 'Pricing' : 'Free beta'}</a>
     <a href="/docs">Docs</a>
     ${user ? html`<a class="btn btn-ink btn-small" href="/app">Open dashboard</a>`
       : html`<a href="/login" class="keep">Sign in</a><a class="btn btn-ink btn-small" href="/signup">Start free</a>`}
@@ -81,7 +82,7 @@ export function siteFooter(env: Env) {
   return html`<footer class="site-foot"><div class="wrap">
   <div class="no-banner">${face()}<span>No cookie banner on this site: it sets no tracking cookies. Only a sign-in cookie when you use the dashboard.</span></div>
   <nav aria-label="Footer">
-    <a href="/docs">Docs</a><a href="/#pricing">Pricing</a><a href="/legal/privacy">Privacy</a><a href="/legal/terms">Terms</a><a href="/legal/dpa">DPA</a>
+    <a href="/docs">Docs</a><a href="/#pricing">${billingOn(env) ? 'Pricing' : 'Free beta'}</a><a href="/docs#wordpress">WordPress</a><a href="/legal/privacy">Privacy</a><a href="/legal/terms">Terms</a><a href="/legal/dpa">DPA</a>
   </nav>
   <div>${poweredBy()}</div>
 </div></footer>`;
@@ -104,7 +105,7 @@ export function authShell(env: Env, title: string, content: H, opts: { quote?: s
 export function appShell(env: Env, user: SessionUser, current: string, title: string, content: H, scripts: string[] = []) {
   const nav: [string, string, string][] = [
     ['sites', '/app', 'Sites'],
-    ['billing', '/app/billing', 'Billing'],
+    ...(billingOn(env) ? [['billing', '/app/billing', 'Billing'] as [string, string, string]] : []),
     ['account', '/app/account', 'Account'],
   ];
   if (isSuperadmin(env, user)) nav.push(['admin', '/admin', 'Platform admin']);

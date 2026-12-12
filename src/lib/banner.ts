@@ -1,7 +1,7 @@
 import type { Env } from '../env';
 import core from '../../public/b/core.js';
 import { HEX_RE, clampStr, now, sha256 } from './util';
-import { PLANS, planOf } from './plans';
+import { limitsFor } from './plans';
 
 export const LANGS = ['en', 'de', 'fr', 'es', 'it', 'nl', 'pl', 'cs', 'pt', 'sv', 'da'] as const;
 export type Lang = (typeof LANGS)[number];
@@ -95,7 +95,7 @@ export async function publishSite(env: Env, site: SiteRow) {
     api: `${env.APP_URL.replace(/\/$/, '')}/api/v1/consent`,
     rev: site.revision,
     hash,
-    badge: PLANS[planOf(owner?.plan || 'free')].badge,
+    badge: limitsFor(env, owner?.plan || 'free').badge,
     cookies: cookies.results.map((c) => [c.name, c.category, c.vendor || '', c.purpose || '', c.duration || '']),
   };
   const body = `/*! Gladnod cookie banner | ${site.key} | ${new Date().toISOString()} */\nwindow.__gn_cfg=${jsJson(built)};\n${core}`;

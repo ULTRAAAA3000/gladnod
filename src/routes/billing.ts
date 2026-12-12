@@ -3,6 +3,7 @@ import type { AppEnv, Env } from '../env';
 import { audit, requireUser } from '../lib/security';
 import { publishSite } from '../lib/banner';
 import { hmacHex, safeEqual } from '../lib/util';
+import { billingOn } from '../lib/plans';
 
 /**
  * Paddle Billing (merchant of record: charges EU VAT and US sales tax, pays out
@@ -14,7 +15,7 @@ import { hmacHex, safeEqual } from '../lib/util';
  */
 const billing = new Hono<AppEnv>();
 
-export const billingConfigured = (env: Env) => Boolean(env.PADDLE_CLIENT_TOKEN && env.PADDLE_PRICE_SITE && env.PADDLE_PRICE_AGENCY);
+export const billingConfigured = (env: Env) => billingOn(env) && Boolean(env.PADDLE_CLIENT_TOKEN && env.PADDLE_PRICE_SITE && env.PADDLE_PRICE_AGENCY);
 
 billing.get('/', requireUser, async (c) => {
   const u = c.get('user')!;
@@ -29,7 +30,7 @@ billing.get('/', requireUser, async (c) => {
 
 billing.post('/paddle-webhook', async (c) => {
   const secret = c.env.PADDLE_WEBHOOK_SECRET;
-  if (!secret) return c.json({ error: 'Billing not configured.' }, 503);
+  if (!secret || !billingOn(c.env)) return c.json({ error: 'Billing not configured.' }, 503);
   const raw = await c.req.text();
   if (raw.length > 512_000) return c.json({ error: 'Too large.' }, 413);
   const sig = c.req.header('Paddle-Signature') || '';

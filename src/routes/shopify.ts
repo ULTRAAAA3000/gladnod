@@ -3,7 +3,7 @@ import { html } from 'hono/html';
 import type { AppEnv, Env } from '../env';
 import { DEFAULT_CONFIG, publishSite, sanitizeConfig, scriptUrl } from '../lib/banner';
 import { audit, rateLimit } from '../lib/security';
-import { PLANS, planOf } from '../lib/plans';
+import { limitsFor, planOf } from '../lib/plans';
 import { DAY, dayKey, normalizeDomain, now, publicKey, randomId } from '../lib/util';
 import {
   accessToken, adminGraphql, shopHandle, shopifyConfigured, validShop, verifySessionToken, verifyWebhook,
@@ -298,7 +298,7 @@ async function state(c: Context<ShopEnv>, row: ShopRow) {
     shop: row.shop,
     site: s ? { key: s.key, domain: s.domain, revision: s.revision, lastSeenAt: s.last_seen_at, config: sanitizeConfig(JSON.parse(s.config)) } : null,
     plan, planLabel: plan === 'free' ? 'Free' : PLAN_NAME,
-    badge: PLANS[plan].badge, retentionDays: PLANS[plan].retentionDays,
+    badge: limitsFor(c.env, plan).badge, retentionDays: limitsFor(c.env, plan).retentionDays,
     price: env.SHOPIFY_PRICE, trialDays: Number(env.SHOPIFY_TRIAL_DAYS) || 0,
     stats: totals,
     embedUrl: `https://${row.shop}/admin/themes/current/editor?context=apps&activateAppId=${env.SHOPIFY_API_KEY}/${EMBED_HANDLE}`,

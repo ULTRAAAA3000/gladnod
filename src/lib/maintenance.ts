@@ -1,5 +1,5 @@
 import type { Env } from '../env';
-import { PLANS, planOf } from './plans';
+import { PLANS, limitsFor } from './plans';
 import { DAY, dayKey, now } from './util';
 
 const HOT_DAYS = 25; // consent records stay in D1 this long, then move to R2 as gzipped NDJSON per site and day
@@ -35,7 +35,7 @@ export async function archiveConsents(env: Env, maxBatches = 50) {
 
 export async function applyRetention(env: Env) {
   for (const plan of Object.keys(PLANS) as (keyof typeof PLANS)[]) {
-    const cutoff = dayKey(now() - PLANS[planOf(plan)].retentionDays * DAY);
+    const cutoff = dayKey(now() - limitsFor(env, plan).retentionDays * DAY);
     const old = await env.DB.prepare(`SELECT a.site_id, a.day FROM archives a JOIN sites s ON s.id = a.site_id JOIN users u ON u.id = s.user_id
       WHERE u.plan = ? AND a.day < ? LIMIT 500`).bind(plan, cutoff).all<{ site_id: string; day: string }>();
     if (!old.results.length) continue;

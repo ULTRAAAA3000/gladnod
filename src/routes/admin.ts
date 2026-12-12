@@ -2,6 +2,8 @@ import { Hono } from 'hono';
 import type { AppEnv } from '../env';
 import { audit, requireSuperadmin, requireUser } from '../lib/security';
 import { DAY, dayKey, now } from '../lib/util';
+import { betaMaxSites, billingOn } from '../lib/plans';
+import { publishSite } from '../lib/banner';
 
 /** Platform admin for the operator (SUPERADMIN_EMAILS). */
 const admin = new Hono<AppEnv>();
@@ -24,13 +26,15 @@ admin.get('/overview', async (c) => {
   const setup = [
     ['Turnstile anti-bot keys', Boolean(e.TURNSTILE_SITE_KEY && e.TURNSTILE_SECRET)],
     ['Email (send_email binding + MAIL_FROM)', Boolean(e.EMAIL && e.MAIL_FROM)],
-    ['Paddle (client token, prices, webhook secret)', Boolean(e.PADDLE_CLIENT_TOKEN && e.PADDLE_PRICE_SITE && e.PADDLE_PRICE_AGENCY && e.PADDLE_WEBHOOK_SECRET)],
+    ...(billingOn(e)
+      ? [['Paddle (client token, prices, webhook secret)', Boolean(e.PADDLE_CLIENT_TOKEN && e.PADDLE_PRICE_SITE && e.PADDLE_PRICE_AGENCY && e.PADDLE_WEBHOOK_SECRET)]]
+      : [[`Public beta: payments are off (set BILLING=on to start paid plans). Site cap ${betaMaxSites(e)}`, true]]),
     ['CDN_URL for banner scripts (public R2 domain)', Boolean(e.CDN_URL)],
     ['Public scripts in their own R2 bucket (SCRIPTS binding) when CDN_URL is set', !e.CDN_URL || Boolean(e.SCRIPTS)],
     ['Per-site consent limit (RL_SITE binding)', Boolean(e.RL_SITE)],
     ['APP_URL is https', e.APP_URL.startsWith('https://')],
   ];
-  return c.json({ setup, users: users.results[0], sites: sites.results[0], consents: consents.results[0], plans: plans.results, recent: recent.results, top: top.results });
+  return c.json({ setup, beta: billingOn(e) ? null : { maxSites: betaMaxSites(e) }, users: users.results[0], sites: sites.results[0], consents: consents.results[0], plans: plans.results, recent: recent.results, top: top.results });
 });
 
 admin.post('/users/:id/disabled', async (c) => {
@@ -44,6 +48,20 @@ admin.post('/users/:id/disabled', async (c) => {
   ]);
   await audit(c.env, c.get('user')!.id, disabled ? 'admin.user_disabled' : 'admin.user_enabled', id);
   return c.json({ ok: true });
+});
+
+/**
+ * Rebuild banner scripts in batches, e.g. after a domain move or when the scripts
+ * bucket changes. The admin page calls this until `next` is null.
+ */
+admin.post('/republish', async (c) => {
+  const b = await c.req.json<any>().catch(() => ({}));
+  const after = typeof b.after === 'string' ? b.after : '';
+  const rows = await c.env.DB.prepare('SELECT id, key, user_id, config, revision, domain FROM sites WHERE id > ? ORDER BY id LIMIT 25').bind(after).all<any>();
+  for (const s of rows.results) await publishSite(c.env, s);
+  const last = rows.results.at(-1)?.id ?? null;
+  if (!after) await audit(c.env, c.get('user')!.id, 'admin.republish', '');
+  return c.json({ done: rows.results.length, next: rows.results.length === 25 ? last : null });
 });
 
 export default admin;

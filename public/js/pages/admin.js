@@ -5,7 +5,7 @@ async function load() {
   $('#a-users').textContent = num(d.users.n);
   $('#a-new').textContent = num(d.users.new30);
   $('#a-sites').textContent = num(d.sites.n);
-  $('#a-live').textContent = num(d.sites.live);
+  $('#a-live').textContent = `${num(d.sites.live)} live this week${d.beta ? `, beta cap ${num(d.beta.maxSites)}` : ''}`;
   $('#a-consents').textContent = num(d.consents.n);
   const mrr = d.plans.reduce((s, p) => s + (p.plan === 'site' ? 2 * p.quota : p.plan === 'agency' ? 19 * p.n : 0), 0);
   $('#a-mrr').textContent = `€${num(mrr)}`;
@@ -30,3 +30,17 @@ async function load() {
   for (const s of d.top) top.append(h('tr', {}, h('td', {}, s.domain), h('td', {}, s.email), h('td', {}, num(s.n)), h('td', {}, relTime(s.last_seen_at))));
 }
 load().catch((e) => toast(e.message));
+
+$('#republish').addEventListener('click', async (e) => {
+  const btn = e.currentTarget; btn.disabled = true;
+  let after = '', total = 0;
+  try {
+    do {
+      const r = await api('/api/admin/republish', { method: 'POST', body: { after } });
+      total += r.done; after = r.next;
+      $('#republish-status').textContent = `${num(total)} published…`;
+    } while (after);
+    $('#republish-status').textContent = `Done: ${num(total)} banners published.`;
+  } catch (err) { toast(err.message); }
+  btn.disabled = false;
+});

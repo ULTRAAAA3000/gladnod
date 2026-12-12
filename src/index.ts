@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import type { AppEnv, Env } from './env';
 import { isSuperadmin, loadSession, requireUser, sameOrigin, securityHeaders } from './lib/security';
 import { dailyMaintenance } from './lib/maintenance';
+import { billingOn } from './lib/plans';
 import { ensureSchema } from './lib/schema';
 import authApi from './routes/auth';
 import sitesApi from './routes/sites';
@@ -20,7 +21,7 @@ import { dpa } from './legal/dpa';
 
 const app = new Hono<AppEnv>();
 
-const OPTIONAL_VARS = ['APP_URL', 'CDN_URL', 'MAIL_FROM', 'TURNSTILE_SITE_KEY', 'SUPERADMIN_EMAILS', 'PADDLE_ENV', 'PADDLE_CLIENT_TOKEN', 'PADDLE_PRICE_SITE', 'PADDLE_PRICE_AGENCY',
+const OPTIONAL_VARS = ['BILLING', 'BETA_MAX_SITES', 'APP_URL', 'CDN_URL', 'MAIL_FROM', 'TURNSTILE_SITE_KEY', 'SUPERADMIN_EMAILS', 'PADDLE_ENV', 'PADDLE_CLIENT_TOKEN', 'PADDLE_PRICE_SITE', 'PADDLE_PRICE_AGENCY',
   'SHOPIFY_API_KEY', 'SHOPIFY_APP_HANDLE', 'SHOPIFY_PRICE', 'SHOPIFY_TRIAL_DAYS', 'SHOPIFY_BILLING_TEST'] as const;
 function withDefaults(env: Env) {
   for (const k of OPTIONAL_VARS) if (typeof env[k] !== 'string') (env as any)[k] = '';
@@ -36,6 +37,18 @@ function withDefaults(env: Env) {
 app.use('*', async (c, next) => {
   withDefaults(c.env);
   if (!c.env.APP_URL) c.env.APP_URL = new URL(c.req.url).origin;
+  return next();
+});
+// Pages on the old workers.dev address move to the main domain. Banner scripts (/s/),
+// consent beacons and webhooks (/api/) keep working there for sites installed earlier.
+// Preview versions (<id>-gladnod.<account>.workers.dev) are left alone.
+app.use('*', async (c, next) => {
+  const url = new URL(c.req.url);
+  const main = c.env.APP_URL ? new URL(c.env.APP_URL) : null;
+  if (main && url.hostname !== main.hostname && url.hostname.endsWith('.workers.dev') && url.hostname.split('.')[0] === 'gladnod'
+    && (c.req.method === 'GET' || c.req.method === 'HEAD') && !/^\/(s|api|shopify|healthz)(\/|$)/.test(url.pathname)) {
+    return c.redirect(`${main.origin}${url.pathname}${url.search}`, 301);
+  }
   return next();
 });
 app.use('*', securityHeaders);
@@ -84,7 +97,7 @@ app.get('/app/sites/:id/banner', (c) => c.html(siteBannerPage(c.env, c.get('user
 app.get('/app/sites/:id/cookies', (c) => c.html(siteCookiesPage(c.env, c.get('user')!, sid(c))));
 app.get('/app/sites/:id/log', (c) => c.html(siteLogPage(c.env, c.get('user')!, sid(c))));
 app.get('/app/sites/:id/settings', (c) => c.html(siteSettingsPage(c.env, c.get('user')!, sid(c))));
-app.get('/app/billing', (c) => c.html(billingPage(c.env, c.get('user')!)));
+app.get('/app/billing', (c) => (billingOn(c.env) ? c.html(billingPage(c.env, c.get('user')!)) : c.redirect('/app')));
 app.get('/app/account', (c) => c.html(accountPage(c.env, c.get('user')!)));
 app.get('/admin', (c) => (isSuperadmin(c.env, c.get('user')) ? c.html(adminPage(c.env, c.get('user')!)) : c.html(notFound(c.env), 404)));
 

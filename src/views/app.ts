@@ -1,6 +1,7 @@
 import { html, raw } from 'hono/html';
 import type { Env, SessionUser } from '../env';
 import { LANGS } from '../lib/banner';
+import { billingOn } from '../lib/plans';
 import { appShell, face } from './layout';
 
 const LANG_NAMES: Record<string, string> = {
@@ -11,7 +12,7 @@ const seg = (name: string, opts: [string, string][]) =>
   html`<div class="seg" role="radiogroup">${opts.map(([v, l]) => html`<label><input type="radio" name="${name}" value="${v}"><span>${l}</span></label>`)}</div>`;
 
 function verifyNotice(user: SessionUser) {
-  return user.email_verified ? '' : html`<div class="notice" id="verify-notice"><p>Confirm your email so we can reach you about billing. We sent a link to <b>${user.email}</b>.</p>
+  return user.email_verified ? '' : html`<div class="notice" id="verify-notice"><p>Confirm your email so we can reach you about your account. We sent a link to <b>${user.email}</b>.</p>
   <button class="btn btn-small" type="button" id="resend-verify">Send the link again</button></div>`;
 }
 
@@ -19,6 +20,7 @@ export function sitesPage(env: Env, user: SessionUser) {
   return appShell(env, user, 'sites', 'Sites', html`
 ${verifyNotice(user)}
 <div class="page-head"><div><h1>Your sites</h1><p class="sub" id="quota-line">&nbsp;</p></div></div>
+${billingOn(env) ? '' : html`<div class="notice beta-note" id="beta-note"><p><b>Public beta: everything is free.</b> <span id="founder-line">Thanks for trying Gladnod early.</span></p></div>`}
 <div id="sites-empty" class="empty" hidden>
   ${face()}<h2>Add your first site.</h2><p class="muted">Type the domain where the banner should appear. You can restyle the banner afterwards.</p>
 </div>
@@ -183,11 +185,13 @@ export function adminPage(env: Env, user: SessionUser) {
 <div class="page-head"><div><h1>Platform admin</h1><p class="sub">Operator view of all accounts.</p></div></div>
 <div class="stats">
   <div class="stat hi"><span class="n" id="a-users">0</span><span class="l">Accounts (<span id="a-new">0</span> new in 30 days)</span></div>
-  <div class="stat"><span class="n" id="a-sites">0</span><span class="l">Sites (<span id="a-live">0</span> live this week)</span></div>
+  <div class="stat"><span class="n" id="a-sites">0</span><span class="l">Sites (<span id="a-live">0 live this week</span>)</span></div>
   <div class="stat"><span class="n" id="a-consents">0</span><span class="l">Answers, 30 days</span></div>
   <div class="stat"><span class="n" id="a-mrr">€0</span><span class="l">Monthly revenue (est.)</span></div>
 </div>
 <section class="panel"><h2>Launch checklist</h2><ul id="setup"></ul></section>
+<section class="panel"><h2>Banner scripts</h2><p class="sub">Rebuild every site’s banner script with the current settings, for example after moving to a new domain or setting CDN_URL.</p>
+  <button class="btn" type="button" id="republish">Republish all banners</button> <span class="small muted" id="republish-status"></span></section>
 <section class="panel"><h2>Accounts</h2>
   <div class="table-wrap"><table class="data admin-users"><thead><tr><th>Email</th><th>Name</th><th>Plan</th><th>Sites</th><th>Joined</th><th>Last sign-in</th><th>Status</th></tr></thead><tbody id="users"></tbody></table></div>
 </section>
