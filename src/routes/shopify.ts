@@ -1,7 +1,7 @@
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { html } from 'hono/html';
 import type { AppEnv, Env } from '../env';
-import { DEFAULT_CONFIG, publishSite, sanitizeConfig, scriptUrl } from '../lib/banner';
+import { DEFAULT_CONFIG, publishSite, sanitizeConfig, scriptUrl, scriptsBucket } from '../lib/banner';
 import { audit, rateLimit } from '../lib/security';
 import { limitsFor, planOf } from '../lib/plans';
 import { DAY, dayKey, normalizeDomain, now, publicKey, randomId } from '../lib/util';
@@ -131,7 +131,7 @@ app.post('/shopify/webhooks', async (c) => {
       if (row) {
         await c.env.DB.prepare(`UPDATE users SET plan = 'free', plan_status = 'canceled' WHERE id = ?`).bind(row.user_id).run();
         // Stop serving the banner; the theme embed is removed by Shopify. Data stays until shop/redact (48 h later).
-        if (row.site_key) await c.env.FILES.delete(`s/${row.site_key}.js`);
+        if (row.site_key) await scriptsBucket(c.env).delete(`s/${row.site_key}.js`);
         await audit(c.env, row.user_id, 'shopify.uninstalled', shop);
       }
       break;
