@@ -192,7 +192,7 @@ export function docsPage(env: Env, user: SessionUser | null) {
 <p class="toc">${platformLinks()}</p>
 <nav class="toc" aria-label="On this page">
   <a class="chip" href="#snippet">Snippet</a><a class="chip" href="#block">Blocking scripts</a><a class="chip" href="#gcm">Consent Mode</a>
-  <a class="chip" href="#reopen">Settings link</a><a class="chip" href="#declaration">Cookie list</a><a class="chip" href="#api">JavaScript API</a><a class="chip" href="#modes">EU and US modes</a><a class="chip" href="#wordpress">WordPress</a>
+  <a class="chip" href="#reopen">Settings link</a><a class="chip" href="#declaration">Cookie list</a><a class="chip" href="#api">JavaScript API</a><a class="chip" href="#modes">EU and US modes</a><a class="chip" href="#wordpress">WordPress</a><a class="chip" href="#csp">Content Security Policy</a>
 </nav>
 
 <h2 id="snippet">1. Add the snippet</h2>
@@ -252,7 +252,12 @@ window.addEventListener('gladnod:consent', (e) =&gt; console.log(e.detail));</co
   <li><a href="/downloads/gladnod-cookie-consent.zip">Download the plugin</a>, then in WordPress go to <b>Plugins → Add New → Upload Plugin</b>. Once it is listed on WordPress.org you can also search for “Gladnod”.</li>
   <li>Go to <b>Settings → Gladnod</b>, paste the snippet from your site’s Install section, and save.</li>
 </ol>
-<p>Add <code>[gladnod_settings]</code> where visitors should find a “Cookie settings” link, and <code>[gladnod_cookie_list]</code> on your cookie policy page.</p>`, 'How to install the Gladnod cookie banner, block scripts until consent, and use Google Consent Mode v2.');
+<p>Add <code>[gladnod_settings]</code> where visitors should find a “Cookie settings” link, and <code>[gladnod_cookie_list]</code> on your cookie policy page.</p>
+
+<h2 id="csp">9. Sites with a Content Security Policy</h2>
+<p>Most sites have no <code>Content-Security-Policy</code> header and need nothing here. If yours has one, it must allow the host the banner loads from, or the browser blocks the banner:</p>
+<pre><code>script-src ... ${new URL(env.CDN_URL || env.APP_URL).origin}</code></pre>
+<p>That one host is enough: when the policy blocks direct connections, the banner sends answers through the same host. To skip that detour, you can also add <code>${new URL(env.APP_URL).origin}</code> to <code>connect-src</code>. If answers still don’t arrive, the banner writes a warning in the browser console that starts with “Gladnod:”.</p>`, 'How to install the Gladnod cookie banner, block scripts until consent, and use Google Consent Mode v2.');
 }
 
 export function notFound(env: Env) {

@@ -430,3 +430,6 @@ table.data select { padding: 6px 10px; font-size: .88rem; border-radius: 10px; w
   .site-grid { grid-template-columns: minmax(0, 1fr); }
   .site-card { padding: 18px; }
 }
+.csp-note { margin: .6rem 0 0; }
+.csp-note summary { cursor: pointer; font-size: .88rem; color: var(--muted, #555); }
+.csp-note p { margin: .4rem 0 0; }

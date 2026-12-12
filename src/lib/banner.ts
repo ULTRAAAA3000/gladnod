@@ -93,6 +93,9 @@ export async function publishSite(env: Env, site: SiteRow) {
     dom: site.domain,
     home: env.APP_URL.replace(/\/$/, ''),
     api: `${env.APP_URL.replace(/\/$/, '')}/api/v1/consent`,
+    // Fallback when the site's CSP blocks connections to APP_URL: a script request to the
+    // host the banner itself came from, which the CSP must already allow.
+    sapi: `${(env.CDN_URL || env.APP_URL).replace(/\/$/, '')}/api/v1/c.js`,
     rev: site.revision,
     hash,
     badge: limitsFor(env, owner?.plan || 'free').badge,

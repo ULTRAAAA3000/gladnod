@@ -308,11 +308,30 @@
     function cookieNames() {
       return d.cookie.split(';').map(function (x) { return x.split('=')[0].trim(); }).filter(function (x) { return x && x !== COOKIE; }).slice(0, 40);
     }
+    // Answers go to cfg.api with fetch. If the site's Content-Security-Policy blocks that
+    // host, fetch fails and the answer is sent again as a script request to cfg.sapi, the
+    // host this banner was loaded from, which the policy already allows.
+    var viaScript = false, warned = false;
+    function scriptBeacon(body) {
+      if (!cfg.sapi) return;
+      var s = d.createElement('script');
+      s.async = true;
+      s.src = cfg.sapi + '?d=' + encodeURIComponent(body);
+      s.onload = function () { s.parentNode && s.parentNode.removeChild(s); };
+      s.onerror = function () {
+        s.parentNode && s.parentNode.removeChild(s);
+        if (warned) return;
+        warned = true;
+        console.warn('Gladnod: this page could not save the visitor\'s answer. If your site sends a Content-Security-Policy header, allow ' + cfg.sapi.split('/api/')[0] + ' in script-src. See ' + (cfg.home || 'https://gladnod.cc') + '/docs#csp');
+      };
+      (d.head || d.documentElement).appendChild(s);
+    }
     function beacon(payload) {
       try {
         var body = JSON.stringify(payload);
-        if (navigator.sendBeacon && navigator.sendBeacon(cfg.api, new Blob([body], { type: 'text/plain' }))) return;
-        fetch(cfg.api, { method: 'POST', body: body, keepalive: true, mode: 'no-cors', credentials: 'omit', headers: { 'Content-Type': 'text/plain' } });
+        if (viaScript || !w.fetch) return scriptBeacon(body);
+        w.fetch(cfg.api, { method: 'POST', body: body, keepalive: true, mode: 'no-cors', credentials: 'omit', headers: { 'Content-Type': 'text/plain' } })
+          .catch(function () { viaScript = true; scriptBeacon(body); });
       } catch (e) { /* never break the host page */ }
     }
     function rootDomain() {

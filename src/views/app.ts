@@ -56,6 +56,9 @@ export function siteOverviewPage(env: Env, user: SessionUser, siteId: string) {
   <h2 id="install-h">Install</h2>
   <p class="sub">Paste this as the first line inside <code>&lt;head&gt;</code> on every page. Then <a href="/docs#block">mark your tracking scripts</a> so they wait for consent.</p>
   <div class="code-box"><span id="snippet"></span><button class="btn btn-small" type="button" id="copy-snippet">Copy</button></div>
+  <details class="csp-note"><summary>Does your site send a Content-Security-Policy header?</summary>
+    <p class="small">Most sites don’t, and then there is nothing to do. If yours does, add <code>${new URL(env.CDN_URL || env.APP_URL).origin}</code> to <code>script-src</code>. That is all the banner needs. <a href="/docs#csp">More</a></p>
+  </details>
   <p class="status-line" id="live-status"><span class="dot wait"></span><span>Checking…</span></p>
 </section>
 <div class="stats" id="stats">
