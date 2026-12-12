@@ -145,7 +145,12 @@ sites.get('/:id/stats', async (c) => {
   const cookieCats = Object.fromEntries(ck.results.map((r) => [r.category, r.n]));
   const split = await breakdown(c.env, [s.id], days);
   const tips = tipsFor(s.id, sanitizeConfig(JSON.parse(s.config)), cookieCats, { week: sum.week, devices: split.devices });
-  return c.json({ series, categories: cats, week: sum.week, breakdown: split, tips });
+  // Usage against the plan, so owners see the limits before paid plans start.
+  const lim = limitsFor(c.env, c.get('user')!.plan);
+  const month = await c.env.DB.prepare('SELECT COALESCE(SUM(accept_all + reject_all + custom), 0) AS n FROM consent_daily WHERE site_id = ? AND day >= ?')
+    .bind(s.id, dayKey(now()).slice(0, 8) + '01').first<{ n: number }>();
+  const usage = { month: month?.n ?? 0, monthlyLog: Number.isFinite(lim.monthlyLog) ? lim.monthlyLog : null, retentionDays: lim.retentionDays, plan: lim.label, badge: lim.badge };
+  return c.json({ series, categories: cats, usage, week: sum.week, breakdown: split, tips });
 });
 
 sites.get('/:id/consents', async (c) => {

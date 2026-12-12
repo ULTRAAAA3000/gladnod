@@ -50,7 +50,24 @@ function breakdown(el, rows, label) {
   }
 }
 
-const loadStats = () => api(`/api/sites/${siteId}/stats?days=30`).then(({ series, categories, week, breakdown: split, tips }) => {
+function showUsage(u) {
+  if (!u || !u.monthlyLog) return;
+  const share = u.month / u.monthlyLog;
+  $('#usage').hidden = false;
+  $('#usage-text').textContent = `${num(u.month)} of ${num(u.monthlyLog)} logged answers (${Math.min(100, Math.round(share * 100))}%)`;
+  const bar = $('#usage-bar');
+  bar.style.width = `${Math.min(100, share * 100)}%`;
+  bar.className = share >= 1 ? 'full' : share >= 0.8 ? 'high' : '';
+  const keep = u.retentionDays >= 365 ? `${Math.round(u.retentionDays / 30.4)} months` : `${u.retentionDays} days`;
+  $('#usage-note').textContent = share >= 1
+    ? `The monthly limit is reached. New answers still count in these stats, but full records wait until next month.`
+    : share >= 0.8
+      ? `You have used ${Math.round(share * 100)}% of this month’s logged answers. Above the limit, answers still count here but are not kept as full records.`
+      : `${u.plan} plan: full records are kept ${keep}.${u.badge ? ' The banner shows a small “Consent by Gladnod” link.' : ''} Everything is free during the beta.`;
+}
+
+const loadStats = () => api(`/api/sites/${siteId}/stats?days=30`).then(({ series, categories, usage, week, breakdown: split, tips }) => {
+  showUsage(usage);
   const t = series.reduce((a, r) => ({ all: a.all + r.all, none: a.none + r.none, custom: a.custom + r.custom }), { all: 0, none: 0, custom: 0 });
   const total = t.all + t.none + t.custom;
   $('#s-total').textContent = num(total);

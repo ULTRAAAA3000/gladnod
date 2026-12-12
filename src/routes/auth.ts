@@ -77,8 +77,9 @@ auth.post('/signup', strict, async (c) => {
     return c.json({ error: 'An account with this email already exists. Sign in instead.', fields: { email: 'Already registered.' } }, 409);
   const id = randomId();
   const salt = randomId();
-  await c.env.DB.prepare('INSERT INTO users (id, email, name, pw_hash, pw_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-    .bind(id, email, name, await hashPassword(b.password, salt, c.env.PEPPER), salt, now()).run();
+  const src = typeof b.src === 'string' ? b.src.toLowerCase().replace(/[^a-z0-9._:-]/g, '').slice(0, 60) || null : null;
+  await c.env.DB.prepare('INSERT INTO users (id, email, name, pw_hash, pw_salt, signup_src, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .bind(id, email, name, await hashPassword(b.password, salt, c.env.PEPPER), salt, src, now()).run();
   await audit(c.env, id, 'user.signup');
   await createSession(c, id);
   c.executionCtx.waitUntil(sendVerifyCode(c.env, id, email, name));

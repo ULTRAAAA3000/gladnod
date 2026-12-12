@@ -101,6 +101,7 @@ export function siteOverviewPage(env: Env, user: SessionUser, siteId: string) {
   <div class="chart" id="chart" role="img" aria-label="Answers per day for the last 30 days"></div>
   <div class="chart-axis"><span id="axis-start"></span><span id="axis-end"></span></div>
   <p class="small muted" id="cat-line"></p>
+  <div id="usage" class="usage" hidden><div class="usage-head"><b>This month</b><span id="usage-text"></span></div><div class="meter"><i id="usage-bar"></i></div><p class="small muted" id="usage-note"></p></div>
 </section>
 <div class="split-cols">
   <section class="panel" aria-labelledby="geo-h"><h2 id="geo-h">Countries</h2>
@@ -237,7 +238,7 @@ export function adminPage(env: Env, user: SessionUser) {
   <div class="stat"><span class="n" id="a-mrr">€0</span><span class="l">Monthly revenue (est.)</span></div>
 </div>
 <section class="panel"><h2>Integrations</h2>
-  <p class="sub">How each banner was installed, as the banner reports it with every answer. “Not reported yet” means the site has had no answers since this was added. Live = answers in the last 7 days; silent = published but no answers in 7 days; errors = answers refused in 7 days because the page was on a domain the site doesn’t list.</p>
+  <p class="sub">How each banner was installed, as the banner reports it with every answer. This is about sites, not where people came from: see “Where accounts came from” below. “Not reported yet” means the site has had no answers since this was added. Live = answers in the last 7 days; silent = published but no answers in 7 days; errors = answers refused in 7 days because the page was on a domain the site doesn’t list.</p>
   <div class="table-wrap"><table class="data admin-int"><thead><tr><th>Integration</th><th>Health</th><th>Sites</th><th>Accounts</th><th>Live</th><th>Silent</th><th>Not published</th><th>Errors</th><th>Answers, 30 days</th><th>Last answer</th></tr></thead><tbody id="integrations"></tbody></table></div>
   <h3>Site builders</h3>
   <p class="sub">Which platform the customer’s site runs on, whatever way the banner was installed.</p>
@@ -246,11 +247,15 @@ export function adminPage(env: Env, user: SessionUser) {
   <p class="sub">The banner ran on a domain the site doesn’t list, so answers were not saved. Usually a staging site or a new domain the owner should add.</p>
   <div class="table-wrap"><table class="data"><thead><tr><th>Site</th><th>Owner</th><th>Integration</th><th>Seen on</th><th>When</th></tr></thead><tbody id="problems"></tbody></table></div></div>
 </section>
+<section class="panel"><h2>Where accounts came from</h2>
+  <p class="sub">Set once at sign-up. Integration names (wordpress, shopify, webflow) come from the plugin or app, “banner” from the “Consent by Gladnod” link on customers’ banners, other tags from <code>?ref=</code> or <code>?utm_source=</code> links, and “site:…” from the referring website. “direct” means none of these.</p>
+  <div class="table-wrap"><table class="data"><thead><tr><th>Source</th><th>Accounts</th><th>New, 30 days</th><th>Added a site</th><th>Live this week</th></tr></thead><tbody id="sources"></tbody></table></div>
+</section>
 <section class="panel"><h2>Launch checklist</h2><ul id="setup"></ul></section>
 <section class="panel"><h2>Banner scripts</h2><p class="sub">Rebuild every site’s banner script with the current settings, for example after moving to a new domain or setting CDN_URL.</p>
   <button class="btn" type="button" id="republish">Republish all banners</button> <span class="small muted" id="republish-status"></span></section>
 <section class="panel"><h2>Accounts</h2>
-  <div class="table-wrap"><table class="data admin-users"><thead><tr><th>Email</th><th>Name</th><th>Plan</th><th>Sites (limit)</th><th>Joined</th><th>Last sign-in</th><th>Status</th></tr></thead><tbody id="users"></tbody></table></div>
+  <div class="table-wrap"><table class="data admin-users"><thead><tr><th>Email</th><th>Name</th><th>Plan</th><th>Sites (limit)</th><th>Source</th><th>Joined</th><th>Last sign-in</th><th>Status</th></tr></thead><tbody id="users"></tbody></table></div>
 </section>
 <section class="panel"><h2>Busiest sites, 30 days</h2>
   <div class="table-wrap"><table class="data"><thead><tr><th>Domain</th><th>Owner</th><th>Integration</th><th>Answers</th><th>Last seen</th></tr></thead><tbody id="top"></tbody></table></div>

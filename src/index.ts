@@ -14,6 +14,7 @@ import webflowApp from './routes/webflow';
 import { docsPage, landing, notFound, proseShell } from './views/marketing';
 import { GUIDES, guidePage } from './views/guides';
 import { TOPICS, topicPage } from './views/topics';
+import { SITE_PAGES, securityTxt, sitePage } from './views/pages';
 import { abs } from './views/layout';
 import { CONTENT_UPDATED } from './lib/seo';
 import { forgotPage, loginPage, resetPage, signupPage, verifyEmailPage, verifyPage } from './views/auth';
@@ -76,10 +77,11 @@ app.use('*', async (c, next) => {
 app.use('*', securityHeaders);
 app.use('*', sameOrigin);
 app.get('/healthz', (c) => c.json({ ok: true }));
+app.get('/.well-known/security.txt', (c) => c.text(securityTxt(c.env), 200, { 'Cache-Control': 'public, max-age=86400' }));
 // Every public page, for search engines. Listed in robots.txt.
 app.get('/sitemap.xml', (c) => {
   const pages: [string, string][] = [
-    ['/', '1.0'], ['/docs', '0.8'],
+    ['/', '1.0'], ...Object.entries(SITE_PAGES).map(([p, o]) => [p, o.priority] as [string, string]), ['/docs', '0.8'],
     ...Object.keys(TOPICS).map((p) => [p, p.startsWith('/alternatives/') ? '0.7' : '0.8'] as [string, string]),
     ...Object.keys(GUIDES).map((k) => [`/docs/${k}`, '0.7'] as [string, string]),
     ['/legal/privacy', '0.3'], ['/legal/terms', '0.3'], ['/legal/dpa', '0.3'],
@@ -117,6 +119,7 @@ app.get('/api/me', requireUser, (c) => c.json({ user: c.get('user'), superadmin:
 
 app.get('/', (c) => c.html(landing(c.env, c.get('user'))));
 app.get('/docs', (c) => c.html(docsPage(c.env, c.get('user'))));
+for (const path of Object.keys(SITE_PAGES)) app.get(path, (c) => c.html(sitePage(c.env, c.get('user'), path)!));
 app.get('/docs/:platform', (c) => {
   const p = guidePage(c.env, c.get('user'), c.req.param('platform'));
   return p ? c.html(p) : c.html(notFound(c.env), 404);

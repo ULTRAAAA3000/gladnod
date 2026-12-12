@@ -226,7 +226,7 @@ app.post('/api/shopify/session', async (c) => {
     const userId = randomId();
     await env.DB.batch([
       // A store's user has no password: it can only be reached through Shopify. The email column holds the store domain.
-      env.DB.prepare(`INSERT INTO users (id, email, name, pw_hash, pw_salt, email_verified, plan, site_quota, created_at) VALUES (?, ?, ?, '!shopify', '!', 0, 'free', 1, ?)`)
+      env.DB.prepare(`INSERT INTO users (id, email, name, pw_hash, pw_salt, email_verified, plan, site_quota, signup_src, created_at) VALUES (?, ?, ?, '!shopify', '!', 0, 'free', 1, 'shopify', ?)`)
         .bind(userId, shop, shop, t),
       env.DB.prepare('INSERT INTO shopify_shops (shop, user_id, installed_at, updated_at) VALUES (?, ?, ?, ?)').bind(shop, userId, t, t),
     ]);
