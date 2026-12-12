@@ -109,7 +109,7 @@ export function siteFooter(env: Env) {
   return html`<footer class="site-foot"><div class="wrap">
   <div class="no-banner">${face()}<span>No cookie banner on this site: it sets no tracking cookies. Only a sign-in cookie when you use the dashboard.</span></div>
   <nav aria-label="Footer">
-    <a href="/docs">Docs</a><a href="/#pricing">${billingOn(env) ? 'Pricing' : 'Free beta'}</a><a href="/docs/wordpress">WordPress</a><a href="/alternatives">Alternatives</a><a href="/legal/privacy">Privacy</a><a href="/legal/terms">Terms</a><a href="/legal/dpa">DPA</a>
+    <a href="/docs">Docs</a><a href="/#pricing">${billingOn(env) ? 'Pricing' : 'Free beta'}</a><a href="/docs/wordpress">WordPress</a><a href="/alternatives">Alternatives</a><a href="/legal/privacy">Privacy</a><a href="/legal/terms">Terms</a><a href="/legal/dpa">DPA</a><a href="mailto:hello@gladnod.cc">Contact</a>
   </nav>
   <div>${poweredBy()}</div>
   <nav class="foot-topics" aria-label="Topics">
