@@ -386,3 +386,7 @@ table.data select { padding: 6px 10px; font-size: .88rem; border-radius: 10px; w
 .app-nav .who .btn { margin: 6px 0 0 -12px; }
 .steps li, .checklist li > div, .hero-grid > * { min-width: 0; }
 .table-wrap { position: relative; }
+
+/* Email code */
+.code-input { font: 700 28px/1.2 var(--mono); letter-spacing: .4em; text-align: center; }
+.linkish { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }

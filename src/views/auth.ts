@@ -1,5 +1,5 @@
 import { html } from 'hono/html';
-import type { Env } from '../env';
+import type { Env, SessionUser } from '../env';
 import { authShell, botTraps, turnstileWidget } from './layout';
 
 const err = (name: string) => html`<span class="error" id="${name}-error" hidden></span>`;
@@ -61,3 +61,16 @@ export const verifyPage = (env: Env) => authShell(env, 'Confirm email', html`
 <h1 id="verify-title">Confirming…</h1>
 <p class="sub" id="verify-msg">One moment.</p>
 <a class="btn btn-primary" href="/app">Open dashboard</a>`, { scripts: ['/js/pages/verify.js'] });
+
+export const verifyEmailPage = (env: Env, user: SessionUser) => authShell(env, 'Confirm your email', html`
+<h1>Check your inbox</h1>
+<p class="sub">We sent a 6-digit code to <b>${user.email}</b>. Type it here to confirm your email.</p>
+<form id="verify-code" novalidate>
+  <div class="form-error" id="form-error" role="alert" tabindex="-1"></div>
+  <div class="field"><label for="code">Code</label>
+    <input id="code" name="code" class="code-input" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="7" placeholder="123456" required autofocus>${err('code')}</div>
+  <button class="btn btn-primary" type="submit">Confirm email</button>
+</form>
+<p class="auth-alt">No email? Check spam, or <button class="linkish" type="button" id="resend-code">send a new code</button>.<br>
+Wrong address? <button class="linkish" type="button" id="logout">Sign out</button> and create the account again.</p>`,
+{ scripts: ['/js/pages/verify-code.js'], quote: 'One small code, then your banner is a minute away.' });

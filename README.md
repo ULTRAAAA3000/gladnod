@@ -139,3 +139,6 @@ Turn on paid plans later with the variable `BILLING=on` (Worker → Settings →
 
 ## WordPress plugin
 See [wordpress/README.md](wordpress/README.md). Build the zip with `npm run wp:zip`.
+
+## Email (Resend)
+Add the secret `RESEND_API_KEY` (Worker → Settings → Variables and Secrets, type Secret). Mail goes from `Gladnod <noreply@gladnod.cc>`; set `MAIL_FROM` to change it. Once mail works, new accounts confirm their email with a 6-digit code before the dashboard opens. Templates live in `src/lib/mail.ts`.

@@ -4,6 +4,7 @@ import { audit, requireSuperadmin, requireUser } from '../lib/security';
 import { DAY, dayKey, now } from '../lib/util';
 import { betaMaxSites, billingOn } from '../lib/plans';
 import { publishSite } from '../lib/banner';
+import { mailReady } from '../lib/mail';
 
 /** Platform admin for the operator (SUPERADMIN_EMAILS). */
 const admin = new Hono<AppEnv>();
@@ -25,7 +26,7 @@ admin.get('/overview', async (c) => {
   const e = c.env;
   const setup = [
     ['Turnstile anti-bot keys', Boolean(e.TURNSTILE_SITE_KEY && e.TURNSTILE_SECRET)],
-    ['Email (send_email binding + MAIL_FROM)', Boolean(e.EMAIL && e.MAIL_FROM)],
+    ['Email (RESEND_API_KEY secret, or send_email binding + MAIL_FROM)', mailReady(e)],
     ...(billingOn(e)
       ? [['Paddle (client token, prices, webhook secret)', Boolean(e.PADDLE_CLIENT_TOKEN && e.PADDLE_PRICE_SITE && e.PADDLE_PRICE_AGENCY && e.PADDLE_WEBHOOK_SECRET)]]
       : [[`Public beta: payments are off (set BILLING=on to start paid plans). Site cap ${betaMaxSites(e)}`, true]]),

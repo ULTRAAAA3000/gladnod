@@ -6,6 +6,6 @@ const fromDomain = new URLSearchParams(location.search).get('domain');
 if (fromDomain && /^[a-z0-9.-]{3,253}$/i.test(fromDomain)) try { sessionStorage.setItem('gn_add_domain', fromDomain.toLowerCase()); } catch { /* storage off */ }
 onSubmit(form, async () => {
   const d = formJSON(form);
-  await api('/api/auth/signup', { method: 'POST', body: { name: d.name, email: d.email, password: d.password, terms: d.terms, hp: d.website, t: Number(d.t), turnstile: turnstileToken(form) } });
-  location.href = '/app';
+  const r = await api('/api/auth/signup', { method: 'POST', body: { name: d.name, email: d.email, password: d.password, terms: d.terms, hp: d.website, t: Number(d.t), turnstile: turnstileToken(form) } });
+  location.href = r.verify ? '/verify-email' : '/app';
 });

@@ -11,7 +11,8 @@ import adminApi from './routes/admin';
 import embed from './routes/embed';
 import shopifyApp from './routes/shopify';
 import { docsPage, landing, notFound, proseShell } from './views/marketing';
-import { forgotPage, loginPage, resetPage, signupPage, verifyPage } from './views/auth';
+import { forgotPage, loginPage, resetPage, signupPage, verifyEmailPage, verifyPage } from './views/auth';
+import { mailReady } from './lib/mail';
 import {
   accountPage, adminPage, billingPage, siteBannerPage, siteCookiesPage, siteLogPage, siteOverviewPage, siteSettingsPage, sitesPage,
 } from './views/app';
@@ -90,6 +91,12 @@ app.get('/verify', (c) => c.html(verifyPage(c.env)));
 app.use('/app', requireUser);
 app.use('/app/*', requireUser);
 app.use('/admin', requireUser);
+// Once mail works, the dashboard opens only after the email is confirmed with the code.
+const needsCode = (c: any) => mailReady(c.env) && !c.get('user')!.email_verified;
+app.use('/app', async (c, next) => (needsCode(c) ? c.redirect('/verify-email') : next()));
+app.use('/app/*', async (c, next) => (needsCode(c) ? c.redirect('/verify-email') : next()));
+app.use('/admin', async (c, next) => (needsCode(c) ? c.redirect('/verify-email') : next()));
+app.get('/verify-email', requireUser, (c) => (c.get('user')!.email_verified || !mailReady(c.env) ? c.redirect('/app') : c.html(verifyEmailPage(c.env, c.get('user')!))));
 const sid = (c: any) => String(c.req.param('id')).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
 app.get('/app', (c) => c.html(sitesPage(c.env, c.get('user')!)));
 app.get('/app/sites/:id', (c) => c.html(siteOverviewPage(c.env, c.get('user')!, sid(c))));

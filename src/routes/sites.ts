@@ -3,6 +3,7 @@ import type { AppEnv } from '../env';
 import { DEFAULT_CONFIG, publishSite, sanitizeConfig, scriptUrl, snippet } from '../lib/banner';
 import { scanSite } from '../lib/scanner';
 import { audit, rateLimit, requireUser } from '../lib/security';
+import { mailReady } from '../lib/mail';
 import { FOUNDING_SEATS, betaMaxSites, billingOn, limitsFor, planOf, siteQuota } from '../lib/plans';
 import { isValidCookieName } from '../lib/vendors';
 import { DAY, clampStr, dayKey, normalizeDomain, now, publicKey, randomId } from '../lib/util';
@@ -44,6 +45,8 @@ sites.post('/', async (c) => {
   const domain = normalizeDomain(b.domain);
   if (!domain) return c.json({ error: 'Enter a domain like shop.com.', fields: { domain: 'Enter a domain like shop.com.' } }, 400);
   const count = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM sites WHERE user_id = ?').bind(u.id).first<{ n: number }>();
+  if (mailReady(c.env) && !u.email_verified)
+    return c.json({ error: 'Confirm your email first. We sent you a code.', code: 'verify' }, 403);
   const quota = siteQuota(c.env, u);
   if ((count?.n ?? 0) >= quota) {
     const more = billingOn(c.env) ? 'Add more on the Billing page.' : 'That is the limit during the beta. Write to us if you need more.';

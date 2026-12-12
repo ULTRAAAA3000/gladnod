@@ -13,6 +13,10 @@ export interface Env {
   APP_URL: string;
   CDN_URL: string;
   MAIL_FROM: string;
+  /** Resend API key (secret). When set, mail goes through Resend. */
+  RESEND_API_KEY?: string;
+  /** Tests only: send Resend calls to a mock. */
+  RESEND_API_URL?: string;
   TURNSTILE_SITE_KEY: string;
   TURNSTILE_SECRET?: string;
   PEPPER: string;
