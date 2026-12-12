@@ -1,13 +1,14 @@
 import { html } from 'hono/html';
 import type { Env } from '../env';
 import { mail, v } from './render';
+import { LEGAL } from './config';
 
 export const privacyPolicy = (env: Env) => html`
 <h1>Privacy policy</h1>
 <p class="lede">Effective ${v('effectiveDate')}. This policy explains what ${env.APP_NAME} collects, why, and what you can do about it. It covers two groups of people: our customers (website owners who use the dashboard) and the visitors of our customers’ websites, who see the banner.</p>
 
 <h2>1. Who we are</h2>
-<p>${env.APP_NAME} is operated by ${v('companyName')}, ${v('address')}, company ID ${v('companyId')}, VAT ID ${v('vatId')}, registered in ${v('register')}. Contact: ${mail('contactEmail')}. Privacy requests: ${mail('privacyEmail')}. Data Protection Officer: ${v('dpo')}.</p>
+<p>${env.APP_NAME} is operated by ${v('companyName')}, ${v('address')}, company ID ${v('companyId')}${LEGAL.vatId ? html`, VAT ID ${LEGAL.vatId}` : ''}, registered in ${v('register')}. Contact: ${mail('contactEmail')}. Privacy requests: ${mail('privacyEmail')}. Data Protection Officer: ${v('dpo')}.</p>
 <ul>
   <li>For <b>customer accounts</b> we are the <b>controller</b>.</li>
   <li>For the <b>consent records of website visitors</b> we are a <b>processor</b> acting for the website owner, who is the controller. Our Data Processing Agreement (<a href="/legal/dpa">DPA</a>) is part of our Terms. Visitors should contact the website owner first; we will help them answer.</li>
@@ -24,6 +25,9 @@ export const privacyPolicy = (env: Env) => html`
 <p>Passwords are stored only as a salted PBKDF2 hash combined with a secret key kept outside the database. Rate limits use a keyed hash of the IP address that changes daily; the IP address itself is not stored.</p>
 <p>Our website sets no analytics or advertising cookies, which is why it shows no cookie banner.</p>
 
+<h3>Stores that install Gladnod from the Shopify App Store</h3>
+<p>For a Shopify store we additionally keep the store’s myshopify.com address, its name and main domain, an access token for the store (encrypted, used only to read the shop’s name and domain, to tell the theme which banner script to load and to manage the Gladnod subscription), and the ID and status of the Shopify subscription. The app asks for no access to orders, products or customers. When the store uninstalls the app we delete the tokens at once and all the store’s data, including consent records, after Shopify’s shop/redact notice, at the latest 30 days after uninstalling. We hold no data that identifies a store’s customers, so customer data requests and erasure requests from Shopify find nothing to return or delete.</p>
+
 <h2>3. Website visitors: what the banner records</h2>
 <p>When a visitor answers the banner on a customer’s site, the banner stores the answer in a first-party cookie <code>gn_consent</code> on that site, and sends us a consent record with:</p>
 <ul>
@@ -38,6 +42,7 @@ export const privacyPolicy = (env: Env) => html`
 <h2>4. Who processes data for us</h2>
 <table><thead><tr><th>Sub-processor</th><th>What for</th><th>Location</th></tr></thead><tbody>
 <tr><td>Cloudflare, Inc.</td><td>Hosting, database (D1), file storage (R2), content delivery, bot protection (Turnstile), transactional email</td><td>Data stored in the EU; global network for delivery. EU Standard Contractual Clauses and EU-US Data Privacy Framework</td></tr>
+<tr><td>Shopify International Ltd and Shopify Inc.</td><td>Billing of the Gladnod subscription for stores that install Gladnod from the Shopify App Store</td><td>Ireland and Canada; adequacy decision for Canada and Standard Contractual Clauses</td></tr>
 <tr><td>Paddle.com Market Ltd</td><td>Payments, invoices and tax as our reseller (merchant of record)</td><td>UK and EU; adequacy decision and Standard Contractual Clauses</td></tr>
 </tbody></table>
 <p>We do not sell personal data and do not use it for advertising.</p>

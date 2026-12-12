@@ -8,6 +8,7 @@ import sitesApi from './routes/sites';
 import billingApi from './routes/billing';
 import adminApi from './routes/admin';
 import embed from './routes/embed';
+import shopifyApp from './routes/shopify';
 import { docsPage, landing, notFound, proseShell } from './views/marketing';
 import { forgotPage, loginPage, resetPage, signupPage, verifyPage } from './views/auth';
 import {
@@ -19,10 +20,15 @@ import { dpa } from './legal/dpa';
 
 const app = new Hono<AppEnv>();
 
-const OPTIONAL_VARS = ['APP_URL', 'CDN_URL', 'MAIL_FROM', 'TURNSTILE_SITE_KEY', 'SUPERADMIN_EMAILS', 'PADDLE_ENV', 'PADDLE_CLIENT_TOKEN', 'PADDLE_PRICE_SITE', 'PADDLE_PRICE_AGENCY'] as const;
+const OPTIONAL_VARS = ['APP_URL', 'CDN_URL', 'MAIL_FROM', 'TURNSTILE_SITE_KEY', 'SUPERADMIN_EMAILS', 'PADDLE_ENV', 'PADDLE_CLIENT_TOKEN', 'PADDLE_PRICE_SITE', 'PADDLE_PRICE_AGENCY',
+  'SHOPIFY_API_KEY', 'SHOPIFY_APP_HANDLE', 'SHOPIFY_PRICE', 'SHOPIFY_TRIAL_DAYS', 'SHOPIFY_BILLING_TEST'] as const;
 function withDefaults(env: Env) {
   for (const k of OPTIONAL_VARS) if (typeof env[k] !== 'string') (env as any)[k] = '';
   if (!env.PADDLE_ENV) env.PADDLE_ENV = 'sandbox';
+  if (!env.SHOPIFY_APP_HANDLE) env.SHOPIFY_APP_HANDLE = 'gladnod';
+  if (!env.SHOPIFY_PRICE) env.SHOPIFY_PRICE = '2.99';
+  if (!env.SHOPIFY_TRIAL_DAYS) env.SHOPIFY_TRIAL_DAYS = '7';
+  if (!env.SHOPIFY_BILLING_TEST) env.SHOPIFY_BILLING_TEST = '1';
   return env;
 }
 
@@ -47,6 +53,8 @@ app.use('*', async (c, next) => {
 
 // Called by customers' websites: banner script and consent beacon. No session.
 app.route('/', embed);
+// Shopify app: embedded admin page, its API (App Bridge session tokens, no cookies) and webhooks.
+app.route('/', shopifyApp);
 
 app.use('*', loadSession);
 app.route('/api/auth', authApi);

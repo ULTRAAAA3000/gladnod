@@ -19,6 +19,16 @@ export interface Env {
   PADDLE_WEBHOOK_SECRET?: string;
   PADDLE_PRICE_SITE: string;
   PADDLE_PRICE_AGENCY: string;
+  /** Shopify app (Dev Dashboard → app → Settings): client ID and secret. Empty = Shopify app off. */
+  SHOPIFY_API_KEY: string;
+  SHOPIFY_API_SECRET?: string;
+  /** App handle in admin.shopify.com/store/<store>/apps/<handle>. Default "gladnod". */
+  SHOPIFY_APP_HANDLE: string;
+  /** Monthly price of the paid Shopify plan in USD. Default "2.99". */
+  SHOPIFY_PRICE: string;
+  SHOPIFY_TRIAL_DAYS: string;
+  /** "1" = test charges (required on development stores; set to "0" after approval). */
+  SHOPIFY_BILLING_TEST: string;
 }
 
 export interface SessionUser {

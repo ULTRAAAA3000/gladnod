@@ -1,0 +1,10 @@
+{
+  "name": "gladnod-shopify-app",
+  "private": true,
+  "scripts": {
+    "deploy": "shopify app deploy --allow-updates"
+  },
+  "devDependencies": {
+    "@shopify/cli": "^3"
+  }
+}

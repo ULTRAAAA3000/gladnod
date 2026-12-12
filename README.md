@@ -101,6 +101,23 @@ check is skipped), and optionally:
   `PADDLE_ENV=production`, and point a webhook for `subscription.*` events to
   `https://<APP_URL>/api/billing/paddle-webhook`.
 
+## Shopify app
+
+Gladnod is also a Shopify app (embedded in the Shopify admin, billed through Shopify).
+
+- `src/routes/shopify.ts`: `GET /shopify` embedded page (App Bridge), `/api/shopify/*` authenticated with App Bridge
+  session tokens (no cookies), `POST /shopify/webhooks` (`app/uninstalled`, `app_subscriptions/update`, GDPR topics).
+- Install: Shopify managed installation + token exchange for expiring offline tokens, stored AES-GCM encrypted.
+  Each store gets a Gladnod user without a password and one site (primary domain; myshopify.com as extra domain).
+- Storefront: theme app extension `shopify-app/extensions/gladnod-banner` (app embed in `<head>`) loads the site
+  script from the app-owned metafield `gladnod.script_url`. The banner passes every answer to Shopify's Customer
+  Privacy API.
+- Billing: Billing API, one plan "Gladnod Pro" (`SHOPIFY_PRICE`, default 2.99 USD, `SHOPIFY_TRIAL_DAYS` default 7).
+  `SHOPIFY_BILLING_TEST=1` (default) makes test charges, required on development stores; set `0` after approval.
+- Settings: `SHOPIFY_API_KEY` (client ID), secret `SHOPIFY_API_SECRET`, optional `SHOPIFY_APP_HANDLE`.
+- Deploy the app config and extension with the "Deploy Shopify app" GitHub Action (needs a CLI token secret).
+- Test against a fake Shopify: `npx wrangler dev -c test/shopify/wrangler.test.jsonc --port 8788 --var SHOPIFY_API_KEY:testclientid123 --var SHOPIFY_API_SECRET:testsecret456 --var PEPPER:local-dev-pepper-0123456789abcdef`, then `node test/shopify/flow.mjs`.
+
 ## Layout
 
 ```
