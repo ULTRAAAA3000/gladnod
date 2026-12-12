@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import type { AppEnv, Env } from '../env';
 import { DAY, EMAIL_RE, clampStr, hashPassword, now, randomId, sha256, verifyPassword } from '../lib/util';
 import { audit, createSession, destroySession, looksLikeBot, rateLimit, requireUser, verifyTurnstile } from '../lib/security';
-import { sendMail } from '../lib/mail';
+import { emails, mailReady, sendMail } from '../lib/mail';
 import { scriptsBucket } from '../lib/banner';
 
 const MAX_FAILS = 5;
@@ -37,10 +37,26 @@ async function consumeToken(env: Env, token: unknown, kind: 'verify' | 'reset'):
   return row.user_id;
 }
 
-export async function sendVerifyMail(env: Env, userId: string, email: string) {
-  const token = await issueToken(env, userId, 'verify', 3 * DAY);
-  return sendMail(env, email, `Confirm your email for ${env.APP_NAME}`, ['Confirm your email address so we can reach you about your account.'],
-    { url: `${env.APP_URL}/verify#${token}`, label: 'Confirm email' });
+/**
+ * Email confirmation by a 6-digit code. Only a keyed hash of the code is stored.
+ * The code works for 15 minutes; every wrong guess takes 3 minutes off, so at
+ * most about five guesses fit in one code (plus the per-IP rate limit).
+ */
+const CODE_TTL = 15 * 60 * 1000;
+const CODE_PENALTY = 3 * 60 * 1000;
+const RESEND_GAP = 60 * 1000;
+const codeHash = (env: Env, userId: string, code: string) => sha256(`${env.PEPPER}:code:${userId}:${code}`);
+
+export async function sendVerifyCode(env: Env, userId: string, email: string, name: string) {
+  const n = crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000;
+  const code = String(n).padStart(6, '0');
+  await env.DB.batch([
+    env.DB.prepare(`DELETE FROM tokens WHERE user_id = ? AND kind IN ('code', 'code_sent')`).bind(userId),
+    env.DB.prepare(`INSERT INTO tokens (id_hash, user_id, kind, expires_at) VALUES (?, ?, 'code', ?)`).bind(await codeHash(env, userId, code), userId, now() + CODE_TTL),
+    // Marks when the next code may be sent.
+    env.DB.prepare(`INSERT INTO tokens (id_hash, user_id, kind, expires_at) VALUES (?, ?, 'code_sent', ?)`).bind(`sent:${userId}`, userId, now() + RESEND_GAP),
+  ]);
+  return sendMail(env, email, emails.verifyCode(env, name, code));
 }
 
 auth.post('/signup', strict, async (c) => {
@@ -65,8 +81,8 @@ auth.post('/signup', strict, async (c) => {
     .bind(id, email, name, await hashPassword(b.password, salt, c.env.PEPPER), salt, now()).run();
   await audit(c.env, id, 'user.signup');
   await createSession(c, id);
-  c.executionCtx.waitUntil(sendVerifyMail(c.env, id, email));
-  return c.json({ ok: true });
+  c.executionCtx.waitUntil(sendVerifyCode(c.env, id, email, name));
+  return c.json({ ok: true, verify: mailReady(c.env) });
 });
 
 auth.post('/login', strict, async (c) => {
@@ -105,9 +121,7 @@ auth.post('/forgot', strict, async (c) => {
   const u = await c.env.DB.prepare('SELECT id FROM users WHERE email = ? AND disabled = 0').bind(email).first<{ id: string }>();
   if (u) {
     const token = await issueToken(c.env, u.id, 'reset', 60 * 60 * 1000);
-    c.executionCtx.waitUntil(sendMail(c.env, email, `Reset your ${c.env.APP_NAME} password`,
-      ['Someone asked to reset the password for this account. If it was not you, ignore this email.', 'The link works for one hour.'],
-      { url: `${c.env.APP_URL}/reset#${token}`, label: 'Choose a new password' }));
+    c.executionCtx.waitUntil(sendMail(c.env, email, emails.reset(c.env, `${c.env.APP_URL.replace(/\/$/, '')}/reset#${token}`)));
     await audit(c.env, u.id, 'password.reset_requested');
   }
   return c.json({ ok: true });
@@ -139,10 +153,34 @@ auth.post('/verify', strict, async (c) => {
   return c.json({ ok: true });
 });
 
+auth.post('/verify/code', requireUser, strict, async (c) => {
+  const u = c.get('user')!;
+  if (u.email_verified) return c.json({ ok: true });
+  const b = await c.req.json<any>().catch(() => ({}));
+  const code = String(b.code ?? '').replace(/\D/g, '');
+  if (code.length !== 6) return c.json({ error: 'Enter the 6-digit code from the email.', fields: { code: 'Enter 6 digits.' } }, 400);
+  const row = await c.env.DB.prepare(`SELECT id_hash FROM tokens WHERE user_id = ? AND kind = 'code' AND expires_at > ?`).bind(u.id, now()).first<{ id_hash: string }>();
+  if (!row) return c.json({ error: 'This code has expired. Send a new one.', code: 'expired' }, 400);
+  if (row.id_hash !== (await codeHash(c.env, u.id, code))) {
+    await c.env.DB.prepare(`UPDATE tokens SET expires_at = expires_at - ? WHERE user_id = ? AND kind = 'code'`).bind(CODE_PENALTY, u.id).run();
+    await audit(c.env, u.id, 'email.code_failed');
+    return c.json({ error: 'That code is not right. Check the email and try again.', fields: { code: 'Wrong code.' } }, 400);
+  }
+  await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE users SET email_verified = 1 WHERE id = ?').bind(u.id),
+    c.env.DB.prepare(`DELETE FROM tokens WHERE user_id = ? AND kind IN ('code', 'code_sent', 'verify')`).bind(u.id),
+  ]);
+  await audit(c.env, u.id, 'email.verified');
+  c.executionCtx.waitUntil(sendMail(c.env, u.email, emails.welcome(c.env, u.name)));
+  return c.json({ ok: true });
+});
+
 auth.post('/verify/resend', requireUser, strict, async (c) => {
   const u = c.get('user')!;
   if (u.email_verified) return c.json({ ok: true });
-  await sendVerifyMail(c.env, u.id, u.email);
+  const recent = await c.env.DB.prepare(`SELECT 1 FROM tokens WHERE user_id = ? AND kind = 'code_sent' AND expires_at > ?`).bind(u.id, now()).first();
+  if (recent) return c.json({ error: 'We just sent a code. Wait a minute before asking for another.' }, 429);
+  await sendVerifyCode(c.env, u.id, u.email, u.name);
   return c.json({ ok: true });
 });
 

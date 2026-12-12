@@ -12,8 +12,8 @@ const seg = (name: string, opts: [string, string][]) =>
   html`<div class="seg" role="radiogroup">${opts.map(([v, l]) => html`<label><input type="radio" name="${name}" value="${v}"><span>${l}</span></label>`)}</div>`;
 
 function verifyNotice(user: SessionUser) {
-  return user.email_verified ? '' : html`<div class="notice" id="verify-notice"><p>Confirm your email so we can reach you about your account. We sent a link to <b>${user.email}</b>.</p>
-  <button class="btn btn-small" type="button" id="resend-verify">Send the link again</button></div>`;
+  return user.email_verified ? '' : html`<div class="notice" id="verify-notice"><p>Confirm your email (<b>${user.email}</b>) so we can reach you about your account.</p>
+  <a class="btn btn-small" href="/verify-email">Confirm email</a></div>`;
 }
 
 export function sitesPage(env: Env, user: SessionUser) {

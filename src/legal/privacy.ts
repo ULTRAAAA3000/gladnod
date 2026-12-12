@@ -42,6 +42,7 @@ ${billingOn(env) ? html`<tr><td>Plan, subscription status, Paddle customer and s
 
 <h2>4. Who processes data for us</h2>
 <table><thead><tr><th>Sub-processor</th><th>What for</th><th>Location</th></tr></thead><tbody>
+${env.RESEND_API_KEY ? html`<tr><td>Resend (Plus Five Five, Inc.)</td><td>Sending account emails such as sign-up codes and password resets</td><td>Emails sent from the EU region (Ireland); EU Standard Contractual Clauses and EU-US Data Privacy Framework</td></tr>` : ''}
 <tr><td>Cloudflare, Inc.</td><td>Hosting, database (D1), file storage (R2), content delivery, bot protection (Turnstile), transactional email</td><td>Data stored in the EU; global network for delivery. EU Standard Contractual Clauses and EU-US Data Privacy Framework</td></tr>
 <tr><td>Shopify International Ltd and Shopify Inc.</td><td>Billing of the Gladnod subscription for stores that install Gladnod from the Shopify App Store</td><td>Ireland and Canada; adequacy decision for Canada and Standard Contractual Clauses</td></tr>
 ${billingOn(env) ? html`<tr><td>Paddle.com Market Ltd</td><td>Payments, invoices and tax as our reseller (merchant of record)</td><td>UK and EU; adequacy decision and Standard Contractual Clauses</td></tr>` : ''}
