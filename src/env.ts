@@ -24,7 +24,7 @@ export interface Env {
   SHOPIFY_API_SECRET?: string;
   /** App handle in admin.shopify.com/store/<store>/apps/<handle>. Default "gladnod". */
   SHOPIFY_APP_HANDLE: string;
-  /** Monthly price of the paid Shopify plan in USD. Default "2.99". */
+  /** Monthly price of the paid Shopify plan in USD. Default "4.99". */
   SHOPIFY_PRICE: string;
   SHOPIFY_TRIAL_DAYS: string;
   /** "1" = test charges (required on development stores; set to "0" after approval). */

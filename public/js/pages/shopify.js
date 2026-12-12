@@ -195,5 +195,16 @@ async function start() {
   render();
   preview();
   loadLog().catch((err) => showError(err.message));
+  askForReview();
+}
+
+/* Ask for an App Store review only after Gladnod is working in the store: the banner is live and
+   visitors have answered. Shopify shows its own neutral dialog and limits it to once in 60 days. */
+function askForReview() {
+  const t = state.stats || {};
+  const total = Number(t.accept_all || 0) + Number(t.reject_all || 0) + Number(t.custom || 0);
+  const live = state.site?.lastSeenAt && Date.now() - state.site.lastSeenAt < 7 * 86400000;
+  if (!live || total < 20 || !window.shopify?.reviews?.request) return;
+  setTimeout(() => { window.shopify.reviews.request().catch(() => {}); }, 4000);
 }
 start();

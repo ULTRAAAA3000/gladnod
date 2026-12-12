@@ -112,7 +112,7 @@ Gladnod is also a Shopify app (embedded in the Shopify admin, billed through Sho
 - Storefront: theme app extension `shopify-app/extensions/gladnod-banner` (app embed in `<head>`) loads the site
   script from the app-owned metafield `gladnod.script_url`. The banner passes every answer to Shopify's Customer
   Privacy API.
-- Billing: Billing API, one plan "Gladnod Pro" (`SHOPIFY_PRICE`, default 2.99 USD, `SHOPIFY_TRIAL_DAYS` default 7).
+- Billing: Billing API, one plan "Gladnod Pro" (`SHOPIFY_PRICE`, default 4.99 USD, `SHOPIFY_TRIAL_DAYS` default 7).
   `SHOPIFY_BILLING_TEST=1` (default) makes test charges, required on development stores; set `0` after approval.
 - Settings: `SHOPIFY_API_KEY` (client ID), secret `SHOPIFY_API_SECRET`, optional `SHOPIFY_APP_HANDLE`.
 - Deploy the app config and extension with the "Deploy Shopify app" GitHub Action (needs a CLI token secret).
