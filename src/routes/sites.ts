@@ -147,7 +147,12 @@ sites.get('/:id/stats', async (c) => {
   });
   const cats = await c.env.DB.prepare(`SELECT COUNT(*) AS n, SUM(analytics) AS analytics, SUM(marketing) AS marketing, SUM(preferences) AS preferences, SUM(gpc) AS gpc
     FROM consents WHERE site_id = ? AND created_at >= ?`).bind(s.id, now() - days * DAY).first<any>();
-  return c.json({ series, categories: cats });
+  // Usage against the plan, so owners see the limits before paid plans start.
+  const lim = limitsFor(c.env, c.get('user')!.plan);
+  const month = await c.env.DB.prepare('SELECT COALESCE(SUM(accept_all + reject_all + custom), 0) AS n FROM consent_daily WHERE site_id = ? AND day >= ?')
+    .bind(s.id, dayKey(now()).slice(0, 8) + '01').first<{ n: number }>();
+  const usage = { month: month?.n ?? 0, monthlyLog: Number.isFinite(lim.monthlyLog) ? lim.monthlyLog : null, retentionDays: lim.retentionDays, plan: lim.label, badge: lim.badge };
+  return c.json({ series, categories: cats, usage });
 });
 
 sites.get('/:id/consents', async (c) => {

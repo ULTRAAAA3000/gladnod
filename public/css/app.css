@@ -442,3 +442,9 @@ table.data select { padding: 6px 10px; font-size: .88rem; border-radius: 10px; w
 .prose .cta-box { border: 2px solid var(--ink); border-radius: 18px; background: var(--yolk); padding: 22px 24px; margin: 32px 0; box-shadow: 4px 4px 0 var(--ink); }
 .prose .cta-box p { margin: 0 0 14px; }
 .panel .table-wrap + h3, .panel .table-wrap + div > h3 { margin-top: 28px; }
+.usage { margin-top: 1rem; padding-top: .9rem; border-top: 1px solid rgba(29,26,92,.12); }
+.usage-head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; font-size: .92rem; }
+.meter { height: 8px; border-radius: 99px; background: rgba(29,26,92,.08); overflow: hidden; margin: .45rem 0 .35rem; }
+.meter i { display: block; height: 100%; width: 0; background: #1D1A5C; border-radius: inherit; transition: width .4s; }
+.meter i.high { background: #E8A300; }
+.meter i.full { background: #C2362B; }

@@ -120,7 +120,7 @@ webflow.get('/webflow/callback', async (c) => {
 webflow.get('/webflow/setup', (c) => c.html(shell(c, 'Gladnod for Webflow', html`
 <h1>Add the banner to Webflow</h1>
 <p class="lede">Paste your Gladnod snippet (or only the site key) next to the Webflow site, then publish that site in Webflow.</p>
-<p>No Gladnod account yet? <a href="/signup" target="_blank" rel="noopener">Create one for free</a>, add your site and copy the snippet from its Install section.</p>
+<p>No Gladnod account yet? <a href="/signup?src=webflow" target="_blank" rel="noopener">Create one for free</a>, add your site and copy the snippet from its Install section.</p>
 <div id="wf-sites" aria-live="polite"><p>Loading your Webflow sites…</p></div>
 <p class="muted">The connection to Webflow ends when you close this page or after an hour.</p>`, ['/js/pages/webflow.js'])));
 
