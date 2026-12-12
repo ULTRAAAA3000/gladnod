@@ -1,7 +1,7 @@
 import type { Env } from '../env';
 import { escapeHtml } from './util';
 
-export interface Mail { subject: string; html: string; text: string }
+export interface Mail { subject: string; html: string; text: string; headers?: Record<string, string> }
 
 /** Mail can go out: Resend API key, or the Cloudflare Email Service binding. */
 export const mailReady = (env: Env) => Boolean(env.RESEND_API_KEY) || Boolean(env.EMAIL && env.MAIL_FROM);
@@ -18,7 +18,7 @@ export async function sendMail(env: Env, to: string, mail: Mail) {
       const res = await fetch(env.RESEND_API_URL || 'https://api.resend.com/emails', {
         method: 'POST',
         headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from: fromAddress(env), to: [to], subject: mail.subject, html: mail.html, text: mail.text }),
+        body: JSON.stringify({ from: fromAddress(env), to: [to], subject: mail.subject, html: mail.html, text: mail.text, ...(mail.headers ? { headers: mail.headers } : {}) }),
       });
       if (res.ok) return true;
       console.error('resend failed', res.status, (await res.text()).slice(0, 300));
@@ -47,7 +47,16 @@ const INK = '#1D1A5C', YOLK = '#FFD23F', MUTED = '#5D5A7A', LINE = '#E4E1EE';
 const FONT = `'Figtree','Segoe UI',Roboto,Helvetica,Arial,sans-serif`;
 const e = escapeHtml;
 
-interface Block { heading: string; intro: string; code?: string; button?: { url: string; label: string }; after?: string[]; small?: string }
+interface Block {
+  heading: string; intro: string; code?: string; button?: { url: string; label: string }; after?: string[]; small?: string;
+  /** Key figures: label, big value, small note under it. */
+  figures?: [string, string, string][];
+  /** Rows of a simple table: first cell bold. */
+  rows?: [string, string][];
+  rowsTitle?: string;
+  /** Link at the very end of the small print, e.g. unsubscribe. */
+  smallLink?: { url: string; label: string };
+}
 
 function layout(env: Env, preheader: string, b: Block): string {
   const base = env.APP_URL.replace(/\/$/, '');
@@ -60,6 +69,18 @@ function layout(env: Env, preheader: string, b: Block): string {
       <p style="margin:14px 0 0;font:13px/1.5 ${FONT};color:${MUTED};word-break:break-all">${e(b.button.url)}</p>
     </td></tr>` : '';
   const after = (b.after || []).map((p) => `<p style="margin:0 0 12px;font:16px/1.6 ${FONT};color:${INK}">${e(p)}</p>`).join('');
+  const figures = b.figures?.length ? `<tr><td style="padding:12px 40px 4px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+      ${b.figures.map(([l, v, n], i) => `<td valign="top" style="width:${Math.floor(100 / b.figures!.length)}%;padding:14px 16px;background:${i === 0 ? YOLK : '#FFFFFF'};border:2px solid ${INK};border-radius:14px">
+        <div style="font:700 13px/1.3 ${FONT};color:${INK}">${e(l)}</div>
+        <div style="font:800 30px/1.1 ${FONT};color:${INK};padding:4px 0">${e(v)}</div>
+        <div style="font:13px/1.4 ${FONT};color:${i === 0 ? INK : MUTED}">${e(n)}</div></td>${i < b.figures!.length - 1 ? '<td style="width:10px"></td>' : ''}`).join('')}
+    </tr></table></td></tr>` : '';
+  const rows = b.rows?.length ? `<tr><td style="padding:18px 40px 0">
+      ${b.rowsTitle ? `<p style="margin:0 0 6px;font:700 15px/1.4 ${FONT};color:${INK}">${e(b.rowsTitle)}</p>` : ''}
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${b.rows.map(([k, v]) => `<tr>
+        <td style="padding:9px 0;border-bottom:1px solid ${LINE};font:700 15px/1.4 ${FONT};color:${INK}">${e(k)}</td>
+        <td style="padding:9px 0;border-bottom:1px solid ${LINE};font:15px/1.4 ${FONT};color:${INK};text-align:right">${e(v)}</td></tr>`).join('')}</table>
+    </td></tr>` : '';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>${e(b.heading)}</title></head>
 <body style="margin:0;padding:0;background:#FFF8DB">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${e(preheader)}</div>
@@ -75,9 +96,10 @@ function layout(env: Env, preheader: string, b: Block): string {
       <h1 style="margin:0 0 12px;font:800 26px/1.2 ${FONT};color:${INK}">${e(b.heading)}</h1>
       <p style="margin:0 0 8px;font:16px/1.6 ${FONT};color:${INK}">${e(b.intro)}</p>
     </td></tr>
-    ${code}${btn}
+    ${code}${figures}${rows}
     <tr><td style="padding:18px 40px 8px">${after}</td></tr>
-    ${b.small ? `<tr><td style="padding:0 40px 28px"><p style="margin:0;padding-top:16px;border-top:1px solid ${LINE};font:13px/1.6 ${FONT};color:${MUTED}">${e(b.small)}</p></td></tr>` : ''}
+    ${btn}
+    ${b.small ? `<tr><td style="padding:0 40px 28px"><p style="margin:0;padding-top:16px;border-top:1px solid ${LINE};font:13px/1.6 ${FONT};color:${MUTED}">${e(b.small)}${b.smallLink ? ` <a href="${e(b.smallLink.url)}" style="color:${MUTED}">${e(b.smallLink.label)}</a>` : ''}</p></td></tr>` : ''}
   </table>
   <p style="margin:18px 0 0;font:12px/1.6 ${FONT};color:${MUTED}">${e(env.APP_NAME)} · the cookie banner that takes no for an answer · <a href="${base}" style="color:${MUTED}">${e(host)}</a></p>
 </td></tr></table>
@@ -85,11 +107,14 @@ function layout(env: Env, preheader: string, b: Block): string {
 }
 
 function plain(env: Env, b: Block): string {
-  return [b.heading, '', b.intro, b.code ? `\n    ${b.code}\n` : '', b.button ? `${b.button.label}: ${b.button.url}\n` : '', ...(b.after || []), '', b.small || '', '', `${env.APP_NAME} · ${env.APP_URL}`]
+  return [b.heading, '', b.intro, b.code ? `\n    ${b.code}\n` : '',
+    ...(b.figures || []).map(([l, v, n]) => `${l}: ${v} (${n})`), b.figures ? '' : '',
+    ...(b.rowsTitle ? [b.rowsTitle] : []), ...(b.rows || []).map(([k, v]) => `- ${k}: ${v}`), b.rows ? '' : '',
+    ...(b.after || []), '', b.button ? `${b.button.label}: ${b.button.url}\n` : '', b.small || '', b.smallLink ? `${b.smallLink.label}: ${b.smallLink.url}` : '', '', `${env.APP_NAME} · ${env.APP_URL}`]
     .filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\n');
 }
 
-const build = (env: Env, subject: string, preheader: string, b: Block): Mail => ({ subject, html: layout(env, preheader, b), text: plain(env, b) });
+export const build = (env: Env, subject: string, preheader: string, b: Block): Mail => ({ subject, html: layout(env, preheader, b), text: plain(env, b) });
 
 export const emails = {
   verifyCode: (env: Env, name: string, code: string) => build(env, `${code} is your ${env.APP_NAME} code`, `Your code: ${code}. It works for 15 minutes.`, {

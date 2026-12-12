@@ -22,6 +22,13 @@ export const securityHeaders: MiddlewareHandler<AppEnv> = async (c, next) => {
     if (!h.has('Cache-Control')) h.set('Cache-Control', 'no-store');
     return;
   }
+  // Email preview: the mail's own inline styles, nothing else.
+  if (c.req.path === '/app/account/weekly-preview') {
+    h.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; form-action 'none'; base-uri 'none'");
+    h.set('X-Frame-Options', 'DENY');
+    h.set('Referrer-Policy', 'no-referrer');
+    return;
+  }
   const paddle = c.req.path.startsWith('/app/billing');
   // The Shopify admin page is shown inside Shopify's admin, so only that store and admin.shopify.com may frame it.
   const embedded = c.req.path === '/shopify';
@@ -53,7 +60,7 @@ export const securityHeaders: MiddlewareHandler<AppEnv> = async (c, next) => {
 export const sameOrigin: MiddlewareHandler<AppEnv> = async (c, next) => {
   const m = c.req.method;
   if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS' || isPublicEmbed(c.req.path) || c.req.path === '/api/billing/paddle-webhook'
-    || c.req.path === '/shopify/webhooks') return next();
+    || c.req.path === '/shopify/webhooks' || c.req.path === '/email/unsubscribe') return next(); // unsubscribe: signed link, one-click POST from mail apps (RFC 8058)
   const origin = c.req.header('Origin');
   const expected = new URL(c.req.url).origin;
   const app = new URL(c.env.APP_URL).origin;

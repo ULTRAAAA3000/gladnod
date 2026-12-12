@@ -26,6 +26,30 @@ siteReady.then((d) => {
   }
 });
 
+const DEVICE = { desktop: 'Computer', mobile: 'Phone', tablet: 'Tablet' };
+let names = null;
+const country = (c) => { if (c === '??') return 'Unknown'; try { names ||= new Intl.DisplayNames(['en'], { type: 'region' }); return names.of(c) || c; } catch { return c; } };
+const flag = (c) => (/^[A-Z]{2}$/.test(c) ? String.fromCodePoint(...[...c].map((x) => 0x1f1a5 + x.charCodeAt(0))) : '🌐');
+
+function breakdown(el, rows, label) {
+  el.textContent = '';
+  const all = rows.reduce((a, r) => a + r.total, 0);
+  if (!all) { el.append(h('li', { class: 'muted small' }, 'No answers yet.')); return; }
+  const shown = rows.slice(0, 8);
+  const rest = rows.slice(8).reduce((a, r) => ({ total: a.total + r.total, accept_all: a.accept_all + r.accept_all }), { total: 0, accept_all: 0 });
+  if (rest.total) shown.push({ val: '', label: `${rows.length - 8} more`, ...rest });
+  for (const r of shown) {
+    const share = r.total / all;
+    const bar = h('span', { class: 'bd-bar', 'aria-hidden': 'true' }, h('i'));
+    bar.firstChild.style.width = `${Math.max(2, share * 100)}%`;
+    el.append(h('li', {},
+      h('span', { class: 'bd-name' }, r.label || label(r.val)),
+      bar,
+      h('span', { class: 'bd-n' }, `${num(r.total)} · ${Math.round(share * 100)}%`),
+      h('span', { class: 'bd-rate', title: 'Consent rate: accepted all' }, `${pct(r.accept_all, r.total)} yes`)));
+  }
+}
+
 function showUsage(u) {
   if (!u || !u.monthlyLog) return;
   const share = u.month / u.monthlyLog;
@@ -42,12 +66,18 @@ function showUsage(u) {
       : `${u.plan} plan: full records are kept ${keep}.${u.badge ? ' The banner shows a small “Consent by Gladnod” link.' : ''} Everything is free during the beta.`;
 }
 
-const loadStats = () => api(`/api/sites/${siteId}/stats?days=30`).then(({ series, categories, usage }) => {
+const loadStats = () => api(`/api/sites/${siteId}/stats?days=30`).then(({ series, categories, usage, week, breakdown: split, tips }) => {
   showUsage(usage);
   const t = series.reduce((a, r) => ({ all: a.all + r.all, none: a.none + r.none, custom: a.custom + r.custom }), { all: 0, none: 0, custom: 0 });
   const total = t.all + t.none + t.custom;
   $('#s-total').textContent = num(total);
-  $('#s-all').textContent = pct(t.all, total);
+  $('#s-rate').textContent = week.cur.total ? pct(week.cur.all, week.cur.total) : total ? pct(t.all, total) : '–';
+  const dEl = $('#s-rate-d');
+  dEl.textContent = '';
+  if (week.cur.total && week.prev.total) {
+    const d = Math.round((week.cur.all / week.cur.total - week.prev.all / week.prev.total) * 100);
+    dEl.append(h('span', { class: `delta ${d > 0 ? 'up' : d < 0 ? 'down' : ''}` }, d === 0 ? '± 0 pts' : `${d > 0 ? '▲' : '▼'} ${Math.abs(d)} pts`), ' vs the week before');
+  } else dEl.textContent = week.cur.total ? 'Week-over-week change shows after two weeks of answers.' : !total ? 'No answers yet.' : 'No answers this week; 30-day figure.';
   $('#s-none').textContent = pct(t.none, total);
   $('#s-custom').textContent = pct(t.custom, total);
   const max = Math.max(1, ...series.map((r) => r.all + r.none + r.custom));
@@ -65,6 +95,14 @@ const loadStats = () => api(`/api/sites/${siteId}/stats?days=30`).then(({ series
   $('#axis-end').textContent = 'Today';
   if (categories?.n) {
     $('#cat-line').textContent = `Of ${num(categories.n)} logged answers: analytics allowed ${pct(categories.analytics, categories.n)}, marketing ${pct(categories.marketing, categories.n)}, preferences ${pct(categories.preferences, categories.n)}. ${categories.gpc ? `${num(categories.gpc)} came with a Global Privacy Control signal.` : ''}`;
+  }
+  breakdown($('#countries'), split.countries, (v) => `${flag(v)} ${country(v)}`);
+  breakdown($('#devices'), split.devices, (v) => DEVICE[v] || v);
+  const tl = $('#tips');
+  $('#tips-box').hidden = !tips?.length;
+  tl.textContent = '';
+  for (const tip of tips || []) {
+    tl.append(h('li', {}, h('b', {}, tip.title), h('p', {}, tip.text), tip.href ? h('a', { class: 'btn btn-small', href: tip.href }, 'Change it') : null));
   }
 });
 

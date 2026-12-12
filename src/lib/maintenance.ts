@@ -1,6 +1,7 @@
 import type { Env } from '../env';
 import { PLANS, limitsFor } from './plans';
 import { DAY, dayKey, now } from './util';
+import { sendWeeklySummaries } from './weekly';
 
 const HOT_DAYS = 25; // consent records stay in D1 this long, then move to R2 as gzipped NDJSON per site and day
 
@@ -51,8 +52,10 @@ export async function dailyMaintenance(env: Env) {
     env.DB.prepare('DELETE FROM tokens WHERE expires_at < ?').bind(t),
     env.DB.prepare('DELETE FROM audit_log WHERE created_at < ?').bind(t - 2 * 365 * DAY),
     env.DB.prepare('DELETE FROM consent_daily WHERE day < ?').bind(dayKey(t - 2 * 365 * DAY)),
+    env.DB.prepare('DELETE FROM consent_dims WHERE day < ?').bind(dayKey(t - 400 * DAY)),
     env.DB.prepare('DELETE FROM scans WHERE started_at < ?').bind(t - 90 * DAY),
   ]);
   await archiveConsents(env);
   await applyRetention(env);
+  await sendWeeklySummaries(env).catch((e) => console.error('weekly summaries', e?.message));
 }
