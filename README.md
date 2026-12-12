@@ -1,1 +1,111 @@
-# gladnod
+# Gladnod
+
+The cookie banner that takes no for an answer. A cookie consent banner (CMP)
+for small sites and agencies in the EU, UK and US, with a flat price per site
+and no pageview limits. Runs entirely on Cloudflare Workers Paid ($5/month).
+
+- **Banner script**: opt-in (EU/UK), opt-out notice (US) or automatic by time
+  zone; blocks `type="text/plain" data-gn="…"` scripts and `data-gn-src`
+  iframes until consent; Google Consent Mode v2; Global Privacy Control;
+  11 languages; settings button; cookie declaration table; JS API. Shadow DOM
+  and a constructed stylesheet, so host CSS and strict CSPs don't break it.
+- **Dashboard**: sites, banner designer with live preview, install snippet and
+  live status, 30-day stats, cookie scanner and cookie list, consent log with
+  search by consent ID, CSV export and archived days, site settings,
+  re-consent, billing, account, platform admin.
+- **Landing, docs, privacy policy, terms and DPA** (legal placeholders in
+  `src/legal/config.ts`, shown highlighted until filled in).
+
+Design system and its reasoning: [docs/DESIGN.md](docs/DESIGN.md).
+
+## Why it fits in $5 a month
+
+| Traffic | What runs | Cost |
+|---|---|---|
+| Page view on a customer site | `GET /s/<key>.js`. In production set `CDN_URL` to a public R2 domain: served from Cloudflare's cache, no Worker call. Without it the Worker answers from the Cache API. | ~0 |
+| Visitor answers the banner | `POST /api/v1/consent`: one batch of D1 writes (record, daily count, cookie names at most once a day). | Within 50M rows written/month |
+| Old consent records | Daily cron moves records older than 25 days to R2 as gzipped NDJSON per site and day, then deletes them after the plan's retention. Keeps D1 small. | R2 storage |
+| Cookie scanner | `fetch` of up to 5 pages from the Worker, `HTMLRewriter`, vendor list in `src/lib/vendors.ts`. No headless browser, no AI. | ~0 |
+| Mail (verify, reset) | Cloudflare Email Service `send_email` binding, 3,000/month included. | 0 |
+
+No external LLM APIs, no paid third-party services except Paddle (takes a cut of payments only).
+
+## Security
+
+- Passwords: PBKDF2-SHA256 (100k, Workers max) with per-user salt, then HMAC
+  with a secret `PEPPER` that is not in the database. Account lockout after 5
+  failures for 15 minutes. Equal timing for unknown emails.
+- Sessions: random 256-bit token in an `HttpOnly; Secure; SameSite=Strict`
+  `__Host-` cookie; only its SHA-256 is stored. Reset/verify tokens likewise
+  hashed and single-use; the token travels in the URL fragment.
+- CSRF: every state-changing dashboard request must have our `Origin` and a
+  JSON body. Strict CSP (`script-src 'self'`, no inline script or style),
+  `frame-ancestors 'none'`, HSTS, COOP/CORP, `nosniff`.
+- Anti-bot: Cloudflare Turnstile on signup, login and password reset;
+  honeypot field and minimum fill time on signup; Workers Rate Limiting
+  (auth 10/min, app 120/min, consent beacon 30/min per IP). Rate-limit keys are
+  a daily-rotating HMAC of the IP; IPs are never stored.
+- Consent beacon only accepted from the site's own domain (and listed extra
+  domains). Stores no IP, no cookie values, no full user agent.
+- Every dashboard query is scoped to the signed-in user. CSV export escapes
+  spreadsheet formulas. Scanner only fetches the site's own domain (manual
+  redirects, no IP literals, size and time limits).
+
+## Run locally
+
+```bash
+npm install
+cp .dev.vars.example .dev.vars   # SUPERADMIN_EMAILS=owner@example.com gives /admin
+npm run db:migrate:local
+npm run dev                      # http://localhost:8787
+npm test                         # end-to-end test (Playwright), needs `npm run dev` running
+SHOTS_DIR=shots DSF=2 npm test   # same, and saves desktop + mobile screenshots
+```
+
+Without `TURNSTILE_SITE_KEY` the anti-bot check is skipped on plain http only.
+Without the `EMAIL` binding, verify and reset links are written to the log.
+
+## Deploy (Cloudflare Workers, not Pages)
+
+Import the repository in **Workers & Pages → Create → Workers → Import a repository**
+(Workers Builds). Do not create a Pages project. Build command: none. Deploy
+command: `npx wrangler deploy`.
+
+One-time setup:
+
+```bash
+npx wrangler d1 create gladnod --jurisdiction eu    # put the id into wrangler.jsonc
+npx wrangler r2 bucket create gladnod-files --jurisdiction eu
+npm run db:migrate
+npx wrangler secret put PEPPER                 # long random string; never change it later
+npx wrangler secret put TURNSTILE_SECRET
+npx wrangler secret put PADDLE_WEBHOOK_SECRET
+```
+
+Then in `wrangler.jsonc` → `vars`: `APP_URL` (e.g. `https://gladnod.com`),
+`TURNSTILE_SITE_KEY`, `SUPERADMIN_EMAILS`, and optionally:
+
+- `CDN_URL`: connect a custom domain such as `cdn.gladnod.com` to the R2
+  bucket (R2 → bucket → Settings → Custom domains) and set it here. Banner
+  scripts are then served straight from R2 + cache.
+- Email: onboard the domain in **Email Service**, uncomment `send_email` and
+  set `MAIL_FROM` (e.g. `hello@gladnod.com`).
+- Paddle: create two monthly prices (Per site €2 with quantity, Agency €19),
+  set `PADDLE_CLIENT_TOKEN`, `PADDLE_PRICE_SITE`, `PADDLE_PRICE_AGENCY`,
+  `PADDLE_ENV=production`, and point a webhook for `subscription.*` events to
+  `https://<APP_URL>/api/billing/paddle-webhook`.
+
+## Layout
+
+```
+public/b/core.js        banner core (static asset; also bundled into each site script)
+public/js, public/css   dashboard and landing front end, no build step
+src/index.ts            routes and cron
+src/routes/             auth, sites, embed (script + consent beacon), billing, admin
+src/lib/                banner build/publish, scanner, vendors, security, maintenance, mail
+src/views/, src/legal/  server-rendered HTML
+migrations/             D1 schema
+test/e2e.mjs            end-to-end test
+```
+
+Owner: a Czech company (fill in `src/legal/config.ts`). Powered by [WYSB](https://wysb.eu).

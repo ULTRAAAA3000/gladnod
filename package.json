@@ -1,0 +1,24 @@
+{
+  "name": "gladnod",
+  "version": "0.1.0",
+  "description": "Flat-price cookie consent banner on Cloudflare Workers",
+  "private": true,
+  "type": "module",
+  "license": "UNLICENSED",
+  "scripts": {
+    "dev": "wrangler dev",
+    "db:migrate:local": "wrangler d1 migrations apply gladnod --local",
+    "db:migrate": "wrangler d1 migrations apply gladnod --remote",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc",
+    "test": "node test/e2e.mjs"
+  },
+  "dependencies": {
+    "hono": "^4.13.24"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261210.1",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.173.1"
+  }
+}

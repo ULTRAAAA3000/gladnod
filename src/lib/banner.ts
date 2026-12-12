@@ -1,0 +1,106 @@
+import type { Env } from '../env';
+import core from '../../public/b/core.js';
+import { HEX_RE, clampStr, now, sha256 } from './util';
+import { PLANS, planOf } from './plans';
+
+export const LANGS = ['en', 'de', 'fr', 'es', 'it', 'nl', 'pl', 'cs', 'pt', 'sv', 'da'] as const;
+export type Lang = (typeof LANGS)[number];
+
+export interface BannerConfig {
+  mode: 'optin' | 'optout' | 'auto';
+  layout: 'bar' | 'box' | 'modal';
+  position: 'left' | 'right';
+  theme: 'light' | 'dark' | 'yolk';
+  accent: string;
+  radius: number;
+  lang: 'auto' | Lang;
+  texts: Partial<Record<Lang, { title?: string; body?: string }>>;
+  categories: { preferences: boolean; analytics: boolean; marketing: boolean };
+  policyUrl: string;
+  gcm: boolean;
+  gpc: boolean;
+  reopen: boolean;
+  icon: boolean;
+  expiryDays: number;
+}
+
+export const DEFAULT_CONFIG: BannerConfig = {
+  mode: 'optin', layout: 'box', position: 'left', theme: 'light', accent: '#1D1A5C', radius: 16, lang: 'auto', texts: {},
+  categories: { preferences: true, analytics: true, marketing: true }, policyUrl: '', gcm: true, gpc: true, reopen: true, icon: true, expiryDays: 182,
+};
+
+const pick = <T extends string>(v: unknown, allowed: readonly T[], d: T): T => (allowed.includes(v as T) ? (v as T) : d);
+const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
+
+/** Validate untrusted config from the dashboard; anything unknown falls back to defaults. */
+export function sanitizeConfig(input: any): BannerConfig {
+  const i = input && typeof input === 'object' ? input : {};
+  const d = DEFAULT_CONFIG;
+  const texts: BannerConfig['texts'] = {};
+  if (i.texts && typeof i.texts === 'object') {
+    for (const l of LANGS) {
+      const t = i.texts[l];
+      if (!t || typeof t !== 'object') continue;
+      const title = clampStr(t.title, 80), body = clampStr(t.body, 600);
+      if (title || body) texts[l] = { ...(title ? { title } : {}), ...(body ? { body } : {}) };
+    }
+  }
+  let policyUrl = clampStr(i.policyUrl, 300);
+  try { if (policyUrl && !/^https?:$/.test(new URL(policyUrl).protocol)) policyUrl = ''; } catch { policyUrl = ''; }
+  const cat = i.categories || {};
+  return {
+    mode: pick(i.mode, ['optin', 'optout', 'auto'] as const, d.mode),
+    layout: pick(i.layout, ['bar', 'box', 'modal'] as const, d.layout),
+    position: pick(i.position, ['left', 'right'] as const, d.position),
+    theme: pick(i.theme, ['light', 'dark', 'yolk'] as const, d.theme),
+    accent: typeof i.accent === 'string' && HEX_RE.test(i.accent) ? i.accent.toUpperCase() : d.accent,
+    radius: Number.isFinite(Number(i.radius)) ? Math.max(0, Math.min(28, Math.round(Number(i.radius)))) : d.radius,
+    lang: pick(i.lang, ['auto', ...LANGS] as const, d.lang),
+    texts,
+    categories: { preferences: bool(cat.preferences, true), analytics: bool(cat.analytics, true), marketing: bool(cat.marketing, true) },
+    policyUrl,
+    gcm: bool(i.gcm, d.gcm),
+    gpc: bool(i.gpc, d.gpc),
+    reopen: bool(i.reopen, d.reopen),
+    icon: bool(i.icon, d.icon),
+    expiryDays: Number.isFinite(Number(i.expiryDays)) ? Math.max(30, Math.min(395, Math.round(Number(i.expiryDays)))) : d.expiryDays,
+  };
+}
+
+export const scriptUrl = (env: Env, key: string) => `${(env.CDN_URL || env.APP_URL).replace(/\/$/, '')}/s/${key}.js`;
+/** Cache API key for a site script (same key on read and purge). */
+export const scriptCacheKey = (env: Env, key: string) => new Request(`${env.APP_URL.replace(/\/$/, '')}/s/${key}.js`);
+export const snippet = (env: Env, key: string) => `<script src="${scriptUrl(env, key)}"></script>`;
+
+/** JSON that is safe to place inside a <script> or JS file. */
+const jsJson = (o: unknown) => JSON.stringify(o).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+
+interface SiteRow { id: string; key: string; user_id: string; config: string; revision: number; domain: string }
+
+/** Build the per-site script (config + banner core) and store it in R2. */
+export async function publishSite(env: Env, site: SiteRow) {
+  const cfg = sanitizeConfig(JSON.parse(site.config));
+  const owner = await env.DB.prepare('SELECT plan FROM users WHERE id = ?').bind(site.user_id).first<{ plan: string }>();
+  const cookies = await env.DB.prepare(`SELECT name, category, vendor, purpose, duration FROM cookies WHERE site_id = ? AND category != 'unknown' ORDER BY category, name LIMIT 150`)
+    .bind(site.id).all<{ name: string; category: string; vendor: string | null; purpose: string | null; duration: string | null }>();
+  const hash = (await sha256(JSON.stringify([cfg, site.revision]))).slice(0, 12);
+  const built = {
+    ...cfg,
+    key: site.key,
+    dom: site.domain,
+    home: env.APP_URL.replace(/\/$/, ''),
+    api: `${env.APP_URL.replace(/\/$/, '')}/api/v1/consent`,
+    rev: site.revision,
+    hash,
+    badge: PLANS[planOf(owner?.plan || 'free')].badge,
+    cookies: cookies.results.map((c) => [c.name, c.category, c.vendor || '', c.purpose || '', c.duration || '']),
+  };
+  const body = `/*! Gladnod cookie banner | ${site.key} | ${new Date().toISOString()} */\nwindow.__gn_cfg=${jsJson(built)};\n${core}`;
+  await env.FILES.put(`s/${site.key}.js`, body, {
+    httpMetadata: { contentType: 'application/javascript; charset=utf-8', cacheControl: 'public, max-age=300' },
+  });
+  // Purge this data centre's copy at once; other locations refresh within 5 minutes (max-age=300).
+  try { await caches.default.delete(scriptCacheKey(env, site.key)); } catch { /* cache not available */ }
+  await env.DB.prepare('UPDATE sites SET published_hash = ?, published_at = ? WHERE id = ?').bind(hash, now(), site.id).run();
+  return { hash };
+}

@@ -1,0 +1,66 @@
+import { Hono } from 'hono';
+import type { AppEnv, Env } from '../env';
+import { audit, requireUser } from '../lib/security';
+import { publishSite } from '../lib/banner';
+import { hmacHex, safeEqual } from '../lib/util';
+
+/**
+ * Paddle Billing (merchant of record: charges EU VAT and US sales tax, pays out
+ * to the Czech company). Checkout runs in the browser with Paddle.js and
+ * passes custom_data.user_id. Two prices:
+ *   PADDLE_PRICE_SITE   €2 / month, quantity = number of sites
+ *   PADDLE_PRICE_AGENCY €19 / month, up to 50 sites
+ * Webhook signature: Paddle-Signature: ts=...;h1=HMAC_SHA256(secret, `${ts}:${rawBody}`)
+ */
+const billing = new Hono<AppEnv>();
+
+export const billingConfigured = (env: Env) => Boolean(env.PADDLE_CLIENT_TOKEN && env.PADDLE_PRICE_SITE && env.PADDLE_PRICE_AGENCY);
+
+billing.get('/', requireUser, async (c) => {
+  const u = c.get('user')!;
+  const row = await c.env.DB.prepare('SELECT plan, plan_status, site_quota, paddle_subscription_id FROM users WHERE id = ?').bind(u.id).first<any>();
+  const used = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM sites WHERE user_id = ?').bind(u.id).first<{ n: number }>();
+  return c.json({
+    plan: row.plan, status: row.plan_status, quota: row.site_quota, used: used?.n ?? 0, subscribed: Boolean(row.paddle_subscription_id),
+    paddle: billingConfigured(c.env) ? { env: c.env.PADDLE_ENV, token: c.env.PADDLE_CLIENT_TOKEN, site: c.env.PADDLE_PRICE_SITE, agency: c.env.PADDLE_PRICE_AGENCY } : null,
+    userId: u.id, email: u.email,
+  });
+});
+
+billing.post('/paddle-webhook', async (c) => {
+  const secret = c.env.PADDLE_WEBHOOK_SECRET;
+  if (!secret) return c.json({ error: 'Billing not configured.' }, 503);
+  const raw = await c.req.text();
+  if (raw.length > 512_000) return c.json({ error: 'Too large.' }, 413);
+  const sig = c.req.header('Paddle-Signature') || '';
+  const parts = Object.fromEntries(sig.split(';').map((p) => p.split('=') as [string, string]));
+  const ts = Number(parts.ts);
+  if (!parts.ts || !parts.h1 || !Number.isFinite(ts) || Math.abs(Date.now() / 1000 - ts) > 300) return c.json({ error: 'Bad signature.' }, 401);
+  if (!safeEqual(await hmacHex(secret, `${parts.ts}:${raw}`), parts.h1)) return c.json({ error: 'Bad signature.' }, 401);
+
+  const evt = JSON.parse(raw) as { event_type: string; data: any };
+  if (!evt.event_type?.startsWith('subscription.')) return c.json({ ok: true });
+  const d = evt.data;
+  const userId = d?.custom_data?.user_id;
+  if (typeof userId !== 'string') return c.json({ ok: true });
+  const env = c.env;
+  const items: { price?: { id?: string }; quantity?: number }[] = d.items || [];
+  const agency = items.find((i) => i.price?.id === env.PADDLE_PRICE_AGENCY);
+  const site = items.find((i) => i.price?.id === env.PADDLE_PRICE_SITE);
+  const status = d.status === 'active' || d.status === 'trialing' ? 'active' : d.status === 'past_due' ? 'past_due' : 'canceled';
+  let plan = 'free', quota = 1;
+  if (status !== 'canceled') {
+    if (agency) { plan = 'agency'; quota = 50; }
+    else if (site) { plan = 'site'; quota = Math.max(1, Math.min(49, Number(site.quantity) || 1)); }
+    else return c.json({ ok: true });
+  }
+  await env.DB.prepare('UPDATE users SET plan = ?, plan_status = ?, site_quota = ?, paddle_customer_id = ?, paddle_subscription_id = ? WHERE id = ?')
+    .bind(plan, status, quota, d.customer_id ?? null, status === 'canceled' ? null : d.id ?? null, userId).run();
+  await audit(env, userId, `billing.${evt.event_type}`, `${plan}:${quota}`);
+  // Re-publish banners so the "Gladnod" badge follows the plan.
+  const sites = await env.DB.prepare('SELECT id, key, user_id, config, revision, domain FROM sites WHERE user_id = ?').bind(userId).all<any>();
+  c.executionCtx.waitUntil(Promise.all(sites.results.map((s) => publishSite(env, s))));
+  return c.json({ ok: true });
+});
+
+export default billing;

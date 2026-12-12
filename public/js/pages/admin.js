@@ -1,0 +1,29 @@
+import { $, api, fmtDate, h, num, relTime, toast } from '../lib.js';
+
+async function load() {
+  const d = await api('/api/admin/overview');
+  $('#a-users').textContent = num(d.users.n);
+  $('#a-new').textContent = num(d.users.new30);
+  $('#a-sites').textContent = num(d.sites.n);
+  $('#a-live').textContent = num(d.sites.live);
+  $('#a-consents').textContent = num(d.consents.n);
+  const mrr = d.plans.reduce((s, p) => s + (p.plan === 'site' ? 2 * p.quota : p.plan === 'agency' ? 19 * p.n : 0), 0);
+  $('#a-mrr').textContent = `€${num(mrr)}`;
+  const users = $('#users');
+  users.textContent = '';
+  for (const u of d.recent) {
+    users.append(h('tr', {},
+      h('td', {}, u.email, u.email_verified ? '' : h('span', { class: 'small muted' }, ' (unconfirmed)')),
+      h('td', {}, u.name), h('td', {}, `${u.plan}${u.plan === 'site' ? ` ×${u.site_quota}` : ''}`), h('td', {}, String(u.sites)),
+      h('td', {}, fmtDate(u.created_at)), h('td', {}, relTime(u.last_login_at)),
+      h('td', {}, h('button', { type: 'button', class: `btn btn-small ${u.disabled ? '' : 'btn-danger'}`, onclick: async () => {
+        try { await api(`/api/admin/users/${u.id}/disabled`, { method: 'POST', body: { disabled: !u.disabled } }); toast(u.disabled ? 'Enabled.' : 'Disabled.'); load(); }
+        catch (e) { toast(e.message); }
+      } }, u.disabled ? 'Enable' : 'Disable')),
+    ));
+  }
+  const top = $('#top');
+  top.textContent = '';
+  for (const s of d.top) top.append(h('tr', {}, h('td', {}, s.domain), h('td', {}, s.email), h('td', {}, num(s.n)), h('td', {}, relTime(s.last_seen_at))));
+}
+load().catch((e) => toast(e.message));

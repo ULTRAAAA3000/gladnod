@@ -1,0 +1,58 @@
+import type { Env } from '../env';
+import { PLANS, planOf } from './plans';
+import { DAY, dayKey, now } from './util';
+
+const HOT_DAYS = 25; // consent records stay in D1 this long, then move to R2 as gzipped NDJSON per site and day
+
+async function gzip(text: string): Promise<Uint8Array> {
+  const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+export async function archiveConsents(env: Env, maxBatches = 50) {
+  const cutoff = new Date(dayKey(now() - HOT_DAYS * DAY)).getTime();
+  const groups = await env.DB.prepare(`SELECT DISTINCT site_id, strftime('%Y-%m-%d', created_at / 1000, 'unixepoch') AS day FROM consents WHERE created_at < ? LIMIT ?`)
+    .bind(cutoff, maxBatches).all<{ site_id: string; day: string }>();
+  for (const g of groups.results) {
+    const start = new Date(g.day).getTime();
+    const rows = await env.DB.prepare('SELECT * FROM consents WHERE site_id = ? AND created_at >= ? AND created_at < ? ORDER BY id')
+      .bind(g.site_id, start, start + DAY).all<any>();
+    const key = `logs/${g.site_id}/${g.day}.ndjson.gz`;
+    const prev = await env.FILES.get(key);
+    let text = rows.results.map(({ site_id, ...r }) => JSON.stringify({ ...r, created_at: new Date(r.created_at).toISOString() })).join('\n');
+    if (prev) text = `${await new Response(prev.body.pipeThrough(new DecompressionStream('gzip'))).text()}\n${text}`;
+    const body = await gzip(text);
+    await env.FILES.put(key, body, { httpMetadata: { contentType: 'application/gzip' } });
+    const lines = text.split('\n').length;
+    await env.DB.batch([
+      env.DB.prepare(`INSERT INTO archives (site_id, day, rows, bytes) VALUES (?, ?, ?, ?) ON CONFLICT(site_id, day) DO UPDATE SET rows = excluded.rows, bytes = excluded.bytes`)
+        .bind(g.site_id, g.day, lines, body.length),
+      env.DB.prepare('DELETE FROM consents WHERE site_id = ? AND created_at >= ? AND created_at < ?').bind(g.site_id, start, start + DAY),
+    ]);
+  }
+  return groups.results.length;
+}
+
+export async function applyRetention(env: Env) {
+  for (const plan of Object.keys(PLANS) as (keyof typeof PLANS)[]) {
+    const cutoff = dayKey(now() - PLANS[planOf(plan)].retentionDays * DAY);
+    const old = await env.DB.prepare(`SELECT a.site_id, a.day FROM archives a JOIN sites s ON s.id = a.site_id JOIN users u ON u.id = s.user_id
+      WHERE u.plan = ? AND a.day < ? LIMIT 500`).bind(plan, cutoff).all<{ site_id: string; day: string }>();
+    if (!old.results.length) continue;
+    await env.FILES.delete(old.results.map((r) => `logs/${r.site_id}/${r.day}.ndjson.gz`));
+    await env.DB.batch(old.results.map((r) => env.DB.prepare('DELETE FROM archives WHERE site_id = ? AND day = ?').bind(r.site_id, r.day)));
+  }
+}
+
+export async function dailyMaintenance(env: Env) {
+  const t = now();
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(t),
+    env.DB.prepare('DELETE FROM tokens WHERE expires_at < ?').bind(t),
+    env.DB.prepare('DELETE FROM audit_log WHERE created_at < ?').bind(t - 2 * 365 * DAY),
+    env.DB.prepare('DELETE FROM consent_daily WHERE day < ?').bind(dayKey(t - 2 * 365 * DAY)),
+    env.DB.prepare('DELETE FROM scans WHERE started_at < ?').bind(t - 90 * DAY),
+  ]);
+  await archiveConsents(env);
+  await applyRetention(env);
+}

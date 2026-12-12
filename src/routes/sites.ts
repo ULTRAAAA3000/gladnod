@@ -1,0 +1,233 @@
+import { Hono, type Context } from 'hono';
+import type { AppEnv } from '../env';
+import { DEFAULT_CONFIG, publishSite, sanitizeConfig, scriptUrl, snippet } from '../lib/banner';
+import { scanSite } from '../lib/scanner';
+import { audit, rateLimit, requireUser } from '../lib/security';
+import { PLANS, planOf } from '../lib/plans';
+import { isValidCookieName } from '../lib/vendors';
+import { DAY, clampStr, dayKey, normalizeDomain, now, publicKey, randomId } from '../lib/util';
+import { deleteSiteFiles } from './auth';
+
+const sites = new Hono<AppEnv>();
+sites.use('*', requireUser, rateLimit('RL_API', 'app'));
+
+const CATS = ['necessary', 'preferences', 'analytics', 'marketing', 'unknown'];
+
+async function ownSite(c: Context<AppEnv>) {
+  const id = c.req.param('id') || '';
+  if (!/^[A-Za-z0-9_-]{10,40}$/.test(id)) return null;
+  return c.env.DB.prepare('SELECT * FROM sites WHERE id = ? AND user_id = ?').bind(id, c.get('user')!.id).first<any>();
+}
+const notFound = (c: Context<AppEnv>) => c.json({ error: 'Site not found.' }, 404);
+
+sites.get('/', async (c) => {
+  const u = c.get('user')!;
+  const since = dayKey(now() - 29 * DAY);
+  const rows = await c.env.DB.prepare(`SELECT s.id, s.key, s.name, s.domain, s.config, s.last_seen_at, s.created_at,
+      COALESCE(SUM(d.accept_all), 0) AS accept_all, COALESCE(SUM(d.reject_all), 0) AS reject_all, COALESCE(SUM(d.custom), 0) AS custom
+    FROM sites s LEFT JOIN consent_daily d ON d.site_id = s.id AND d.day >= ? WHERE s.user_id = ? GROUP BY s.id ORDER BY s.created_at`)
+    .bind(since, u.id).all<any>();
+  return c.json({
+    sites: rows.results.map((r) => ({ ...r, config: sanitizeConfig(JSON.parse(r.config)) })),
+    quota: u.site_quota, plan: planOf(u.plan),
+  });
+});
+
+sites.post('/', async (c) => {
+  const u = c.get('user')!;
+  const b = await c.req.json<any>().catch(() => ({}));
+  const domain = normalizeDomain(b.domain);
+  if (!domain) return c.json({ error: 'Enter a domain like shop.com.', fields: { domain: 'Enter a domain like shop.com.' } }, 400);
+  const count = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM sites WHERE user_id = ?').bind(u.id).first<{ n: number }>();
+  if ((count?.n ?? 0) >= u.site_quota)
+    return c.json({ error: `Your plan includes ${u.site_quota} site${u.site_quota === 1 ? '' : 's'}. Add more on the Billing page.`, code: 'quota' }, 402);
+  if (await c.env.DB.prepare('SELECT 1 FROM sites WHERE user_id = ? AND domain = ?').bind(u.id, domain).first())
+    return c.json({ error: 'You already added this domain.', fields: { domain: 'Already added.' } }, 409);
+  const site = { id: randomId(), key: publicKey(), user_id: u.id, config: JSON.stringify(DEFAULT_CONFIG), revision: 1, domain };
+  await c.env.DB.prepare('INSERT INTO sites (id, user_id, key, domain, name, config, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .bind(site.id, u.id, site.key, domain, clampStr(b.name, 80) || domain, site.config, now()).run();
+  await publishSite(c.env, site);
+  await audit(c.env, u.id, 'site.created', domain);
+  return c.json({ ok: true, id: site.id });
+});
+
+sites.get('/:id', async (c) => {
+  const s = await ownSite(c);
+  if (!s) return notFound(c);
+  return c.json({
+    site: {
+      id: s.id, key: s.key, name: s.name, domain: s.domain, extraDomains: JSON.parse(s.extra_domains), revision: s.revision,
+      publishedAt: s.published_at, lastSeenAt: s.last_seen_at, createdAt: s.created_at,
+    },
+    config: sanitizeConfig(JSON.parse(s.config)),
+    scriptUrl: scriptUrl(c.env, s.key),
+    snippet: snippet(c.env, s.key),
+    badge: PLANS[planOf(c.get('user')!.plan)].badge,
+  });
+});
+
+sites.put('/:id/banner', async (c) => {
+  const s = await ownSite(c);
+  if (!s) return notFound(c);
+  const b = await c.req.json<any>().catch(() => ({}));
+  const cfg = sanitizeConfig(b.config);
+  s.config = JSON.stringify(cfg);
+  await c.env.DB.prepare('UPDATE sites SET config = ? WHERE id = ?').bind(s.config, s.id).run();
+  await publishSite(c.env, s);
+  await audit(c.env, s.user_id, 'site.banner_published', s.domain);
+  return c.json({ ok: true, config: cfg });
+});
+
+/** Ask every visitor again (for example after adding a new tracking tool). */
+sites.post('/:id/reconsent', async (c) => {
+  const s = await ownSite(c);
+  if (!s) return notFound(c);
+  s.revision += 1;
+  await c.env.DB.prepare('UPDATE sites SET revision = ? WHERE id = ?').bind(s.revision, s.id).run();
+  await publishSite(c.env, s);
+  await audit(c.env, s.user_id, 'site.reconsent', s.domain);
+  return c.json({ ok: true, revision: s.revision });
+});
+
+sites.put('/:id/settings', async (c) => {
+  const s = await ownSite(c);
+  if (!s) return notFound(c);
+  const b = await c.req.json<any>().catch(() => ({}));
+  const domain = normalizeDomain(b.domain);
+  if (!domain) return c.json({ error: 'Enter a domain like shop.com.', fields: { domain: 'Enter a domain like shop.com.' } }, 400);
+  const extras: string[] = [];
+  for (const d of Array.isArray(b.extraDomains) ? b.extraDomains.slice(0, 10) : []) {
+    const n = normalizeDomain(d);
+    if (!n) return c.json({ error: `“${String(d).slice(0, 60)}” is not a valid domain.`, fields: { extraDomains: 'One valid domain per line.' } }, 400);
+    if (n !== domain && !extras.includes(n)) extras.push(n);
+  }
+  await c.env.DB.prepare('UPDATE sites SET name = ?, domain = ?, extra_domains = ? WHERE id = ?')
+    .bind(clampStr(b.name, 80) || domain, domain, JSON.stringify(extras), s.id).run();
+  await audit(c.env, s.user_id, 'site.settings', domain);
+  return c.json({ ok: true });
+});
+
+sites.delete('/:id', async (c) => {
+  const s = await ownSite(c);
+  if (!s) return notFound(c);
+  await deleteSiteFiles(c.env, s.id, s.key);
+  await c.env.DB.prepare('DELETE FROM sites WHERE id = ?').bind(s.id).run();
+  await audit(c.env, s.user_id, 'site.deleted', s.domain);
+  return c.json({ ok: true });
+});
+
+sites.get('/:id/stats', async (c) => {
+  const s = await ownSite(c);
+  if (!s) return notFound(c);
+  const days = Math.min(90, Math.max(7, Number(c.req.query('days')) || 30));
+  const rows = await c.env.DB.prepare('SELECT day, accept_all, reject_all, custom FROM consent_daily WHERE site_id = ? AND day >= ? ORDER BY day')
+    .bind(s.id, dayKey(now() - (days - 1) * DAY)).all<any>();
+  const byDay = new Map(rows.results.map((r) => [r.day, r]));
+  const series = Array.from({ length: days }, (_, i) => {
+    const day = dayKey(now() - (days - 1 - i) * DAY);
+    const r = byDay.get(day);
+    return { day, all: r?.accept_all ?? 0, none: r?.reject_all ?? 0, custom: r?.custom ?? 0 };
+  });
+  const cats = await c.env.DB.prepare(`SELECT COUNT(*) AS n, SUM(analytics) AS analytics, SUM(marketing) AS marketing, SUM(preferences) AS preferences, SUM(gpc) AS gpc
+    FROM consents WHERE site_id = ? AND created_at >= ?`).bind(s.id, now() - days * DAY).first<any>();
+  return c.json({ series, categories: cats });
+});
+
+sites.get('/:id/consents', async (c) => {
+  const s = await ownSite(c);
+  if (!s) return notFound(c);
+  const q = clampStr(c.req.query('q'), 40);
+  const before = Number(c.req.query('before')) || Number.MAX_SAFE_INTEGER;
+  const rows = q
+    ? await c.env.DB.prepare('SELECT * FROM consents WHERE site_id = ? AND consent_id = ? ORDER BY id DESC LIMIT 50').bind(s.id, q).all<any>()
+    : await c.env.DB.prepare('SELECT * FROM consents WHERE site_id = ? AND id < ? ORDER BY id DESC LIMIT 50').bind(s.id, before).all<any>();
+  const archives = await c.env.DB.prepare('SELECT day, rows, bytes FROM archives WHERE site_id = ? ORDER BY day DESC LIMIT 400').bind(s.id).all<any>();
+  return c.json({ consents: rows.results.map(({ site_id, ...r }) => r), archives: archives.results, retentionDays: PLANS[planOf(c.get('user')!.plan)].retentionDays });
+});
+
+const CSV_COLS = ['created_at', 'consent_id', 'choice', 'analytics', 'marketing', 'preferences', 'gpc', 'mode', 'lang', 'revision', 'config_hash', 'url', 'country', 'browser'];
+const csvCell = (v: unknown) => {
+  let s = v === null || v === undefined ? '' : String(v);
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`; // spreadsheet formula injection guard
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+sites.get('/:id/consents.csv', async (c) => {
+  const s = await ownSite(c);
+  if (!s) return notFound(c);
+  const rows = await c.env.DB.prepare(`SELECT ${CSV_COLS.join(', ')} FROM consents WHERE site_id = ? ORDER BY id DESC LIMIT 100000`).bind(s.id).all<any>();
+  const lines = [CSV_COLS.join(','), ...rows.results.map((r) => CSV_COLS.map((k) => csvCell(k === 'created_at' ? new Date(r[k]).toISOString() : r[k])).join(','))];
+  return c.body(lines.join('\n'), 200, {
+    'Content-Type': 'text/csv; charset=utf-8',
+    'Content-Disposition': `attachment; filename="consents-${s.domain}-${dayKey(now())}.csv"`,
+  });
+});
+
+sites.get('/:id/archives/:day', async (c) => {
+  const s = await ownSite(c);
+  if (!s) return notFound(c);
+  const day = c.req.param('day');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return notFound(c);
+  const obj = await c.env.FILES.get(`logs/${s.id}/${day}.ndjson.gz`);
+  if (!obj) return notFound(c);
+  return new Response(obj.body, { headers: {
+    'Content-Type': 'application/gzip', 'Content-Disposition': `attachment; filename="consents-${s.domain}-${day}.ndjson.gz"`, 'Cache-Control': 'no-store' } });
+});
+
+/* Cookies and scanner */
+
+sites.get('/:id/cookies', async (c) => {
+  const s = await ownSite(c);
+  if (!s) return notFound(c);
+  const cookies = await c.env.DB.prepare('SELECT name, category, vendor, purpose, duration, source, first_seen, last_seen FROM cookies WHERE site_id = ? ORDER BY category, name')
+    .bind(s.id).all<any>();
+  const scan = await c.env.DB.prepare('SELECT id, started_at, finished_at, status, pages, result, error FROM scans WHERE site_id = ? ORDER BY started_at DESC LIMIT 1')
+    .bind(s.id).first<any>();
+  return c.json({ cookies: cookies.results, scan: scan ? { ...scan, result: scan.result ? JSON.parse(scan.result) : null } : null });
+});
+
+sites.post('/:id/scan', rateLimit('RL_STRICT', 'scan'), async (c) => {
+  const s = await ownSite(c);
+  if (!s) return notFound(c);
+  const last = await c.env.DB.prepare('SELECT started_at FROM scans WHERE site_id = ? ORDER BY started_at DESC LIMIT 1').bind(s.id).first<{ started_at: number }>();
+  if (last && last.started_at > now() - 2 * 60_000) return c.json({ error: 'A scan ran less than 2 minutes ago. Wait a moment and try again.' }, 429);
+  const id = randomId();
+  const t = now();
+  let result, error: string | null = null;
+  try { result = await scanSite(s.domain, s.key); } catch (e: any) { error = 'The scan could not finish. Check that the site is online and try again.'; console.error('scan', e?.message); }
+  const stmts = [c.env.DB.prepare('INSERT INTO scans (id, site_id, started_at, finished_at, status, pages, result, error) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(id, s.id, t, now(), result ? 'done' : 'failed', result?.pages.length ?? 0, result ? JSON.stringify(result) : null, error)];
+  for (const ck of result?.cookies ?? []) {
+    stmts.push(c.env.DB.prepare(`INSERT INTO cookies (site_id, name, category, vendor, purpose, duration, source, first_seen, last_seen) VALUES (?, ?, ?, ?, ?, ?, 'scan', ?, ?)
+      ON CONFLICT(site_id, name) DO UPDATE SET last_seen = excluded.last_seen`)
+      .bind(s.id, ck.name, ck.category, ck.vendor ?? null, ck.purpose ?? null, ck.duration ?? null, t, t));
+  }
+  await c.env.DB.batch(stmts);
+  if (result?.cookies.length) await publishSite(c.env, s);
+  await audit(c.env, s.user_id, 'site.scan', s.domain);
+  return c.json({ ok: !error, error, result });
+});
+
+sites.put('/:id/cookies', async (c) => {
+  const s = await ownSite(c);
+  if (!s) return notFound(c);
+  const b = await c.req.json<any>().catch(() => ({}));
+  if (!isValidCookieName(b.name)) return c.json({ error: 'Enter the cookie name exactly as the browser shows it.', fields: { name: 'Invalid cookie name.' } }, 400);
+  const category = CATS.includes(b.category) ? b.category : 'unknown';
+  const t = now();
+  await c.env.DB.prepare(`INSERT INTO cookies (site_id, name, category, vendor, purpose, duration, source, first_seen, last_seen) VALUES (?, ?, ?, ?, ?, ?, 'manual', ?, ?)
+    ON CONFLICT(site_id, name) DO UPDATE SET category = excluded.category, vendor = excluded.vendor, purpose = excluded.purpose, duration = excluded.duration`)
+    .bind(s.id, b.name, category, clampStr(b.vendor, 60) || null, clampStr(b.purpose, 200) || null, clampStr(b.duration, 40) || null, t, t).run();
+  await publishSite(c.env, s);
+  return c.json({ ok: true });
+});
+
+sites.delete('/:id/cookies/:name', async (c) => {
+  const s = await ownSite(c);
+  if (!s) return notFound(c);
+  await c.env.DB.prepare('DELETE FROM cookies WHERE site_id = ? AND name = ?').bind(s.id, decodeURIComponent(c.req.param('name'))).run();
+  await publishSite(c.env, s);
+  return c.json({ ok: true });
+});
+
+export default sites;

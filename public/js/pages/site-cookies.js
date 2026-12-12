@@ -1,0 +1,74 @@
+import { $, api, fmtDateTime, formJSON, h, onSubmit, toast } from '../lib.js';
+import { siteId } from './site-common.js';
+
+const CATS = ['necessary', 'preferences', 'analytics', 'marketing', 'unknown'];
+const LABEL = { necessary: 'Necessary', preferences: 'Preferences', analytics: 'Analytics', marketing: 'Marketing', unknown: 'Unknown' };
+const SOURCE = { scan: 'Scanner', browser: 'Visitors', manual: 'You' };
+const rows = $('#cookie-rows');
+
+function renderScan(scan) {
+  const box = $('#scan-result');
+  box.textContent = '';
+  if (!scan) { $('#scan-when').textContent = 'No scan yet.'; return; }
+  $('#scan-when').textContent = `Last scan ${fmtDateTime(scan.started_at)}${scan.pages ? `, ${scan.pages} page${scan.pages === 1 ? '' : 's'}` : ''}.`;
+  if (scan.error) { box.append(h('p', { class: 'form-error' }, scan.error)); return; }
+  const r = scan.result;
+  if (!r) return;
+  const install = h('p', { class: 'status-line field' }, h('span', { class: `dot ${r.installed ? 'live' : 'bad'}` }),
+    r.installed ? 'Gladnod script found on your site.' : 'Gladnod script not found on the scanned pages.');
+  box.append(install);
+  for (const w of r.warnings) box.append(h('p', { class: 'chip warn field' }, w));
+  if (r.vendors.length) {
+    box.append(h('h3', { class: 'field' }, `${r.vendors.length} service${r.vendors.length === 1 ? '' : 's'} found`));
+    box.append(h('div', { class: 'row-actions' }, r.vendors.map((v) => h('span', { class: `cat-tag cat-${v.category}`, title: v.note || v.found }, `${v.name}: ${LABEL[v.category]}`))));
+    const notes = r.vendors.filter((v) => v.note);
+    if (notes.length) box.append(h('ul', { class: 'small' }, notes.map((v) => h('li', {}, h('b', {}, v.name), ` ${v.note}`))));
+  }
+}
+
+async function save(c, patch) {
+  await api(`/api/sites/${siteId}/cookies`, { method: 'PUT', body: { ...c, ...patch } });
+  toast('Saved. The banner is updated.');
+}
+
+function render(list) {
+  rows.textContent = '';
+  if (!list.length) { rows.append(h('tr', {}, h('td', { colspan: 7, class: 'muted' }, 'No cookies yet. Run a scan, or wait for the first visitors.'))); return; }
+  for (const c of list) {
+    const sel = h('select', { 'aria-label': `Category of ${c.name}`, onchange: (e) => save(c, { category: e.target.value }).then(load) },
+      CATS.map((k) => h('option', { value: k, selected: k === c.category }, LABEL[k])));
+    rows.append(h('tr', {},
+      h('td', {}, h('code', {}, c.name)),
+      h('td', {}, sel),
+      h('td', {}, c.vendor || ''),
+      h('td', {}, c.purpose || ''),
+      h('td', {}, c.duration || ''),
+      h('td', { class: 'small muted' }, SOURCE[c.source] || c.source),
+      h('td', {}, h('button', { type: 'button', class: 'btn btn-quiet btn-small', 'aria-label': `Remove ${c.name}`, onclick: async () => {
+        await api(`/api/sites/${siteId}/cookies/${encodeURIComponent(c.name)}`, { method: 'DELETE' }); toast('Removed.'); load();
+      } }, 'Remove')),
+    ));
+  }
+}
+
+async function load() {
+  const d = await api(`/api/sites/${siteId}/cookies`);
+  render(d.cookies);
+  renderScan(d.scan);
+}
+
+$('#scan').addEventListener('click', async (e) => {
+  const b = e.target;
+  b.disabled = true; b.textContent = 'Scanning… (up to 40 seconds)';
+  try { await api(`/api/sites/${siteId}/scan`, { method: 'POST', body: {} }); await load(); toast('Scan finished.'); }
+  catch (err) { toast(err.message); }
+  finally { b.disabled = false; b.textContent = 'Scan now'; }
+});
+
+const addForm = $('#add-cookie');
+onSubmit(addForm, async () => {
+  await save(formJSON(addForm), {});
+  addForm.reset();
+  load();
+});
+load();
