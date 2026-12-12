@@ -2,6 +2,7 @@
 (function (w, d) {
   'use strict';
   if (w.Gladnod && w.Gladnod.core) return;
+  var me = d.currentScript;
 
   var T = {
     en: { title: 'We use cookies', body: 'Some cookies are needed for this site to work. With your OK we also use cookies to understand how the site is used and to show relevant ads. You can change your choice at any time.', accept: 'Accept all', reject: 'Reject all', custom: 'Choose', save: 'Save choices', back: 'Back', necessary: 'Necessary', necessaryD: 'Needed for the site to work, such as keeping you signed in and remembering this choice.', preferences: 'Preferences', preferencesD: 'Remember settings like language and enable features such as chat.', analytics: 'Analytics', analyticsD: 'Help us understand how visitors use the site, so we can improve it.', marketing: 'Marketing', marketingD: 'Used to show relevant ads and measure ad campaigns, here and on other sites.', always: 'Always on', policy: 'Privacy policy', oTitle: 'Your privacy choices', oBody: 'We use cookies for analytics and personalised ads. You can opt out of the sale or sharing of your personal information.', ok: 'OK', optout: 'Opt out', gpc: 'Your browser sent a Global Privacy Control signal, so marketing cookies are off.', settings: 'Cookie settings', cookies: 'Cookies', id: 'Your consent ID', name: 'Name', provider: 'Provider', purpose: 'Purpose', duration: 'Duration', by: 'Consent by Gladnod' },
@@ -242,6 +243,34 @@
   }
 
   /* ---------- Live banner on the customer's site ---------- */
+  /* How the banner was installed (plugin, GTM, npm...) and which site builder the page runs on.
+     Sent with each answer so the operator can see which integrations are used. No visitor data. */
+  var VIA = ['wordpress', 'gtm', 'npm', 'joomla', 'drupal', 'framer', 'webflow', 'shopify', 'snippet'];
+  function installedVia() {
+    if (typeof w.__gladnodGtm === 'function') return 'gtm';
+    var v = (me && me.getAttribute && me.getAttribute('data-gn-via')) || w.__gladnodVia;
+    if (VIA.indexOf(v) >= 0) return v;
+    return 'snippet';
+  }
+  function platform() {
+    try {
+      var g = d.querySelector('meta[name="generator" i]');
+      g = g ? (g.getAttribute('content') || '').toLowerCase() : '';
+      var names = ['wordpress', 'joomla', 'drupal', 'ghost', 'framer', 'wix', 'squarespace', 'webflow', 'tilda', 'hubspot', 'shopify'];
+      for (var i = 0; i < names.length; i++) if (g.indexOf(names[i]) >= 0) return names[i];
+      var de = d.documentElement;
+      if (de.getAttribute('data-wf-site')) return 'webflow';
+      if (w.Shopify && w.Shopify.shop) return 'shopify';
+      if (d.getElementById('allrecords') || w.tildaBrowserLang) return 'tilda';
+      if (w.wixBiSession || w.wixEmbedsAPI) return 'wix';
+      if (w.Static && w.Static.SQUARESPACE_CONTEXT) return 'squarespace';
+      if (d.getElementById('__framer-badge-container') || w.__framer_importFromPackage) return 'framer';
+      if (d.querySelector('link[href*="/wp-content/"],script[src*="/wp-content/"],script[src*="/wp-includes/"]')) return 'wordpress';
+      if (d.getElementById('__next') || w.__NEXT_DATA__) return 'nextjs';
+    } catch (e) { /* ignore */ }
+    return 'other';
+  }
+
   function readCookie() {
     var m = d.cookie.match(/(?:^|;\s*)gn_consent=([^;]+)/);
     if (!m) return null;
@@ -395,7 +424,7 @@
         (location.protocol === 'https:' ? '; Secure' : '') + (dom ? '; domain=' + dom : '');
       var lang = ui ? ui.lang : pickLang(cfg);
       shopify(c, false);
-      beacon({ k: cfg.key, id: id, c: short, mode: mode, lang: lang, h: cfg.hash, r: cfg.rev, u: location.pathname, hn: location.hostname, gpc: gpc ? 1 : 0, ck: cookieNames() });
+      beacon({ k: cfg.key, id: id, c: short, mode: mode, lang: lang, h: cfg.hash, r: cfg.rev, u: location.pathname, hn: location.hostname, gpc: gpc ? 1 : 0, ck: cookieNames(), via: installedVia(), pf: platform() });
       // Report cookies that tracking scripts set after consent, so the dashboard learns them.
       if (c.analytics || c.marketing || c.preferences) {
         var before = cookieNames().join(',');

@@ -441,3 +441,4 @@ table.data select { padding: 6px 10px; font-size: .88rem; border-radius: 10px; w
 .prose table.compare td:first-child { font-weight: 700; }
 .prose .cta-box { border: 2px solid var(--ink); border-radius: 18px; background: var(--yolk); padding: 22px 24px; margin: 32px 0; box-shadow: 4px 4px 0 var(--ink); }
 .prose .cta-box p { margin: 0 0 14px; }
+.panel .table-wrap + h3, .panel .table-wrap + div > h3 { margin-top: 28px; }

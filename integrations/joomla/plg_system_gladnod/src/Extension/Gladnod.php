@@ -74,7 +74,7 @@ final class Gladnod extends CMSPlugin implements SubscriberInterface
             return;
         }
 
-        $tag  = '<script src="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '" data-cfasync="false"></script>';
+        $tag  = '<script src="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '" data-cfasync="false" data-gn-via="joomla"></script>';
         $body = preg_replace('/<head(\s[^>]*)?>/i', '$0' . $tag, $body, 1, $count);
 
         if ($count === 1) {

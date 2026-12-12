@@ -13,15 +13,34 @@ admin.use('*', requireUser, requireSuperadmin);
 admin.get('/overview', async (c) => {
   const db = c.env.DB;
   const since = dayKey(now() - 29 * DAY);
-  const [users, sites, consents, plans, recent, top] = await db.batch([
+  const week = now() - 7 * DAY;
+  const answers30 = `LEFT JOIN (SELECT site_id, SUM(accept_all + reject_all + custom) AS n FROM consent_daily WHERE day >= ? GROUP BY site_id) a ON a.site_id = s.id`;
+  const [users, sites, consents, plans, recent, top, integrations, platforms, problems] = await db.batch([
     db.prepare('SELECT COUNT(*) AS n, SUM(created_at > ?) AS new30 FROM users').bind(now() - 30 * DAY),
     db.prepare('SELECT COUNT(*) AS n, SUM(last_seen_at > ?) AS live FROM sites').bind(now() - 7 * DAY),
     db.prepare('SELECT COALESCE(SUM(accept_all + reject_all + custom), 0) AS n, COALESCE(SUM(accept_all), 0) AS accept_all, COALESCE(SUM(reject_all), 0) AS reject_all FROM consent_daily WHERE day >= ?').bind(since),
     db.prepare('SELECT plan, COUNT(*) AS n, SUM(site_quota) AS quota FROM users GROUP BY plan'),
     db.prepare(`SELECT u.id, u.email, u.name, u.plan, u.site_quota, u.disabled, u.email_verified, u.created_at, u.last_login_at, COUNT(s.id) AS sites
       FROM users u LEFT JOIN sites s ON s.user_id = u.id GROUP BY u.id ORDER BY u.created_at DESC LIMIT 100`),
-    db.prepare(`SELECT s.domain, s.last_seen_at, u.email, COALESCE(SUM(d.accept_all + d.reject_all + d.custom), 0) AS n
+    db.prepare(`SELECT s.domain, s.via, s.platform, s.last_seen_at, u.email, COALESCE(SUM(d.accept_all + d.reject_all + d.custom), 0) AS n
       FROM sites s JOIN users u ON u.id = s.user_id LEFT JOIN consent_daily d ON d.site_id = s.id AND d.day >= ? GROUP BY s.id ORDER BY n DESC LIMIT 20`).bind(since),
+    // Per integration. "unknown" = no answer received yet, so the banner never said how it was installed.
+    // Shopify app sites count as Shopify from install, before the first answer.
+    db.prepare(`SELECT COALESCE(s.via, CASE WHEN sh.site_id IS NOT NULL THEN 'shopify' END, 'unknown') AS via,
+      COUNT(*) AS sites, COUNT(DISTINCT s.user_id) AS accounts,
+      COALESCE(SUM(s.last_seen_at > ?), 0) AS live,
+      COALESCE(SUM(s.published_at IS NOT NULL AND (s.last_seen_at IS NULL OR s.last_seen_at <= ?)), 0) AS quiet,
+      COALESCE(SUM(s.published_at IS NULL), 0) AS draft,
+      COALESCE(SUM(s.rejected_at > ?), 0) AS errors,
+      COALESCE(SUM(a.n), 0) AS answers, MAX(s.last_seen_at) AS last_seen
+      FROM sites s
+      LEFT JOIN (SELECT DISTINCT site_id FROM shopify_shops WHERE uninstalled_at IS NULL AND site_id IS NOT NULL) sh ON sh.site_id = s.id
+      ${answers30} GROUP BY 1 ORDER BY sites DESC, answers DESC`).bind(week, week, week, since),
+    db.prepare(`SELECT COALESCE(s.platform, 'unknown') AS platform, COUNT(*) AS sites, COUNT(DISTINCT s.user_id) AS accounts,
+      COALESCE(SUM(s.last_seen_at > ?), 0) AS live, COALESCE(SUM(a.n), 0) AS answers
+      FROM sites s ${answers30} GROUP BY 1 ORDER BY sites DESC, answers DESC`).bind(week, since),
+    db.prepare(`SELECT s.domain, s.via, s.rejected_host, s.rejected_at, u.email FROM sites s JOIN users u ON u.id = s.user_id
+      WHERE s.rejected_at > ? ORDER BY s.rejected_at DESC LIMIT 20`).bind(week),
   ]);
   const e = c.env;
   const setup = [
@@ -35,7 +54,7 @@ admin.get('/overview', async (c) => {
     ['Per-site consent limit (RL_SITE binding)', Boolean(e.RL_SITE)],
     ['APP_URL is https', e.APP_URL.startsWith('https://')],
   ];
-  return c.json({ setup, beta: billingOn(e) ? null : { maxSites: betaMaxSites(e) }, users: users.results[0], sites: sites.results[0], consents: consents.results[0], plans: plans.results, recent: recent.results.map((u: any) => ({ ...u, quota: siteQuota(e, u) })), top: top.results });
+  return c.json({ setup, beta: billingOn(e) ? null : { maxSites: betaMaxSites(e) }, users: users.results[0], sites: sites.results[0], consents: consents.results[0], plans: plans.results, recent: recent.results.map((u: any) => ({ ...u, quota: siteQuota(e, u) })), top: top.results, integrations: integrations.results, platforms: platforms.results, problems: problems.results });
 });
 
 /** Set how many sites an account may have (e.g. more than the beta limit for your own sites). */
