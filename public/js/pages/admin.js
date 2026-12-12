@@ -17,7 +17,14 @@ async function load() {
   for (const u of d.recent) {
     users.append(h('tr', {},
       h('td', {}, u.email, u.email_verified ? '' : h('span', { class: 'small muted' }, ' (unconfirmed)')),
-      h('td', {}, u.name), h('td', {}, `${u.plan}${u.plan === 'site' ? ` ×${u.site_quota}` : ''}`), h('td', {}, String(u.sites)),
+      h('td', {}, u.name), h('td', {}, `${u.plan}${u.plan === 'site' ? ` ×${u.site_quota}` : ''}`), h('td', {}, (() => {
+        const inp = h('input', { type: 'number', min: '1', max: '1000', value: String(u.quota), class: 'quota-input', 'aria-label': `Site limit for ${u.email}` });
+        const save = h('button', { type: 'button', class: 'btn btn-small', onclick: async () => {
+          try { await api(`/api/admin/users/${u.id}/quota`, { method: 'POST', body: { quota: Number(inp.value) } }); toast(`Limit set to ${inp.value}.`); load(); }
+          catch (e) { toast(e.message); }
+        } }, 'Save');
+        return h('span', { class: 'quota-edit' }, `${u.sites} of `, inp, save);
+      })()),
       h('td', {}, fmtDate(u.created_at)), h('td', {}, relTime(u.last_login_at)),
       h('td', {}, h('button', { type: 'button', class: `btn btn-small ${u.disabled ? '' : 'btn-danger'}`, onclick: async () => {
         try { await api(`/api/admin/users/${u.id}/disabled`, { method: 'POST', body: { disabled: !u.disabled } }); toast(u.disabled ? 'Enabled.' : 'Disabled.'); load(); }

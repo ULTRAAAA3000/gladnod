@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import type { AppEnv } from '../env';
 import { audit, requireSuperadmin, requireUser } from '../lib/security';
 import { DAY, dayKey, now } from '../lib/util';
-import { betaMaxSites, billingOn } from '../lib/plans';
+import { betaMaxSites, billingOn, siteQuota } from '../lib/plans';
 import { publishSite } from '../lib/banner';
 import { mailReady } from '../lib/mail';
 
@@ -35,7 +35,19 @@ admin.get('/overview', async (c) => {
     ['Per-site consent limit (RL_SITE binding)', Boolean(e.RL_SITE)],
     ['APP_URL is https', e.APP_URL.startsWith('https://')],
   ];
-  return c.json({ setup, beta: billingOn(e) ? null : { maxSites: betaMaxSites(e) }, users: users.results[0], sites: sites.results[0], consents: consents.results[0], plans: plans.results, recent: recent.results, top: top.results });
+  return c.json({ setup, beta: billingOn(e) ? null : { maxSites: betaMaxSites(e) }, users: users.results[0], sites: sites.results[0], consents: consents.results[0], plans: plans.results, recent: recent.results.map((u: any) => ({ ...u, quota: siteQuota(e, u) })), top: top.results });
+});
+
+/** Set how many sites an account may have (e.g. more than the beta limit for your own sites). */
+admin.post('/users/:id/quota', async (c) => {
+  const b = await c.req.json<any>().catch(() => ({}));
+  const quota = Math.floor(Number(b.quota));
+  if (!Number.isFinite(quota) || quota < 1 || quota > 1000) return c.json({ error: 'Enter a number from 1 to 1000.' }, 400);
+  const id = c.req.param('id');
+  const r = await c.env.DB.prepare('UPDATE users SET site_quota = ? WHERE id = ?').bind(quota, id).run();
+  if (!r.meta.changes) return c.json({ error: 'Account not found.' }, 404);
+  await audit(c.env, c.get('user')!.id, 'admin.site_quota', `${id}:${quota}`);
+  return c.json({ ok: true });
 });
 
 admin.post('/users/:id/disabled', async (c) => {

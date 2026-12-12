@@ -193,7 +193,7 @@ export function adminPage(env: Env, user: SessionUser) {
 <section class="panel"><h2>Banner scripts</h2><p class="sub">Rebuild every site’s banner script with the current settings, for example after moving to a new domain or setting CDN_URL.</p>
   <button class="btn" type="button" id="republish">Republish all banners</button> <span class="small muted" id="republish-status"></span></section>
 <section class="panel"><h2>Accounts</h2>
-  <div class="table-wrap"><table class="data admin-users"><thead><tr><th>Email</th><th>Name</th><th>Plan</th><th>Sites</th><th>Joined</th><th>Last sign-in</th><th>Status</th></tr></thead><tbody id="users"></tbody></table></div>
+  <div class="table-wrap"><table class="data admin-users"><thead><tr><th>Email</th><th>Name</th><th>Plan</th><th>Sites (limit)</th><th>Joined</th><th>Last sign-in</th><th>Status</th></tr></thead><tbody id="users"></tbody></table></div>
 </section>
 <section class="panel"><h2>Busiest sites, 30 days</h2>
   <div class="table-wrap"><table class="data"><thead><tr><th>Domain</th><th>Owner</th><th>Answers</th><th>Last seen</th></tr></thead><tbody id="top"></tbody></table></div>
