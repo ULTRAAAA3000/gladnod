@@ -100,12 +100,15 @@ webflow.get('/webflow/callback', async (c) => {
   const state = c.req.query('state');
   const code = c.req.query('code');
   const expected = cookie(c, STATE_COOKIE);
-  if (!code || !state || !expected || state !== expected) return problem(c, 'This link expired. Start again from Webflow.', 403);
+  // Installs started on gladnod.cc carry our state. Installs started in the Webflow Marketplace come
+  // without state (and without redirect_uri in the authorize link), so the token request leaves it out too.
+  const ours = Boolean(state);
+  if (!code || (ours && (!expected || state !== expected))) return problem(c, 'This link expired. Start again from Webflow.', 403);
   if (await limited(c, 'RL_API', 'webflow')) return problem(c, 'Too many attempts. Wait a minute and try again.');
   const res = await fetch(c.env.WEBFLOW_TOKEN_URL || 'https://api.webflow.com/oauth/access_token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
-    body: new URLSearchParams({ client_id: c.env.WEBFLOW_CLIENT_ID, client_secret: c.env.WEBFLOW_CLIENT_SECRET!, code, grant_type: 'authorization_code', redirect_uri: redirectUri(c.env) }),
+    body: new URLSearchParams({ client_id: c.env.WEBFLOW_CLIENT_ID, client_secret: c.env.WEBFLOW_CLIENT_SECRET!, code, grant_type: 'authorization_code', ...(ours ? { redirect_uri: redirectUri(c.env) } : {}) }),
   });
   const body = await res.json().catch(() => null) as { access_token?: string } | null;
   if (!res.ok || !body?.access_token) return problem(c, 'Webflow didn’t accept the sign-in. Try again.', 502);
