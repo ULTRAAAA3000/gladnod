@@ -1,0 +1,29 @@
+/* Gladnod inside the Shopify admin (embedded app). Builds on app.css. */
+.sh-body { background: var(--paper); }
+.sh { max-width: 1120px; margin: 0 auto; padding: 22px 20px 40px; }
+.sh-head { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+.sh-head h1 { font: 400 2rem/1 var(--display); margin: 0; }
+.sh-head .sub { margin: 4px 0 0; }
+.sh-face { width: 46px; height: 46px; flex: none; }
+.sh-pill { margin-left: auto; border: 2px solid var(--ink); border-radius: 999px; padding: 4px 14px; font-weight: 750; background: var(--yolk); }
+.sh-loading { font-weight: 650; }
+.sh-h2 { margin: 8px 0 14px; }
+.sh-steps { list-style: none; counter-reset: step; padding: 0; margin: 0 0 18px; display: grid; gap: 0; }
+.sh-steps li { counter-increment: step; display: grid; grid-template-columns: 34px 1fr auto; gap: 14px; align-items: center; padding: 16px 0; border-top: 2px solid var(--ink); }
+.sh-steps li:last-child { border-bottom: 2px solid var(--ink); }
+.sh-steps li::before { content: counter(step); width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--ink); background: var(--yolk); display: grid; place-items: center; font-weight: 800; }
+.sh-steps p { margin: 4px 0 0; color: var(--ink-2); font-size: .95rem; }
+.sh-plans { display: grid; grid-template-columns: 1fr 1fr; border: 2px solid var(--ink); border-radius: var(--r-l); overflow: hidden; }
+.sh-plans .plan { padding: 22px 24px 24px; }
+.sh-plans .price { font-size: 2.6rem; }
+.sh-plans .per { min-height: 0; }
+.sh-current { font-weight: 750; align-self: flex-start; border: 2px solid var(--ink); border-radius: 999px; padding: 4px 14px; background: var(--paper); }
+.sh-foot { margin-top: 18px; }
+.table-wrap { overflow-x: auto; margin-top: 14px; }
+@media (max-width: 760px) {
+  .sh-steps li { grid-template-columns: 34px 1fr; }
+  .sh-steps li .btn { grid-column: 2; justify-self: start; }
+  .sh-plans { grid-template-columns: 1fr; }
+  .sh-plans .plan + .plan { border-left: 0; border-top: 2px solid var(--ink); }
+  .stats { grid-template-columns: 1fr 1fr; }
+}

@@ -2,6 +2,7 @@ import type { Context, MiddlewareHandler } from 'hono';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import type { AppEnv, Env, SessionUser } from '../env';
 import { DAY, b64url, hmac, now, randomId, sha256 } from './util';
+import { validShop } from './shopify';
 
 const SESSION_TTL = 7 * DAY;
 
@@ -22,24 +23,27 @@ export const securityHeaders: MiddlewareHandler<AppEnv> = async (c, next) => {
     return;
   }
   const paddle = c.req.path.startsWith('/app/billing');
+  // The Shopify admin page is shown inside Shopify's admin, so only that store and admin.shopify.com may frame it.
+  const embedded = c.req.path === '/shopify';
+  const shop = embedded ? validShop(c.req.query('shop')) : null;
   const csp = [
     "default-src 'self'",
-    `script-src 'self' https://challenges.cloudflare.com${paddle ? ' https://cdn.paddle.com' : ''}`,
-    `style-src 'self'${paddle ? " 'unsafe-inline'" : ''}`,
-    "img-src 'self' data:",
+    `script-src 'self' https://challenges.cloudflare.com${paddle ? ' https://cdn.paddle.com' : ''}${embedded ? ' https://cdn.shopify.com' : ''}`,
+    `style-src 'self'${paddle || embedded ? " 'unsafe-inline'" : ''}`,
+    `img-src 'self' data:${embedded ? ' https://cdn.shopify.com' : ''}`,
     "font-src 'self'",
-    `connect-src 'self'${paddle ? ' https://*.paddle.com' : ''}`,
+    `connect-src 'self'${paddle ? ' https://*.paddle.com' : ''}${embedded ? ' https://*.shopify.com' : ''}`,
     `frame-src https://challenges.cloudflare.com${paddle ? ' https://*.paddle.com' : ''}`,
-    "frame-ancestors 'none'",
+    embedded ? `frame-ancestors ${shop ? `https://${shop}` : 'https://*.myshopify.com'} https://admin.shopify.com` : "frame-ancestors 'none'",
     "form-action 'self'",
     "base-uri 'none'",
     "object-src 'none'",
   ].join('; ');
   h.set('Content-Security-Policy', csp);
-  h.set('X-Frame-Options', 'DENY');
+  if (!embedded) h.set('X-Frame-Options', 'DENY');
   h.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   h.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()');
-  h.set('Cross-Origin-Opener-Policy', 'same-origin');
+  if (!embedded) h.set('Cross-Origin-Opener-Policy', 'same-origin');
   h.set('Cross-Origin-Resource-Policy', 'same-origin');
   if (isHttps(c.env)) h.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
   if (!h.has('Cache-Control')) h.set('Cache-Control', 'no-store');
@@ -48,7 +52,8 @@ export const securityHeaders: MiddlewareHandler<AppEnv> = async (c, next) => {
 /** CSRF: state-changing requests must come from our own origin with a JSON body. Cookies are also SameSite=Strict. */
 export const sameOrigin: MiddlewareHandler<AppEnv> = async (c, next) => {
   const m = c.req.method;
-  if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS' || isPublicEmbed(c.req.path) || c.req.path === '/api/billing/paddle-webhook') return next();
+  if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS' || isPublicEmbed(c.req.path) || c.req.path === '/api/billing/paddle-webhook'
+    || c.req.path === '/shopify/webhooks') return next();
   const origin = c.req.header('Origin');
   const expected = new URL(c.req.url).origin;
   const app = new URL(c.env.APP_URL).origin;

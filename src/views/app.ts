@@ -69,57 +69,7 @@ export function siteOverviewPage(env: Env, user: SessionUser, siteId: string) {
 }
 
 export function siteBannerPage(env: Env, user: SessionUser, siteId: string) {
-  return siteShell(env, user, siteId, 'banner', html`
-<div class="designer">
-  <form id="designer" novalidate>
-    <div class="panel"><h2>Rules</h2>
-      <div class="field"><span class="label">Who sees which banner</span>${seg('mode', [['optin', 'Opt-in (EU, UK)'], ['optout', 'Opt-out (US)'], ['auto', 'Automatic']])}
-        <span class="hint" id="mode-hint"></span></div>
-      <div class="field"><span class="label">Categories you use</span>
-        <label class="check"><input type="checkbox" name="cat-preferences"> Preferences</label>
-        <label class="check"><input type="checkbox" name="cat-analytics"> Analytics</label>
-        <label class="check"><input type="checkbox" name="cat-marketing"> Marketing</label>
-        <span class="hint">Necessary cookies are always on and need no consent.</span></div>
-      <div class="field"><label class="check"><input type="checkbox" name="gcm"> Google Consent Mode v2</label>
-        <label class="check"><input type="checkbox" name="gpc"> Honour Global Privacy Control</label></div>
-      <div class="field"><label for="expiryDays">Ask again after</label>
-        <select id="expiryDays" name="expiryDays"><option value="90">3 months</option><option value="182">6 months</option><option value="365">12 months</option><option value="395">13 months (maximum)</option></select></div>
-    </div>
-    <div class="panel"><h2>Look</h2>
-      <div class="field"><span class="label">Layout</span>${seg('layout', [['box', 'Corner box'], ['bar', 'Bottom bar'], ['modal', 'Centre']])}</div>
-      <div class="field" id="position-field"><span class="label">Corner</span>${seg('position', [['left', 'Left'], ['right', 'Right']])}</div>
-      <div class="field"><span class="label">Theme</span>${seg('theme', [['light', 'Light'], ['yolk', 'Yolk'], ['dark', 'Dark']])}</div>
-      <div class="field"><label for="accent">Button colour</label>
-        <div class="row-actions"><input type="color" id="accent-picker" aria-label="Pick button colour"><input id="accent" name="accent" maxlength="7" pattern="#[0-9A-Fa-f]{6}"></div>${err('accent')}</div>
-      <div class="field"><label for="radius">Corner roundness <span class="hint" id="radius-val"></span></label><input type="range" id="radius" name="radius" min="0" max="28" step="1"></div>
-      <div class="field"><label class="check"><input type="checkbox" name="icon"> Show the Nod face in the banner</label>
-        <label class="check"><input type="checkbox" name="reopen"> Settings button after the visitor answers</label>
-        <span class="hint">If you turn the button off, add a link with <code>data-gn-open</code> to your footer.</span></div>
-    </div>
-    <div class="panel"><h2>Words</h2>
-      <div class="field"><label for="lang">Language</label>
-        <select id="lang" name="lang"><option value="auto">Visitor’s language (recommended)</option>${LANGS.map((l) => html`<option value="${l}">${LANG_NAMES[l]} only</option>`)}</select></div>
-      <div class="field"><label for="policyUrl">Privacy or cookie policy link</label><input id="policyUrl" name="policyUrl" type="url" placeholder="https://shop.com/privacy" maxlength="300">${err('policyUrl')}</div>
-      <details class="lang-texts"><summary>Change the title and text</summary>
-        <div class="field"><label for="text-lang">Text for</label><select id="text-lang">${LANGS.map((l) => html`<option value="${l}">${LANG_NAMES[l]}</option>`)}</select></div>
-        <div class="field"><label for="text-title">Title</label><input id="text-title" maxlength="80"></div>
-        <div class="field"><label for="text-body">Text</label><textarea id="text-body" maxlength="600"></textarea><span class="hint">Leave empty to use our wording.</span></div>
-      </details>
-    </div>
-    <div class="form-error" id="form-error" role="alert" tabindex="-1"></div>
-    <div class="row-actions"><button class="btn btn-primary" type="submit">Save and publish</button><span class="small muted" id="published-at"></span></div>
-  </form>
-  <div class="preview-col">
-    <div class="preview-tools">
-      <b>Preview</b>
-      <div class="row-actions">
-        <select id="preview-lang" aria-label="Preview language">${LANGS.map((l) => html`<option value="${l}">${LANG_NAMES[l]}</option>`)}</select>
-        ${seg('preview-view', [['main', 'Banner'], ['prefs', 'Settings']])}
-      </div>
-    </div>
-    <div class="preview-stage" id="preview-stage" aria-label="Banner preview"><div class="fake" aria-hidden="true">Your website<i></i><i></i><i></i></div></div>
-  </div>
-</div>`, ['/b/core.js', '/js/pages/site-banner.js']);
+  return siteShell(env, user, siteId, 'banner', bannerDesigner(), ['/b/core.js', '/js/pages/site-banner.js']);
 }
 
 export function siteCookiesPage(env: Env, user: SessionUser, siteId: string) {
@@ -245,3 +195,56 @@ export function adminPage(env: Env, user: SessionUser) {
   <div class="table-wrap"><table class="data"><thead><tr><th>Domain</th><th>Owner</th><th>Answers</th><th>Last seen</th></tr></thead><tbody id="top"></tbody></table></div>
 </section>`, ['/js/pages/admin.js']);
 }
+
+/** Banner designer form + live preview. Used by the dashboard and the Shopify app page. */
+export const bannerDesigner = () => html`
+<div class="designer">
+  <form id="designer" novalidate>
+    <div class="panel"><h2>Rules</h2>
+      <div class="field"><span class="label">Who sees which banner</span>${seg('mode', [['optin', 'Opt-in (EU, UK)'], ['optout', 'Opt-out (US)'], ['auto', 'Automatic']])}
+        <span class="hint" id="mode-hint"></span></div>
+      <div class="field"><span class="label">Categories you use</span>
+        <label class="check"><input type="checkbox" name="cat-preferences"> Preferences</label>
+        <label class="check"><input type="checkbox" name="cat-analytics"> Analytics</label>
+        <label class="check"><input type="checkbox" name="cat-marketing"> Marketing</label>
+        <span class="hint">Necessary cookies are always on and need no consent.</span></div>
+      <div class="field"><label class="check"><input type="checkbox" name="gcm"> Google Consent Mode v2</label>
+        <label class="check"><input type="checkbox" name="gpc"> Honour Global Privacy Control</label></div>
+      <div class="field"><label for="expiryDays">Ask again after</label>
+        <select id="expiryDays" name="expiryDays"><option value="90">3 months</option><option value="182">6 months</option><option value="365">12 months</option><option value="395">13 months (maximum)</option></select></div>
+    </div>
+    <div class="panel"><h2>Look</h2>
+      <div class="field"><span class="label">Layout</span>${seg('layout', [['box', 'Corner box'], ['bar', 'Bottom bar'], ['modal', 'Centre']])}</div>
+      <div class="field" id="position-field"><span class="label">Corner</span>${seg('position', [['left', 'Left'], ['right', 'Right']])}</div>
+      <div class="field"><span class="label">Theme</span>${seg('theme', [['light', 'Light'], ['yolk', 'Yolk'], ['dark', 'Dark']])}</div>
+      <div class="field"><label for="accent">Button colour</label>
+        <div class="row-actions"><input type="color" id="accent-picker" aria-label="Pick button colour"><input id="accent" name="accent" maxlength="7" pattern="#[0-9A-Fa-f]{6}"></div>${err('accent')}</div>
+      <div class="field"><label for="radius">Corner roundness <span class="hint" id="radius-val"></span></label><input type="range" id="radius" name="radius" min="0" max="28" step="1"></div>
+      <div class="field"><label class="check"><input type="checkbox" name="icon"> Show the Nod face in the banner</label>
+        <label class="check"><input type="checkbox" name="reopen"> Settings button after the visitor answers</label>
+        <span class="hint">If you turn the button off, add a link with <code>data-gn-open</code> to your footer.</span></div>
+    </div>
+    <div class="panel"><h2>Words</h2>
+      <div class="field"><label for="lang">Language</label>
+        <select id="lang" name="lang"><option value="auto">Visitor’s language (recommended)</option>${LANGS.map((l) => html`<option value="${l}">${LANG_NAMES[l]} only</option>`)}</select></div>
+      <div class="field"><label for="policyUrl">Privacy or cookie policy link</label><input id="policyUrl" name="policyUrl" type="url" placeholder="https://shop.com/privacy" maxlength="300">${err('policyUrl')}</div>
+      <details class="lang-texts"><summary>Change the title and text</summary>
+        <div class="field"><label for="text-lang">Text for</label><select id="text-lang">${LANGS.map((l) => html`<option value="${l}">${LANG_NAMES[l]}</option>`)}</select></div>
+        <div class="field"><label for="text-title">Title</label><input id="text-title" maxlength="80"></div>
+        <div class="field"><label for="text-body">Text</label><textarea id="text-body" maxlength="600"></textarea><span class="hint">Leave empty to use our wording.</span></div>
+      </details>
+    </div>
+    <div class="form-error" id="form-error" role="alert" tabindex="-1"></div>
+    <div class="row-actions"><button class="btn btn-primary" type="submit">Save and publish</button><span class="small muted" id="published-at"></span></div>
+  </form>
+  <div class="preview-col">
+    <div class="preview-tools">
+      <b>Preview</b>
+      <div class="row-actions">
+        <select id="preview-lang" aria-label="Preview language">${LANGS.map((l) => html`<option value="${l}">${LANG_NAMES[l]}</option>`)}</select>
+        ${seg('preview-view', [['main', 'Banner'], ['prefs', 'Settings']])}
+      </div>
+    </div>
+    <div class="preview-stage" id="preview-stage" aria-label="Banner preview"><div class="fake" aria-hidden="true">Your website<i></i><i></i><i></i></div></div>
+  </div>
+</div>`;
