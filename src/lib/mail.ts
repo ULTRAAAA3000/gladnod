@@ -116,16 +116,27 @@ function plain(env: Env, b: Block): string {
 
 export const build = (env: Env, subject: string, preheader: string, b: Block): Mail => ({ subject, html: layout(env, preheader, b), text: plain(env, b) });
 
+/**
+ * First name for a greeting. The name is whatever someone typed at sign-up, and the code
+ * mail goes to an address they typed too, so anything that looks like a link, an address
+ * or markup is dropped: our mails must not carry a stranger's message.
+ */
+export function greetName(name: string, fallback: string): string {
+  const first = String(name || '').trim().split(/\s+/)[0] || '';
+  if (!first || first.length > 24 || /[./:@<>\\&#%=?_\d]|www|http/i.test(first)) return fallback;
+  return first;
+}
+
 export const emails = {
   verifyCode: (env: Env, name: string, code: string) => build(env, `${code} is your ${env.APP_NAME} code`, `Your code: ${code}. It works for 15 minutes.`, {
-    heading: `Hi ${name.split(' ')[0] || 'there'}, here’s your code`,
+    heading: `Hi ${greetName(name, 'there')}, here’s your code`,
     intro: `Type this code on the ${env.APP_NAME} page to confirm your email address.`,
     code,
     after: ['The code works for 15 minutes.'],
     small: `If you didn’t create a ${env.APP_NAME} account, ignore this email. Nobody can use the account without this code.`,
   }),
   welcome: (env: Env, name: string) => build(env, `Welcome to ${env.APP_NAME}`, 'Your email is confirmed. Add your first site in two minutes.', {
-    heading: `Welcome aboard, ${name.split(' ')[0] || 'friend'}!`,
+    heading: `Welcome aboard, ${greetName(name, 'friend')}!`,
     intro: 'Your email is confirmed. Three steps and your site has a banner that takes no for an answer:',
     after: ['1. Add your site’s domain.', '2. Style the banner and publish it.', '3. Paste one line into your site’s <head>, or install our WordPress plugin.'],
     button: { url: `${env.APP_URL.replace(/\/$/, '')}/app`, label: 'Open your dashboard' },

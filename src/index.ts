@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import type { AppEnv, Env } from './env';
-import { isSuperadmin, loadSession, requireUser, sameOrigin, securityHeaders } from './lib/security';
+import { isPublicEmbed, isSuperadmin, loadSession, requireUser, sameOrigin, securityHeaders } from './lib/security';
 import { dailyMaintenance } from './lib/maintenance';
 import { billingOn } from './lib/plans';
 import { ensureSchema } from './lib/schema';
@@ -50,6 +50,16 @@ app.use('*', async (c, next) => {
   if (!c.env.APP_URL) c.env.APP_URL = new URL(c.req.url).origin;
   return next();
 });
+// The CDN host (CDN_URL, e.g. cdn.gladnod.cc with /api/* routed here) serves only what customer
+// sites load: banner scripts and the consent beacon. The dashboard API and pages answer only on APP_URL.
+app.use('*', async (c, next) => {
+  if (!c.env.CDN_URL) return next();
+  const host = new URL(c.req.url).hostname;
+  let cdn = '';
+  try { cdn = new URL(c.env.CDN_URL).hostname; } catch { /* bad setting: ignore */ }
+  if (cdn && host === cdn && host !== new URL(c.env.APP_URL).hostname && !isPublicEmbed(c.req.path)) return c.text('Not found.', 404);
+  return next();
+});
 // Pages on the old workers.dev address move to the main domain. Banner scripts (/s/),
 // consent beacons and webhooks (/api/) keep working there for sites installed earlier.
 // Preview versions (<id>-gladnod.<account>.workers.dev) are left alone.
@@ -67,7 +77,8 @@ app.use('*', async (c, next) => {
 app.use('*', async (c, next) => {
   const url = new URL(c.req.url);
   if ((c.req.method === 'GET' || c.req.method === 'HEAD') && url.pathname.length > 1 && url.pathname.endsWith('/') && !/^\/(api|s)\//.test(url.pathname)) {
-    return c.redirect(`${url.pathname.replace(/\/+$/, '') || '/'}${url.search}`, 301);
+    // Leading slashes collapse to one: "//evil.com/" must not become a protocol-relative redirect.
+    return c.redirect(`/${url.pathname.replace(/^\/+/, '').replace(/\/+$/, '')}${url.search}`, 301);
   }
   await next();
   if (url.hostname !== new URL(c.env.APP_URL).hostname && !url.hostname.startsWith('localhost') && url.hostname !== '127.0.0.1') {

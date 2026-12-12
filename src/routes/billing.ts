@@ -39,7 +39,7 @@ billing.post('/paddle-webhook', async (c) => {
   if (!parts.ts || !parts.h1 || !Number.isFinite(ts) || Math.abs(Date.now() / 1000 - ts) > 300) return c.json({ error: 'Bad signature.' }, 401);
   if (!safeEqual(await hmacHex(secret, `${parts.ts}:${raw}`), parts.h1)) return c.json({ error: 'Bad signature.' }, 401);
 
-  const evt = JSON.parse(raw) as { event_type: string; data: any };
+  const evt = JSON.parse(raw) as { event_type: string; occurred_at?: string; data: any };
   if (!evt.event_type?.startsWith('subscription.')) return c.json({ ok: true });
   const d = evt.data;
   const userId = d?.custom_data?.user_id;
@@ -48,8 +48,15 @@ billing.post('/paddle-webhook', async (c) => {
   // custom_data.user_id comes from the browser at checkout, so anyone can put
   // another user's id there. Only the subscription already linked to the account
   // may change it; a new subscription may link only while none is linked.
-  const owner = await env.DB.prepare('SELECT paddle_subscription_id FROM users WHERE id = ?').bind(userId).first<{ paddle_subscription_id: string | null }>();
+  const owner = await env.DB.prepare('SELECT paddle_subscription_id, paddle_event_at FROM users WHERE id = ?').bind(userId)
+    .first<{ paddle_subscription_id: string | null; paddle_event_at: number | null }>();
   if (!owner) return c.json({ ok: true });
+  // Paddle may deliver events out of order and retries them: an older event must not undo a newer one.
+  const at = Date.parse(String(evt.occurred_at || '')) || Date.now();
+  if (owner.paddle_event_at && at < owner.paddle_event_at) {
+    await audit(env, userId, 'billing.ignored_stale_event', String(evt.event_type).slice(0, 64));
+    return c.json({ ok: true });
+  }
   if (owner.paddle_subscription_id && owner.paddle_subscription_id !== d.id) {
     await audit(env, userId, 'billing.ignored_foreign_subscription', String(d.id ?? '').slice(0, 64));
     return c.json({ ok: true });
@@ -65,8 +72,8 @@ billing.post('/paddle-webhook', async (c) => {
     else if (site) { plan = 'site'; quota = Math.max(1, Math.min(49, Number(site.quantity) || 1)); }
     else return c.json({ ok: true });
   }
-  await env.DB.prepare('UPDATE users SET plan = ?, plan_status = ?, site_quota = ?, paddle_customer_id = ?, paddle_subscription_id = ? WHERE id = ?')
-    .bind(plan, status, quota, d.customer_id ?? null, status === 'canceled' ? null : d.id ?? null, userId).run();
+  await env.DB.prepare('UPDATE users SET plan = ?, plan_status = ?, site_quota = ?, paddle_customer_id = ?, paddle_subscription_id = ?, paddle_event_at = ? WHERE id = ?')
+    .bind(plan, status, quota, d.customer_id ?? null, status === 'canceled' ? null : d.id ?? null, at, userId).run();
   await audit(env, userId, `billing.${evt.event_type}`, `${plan}:${quota}`);
   // Re-publish banners so the "Gladnod" badge follows the plan.
   const sites = await env.DB.prepare('SELECT id, key, user_id, config, revision, domain FROM sites WHERE user_id = ?').bind(userId).all<any>();
