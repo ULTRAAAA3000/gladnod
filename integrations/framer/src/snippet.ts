@@ -10,7 +10,7 @@ export function scriptUrl(input: string): string | null {
   return `https://${m[1].toLowerCase()}/s/${m[2].toLowerCase()}.js`
 }
 
-export const tag = (url: string) => `<script src="${url}" data-cfasync="false"></script>`
+export const tag = (url: string) => `<script src="${url}" data-cfasync="false" data-gn-via="framer"></script>`
 
 /** The script URL in HTML this plugin set earlier, if any. */
 export function urlInHtml(html: string | null | undefined): string | null {

@@ -12,7 +12,7 @@
 		<downloads>
 			<downloadurl type="full" format="zip">https://gladnod.cc/downloads/plg_system_gladnod.zip</downloadurl>
 		</downloads>
-		<sha256>b1671163d4de5a15affaeb467771825b5ad54d9383dab175f9316b851be4542b</sha256>
+		<sha256>e20957623d2f3d75840ace6caf04663f85352ed16baf09ba5e9023b276ac5f90</sha256>
 		<targetplatform name="joomla" version="(4|5|6)\..*"/>
 		<php_minimum>8.1</php_minimum>
 	</update>

@@ -79,7 +79,11 @@ async function noteRejected(env: Env, siteId: string, host: string) {
   const prev = await env.FILES.head(key);
   if (prev && prev.uploaded.getTime() > now() - 10 * 60 * 1000) return;
   await env.FILES.put(key, JSON.stringify({ host: host.slice(0, 253), at: now() }), { httpMetadata: { contentType: 'application/json' } });
+  await env.DB.prepare('UPDATE sites SET rejected_at = ?, rejected_host = ? WHERE id = ?').bind(now(), host.slice(0, 253) || null, siteId).run();
 }
+
+export const VIAS = ['wordpress', 'gtm', 'npm', 'joomla', 'drupal', 'framer', 'webflow', 'shopify', 'snippet'];
+export const PLATFORMS = ['wordpress', 'shopify', 'wix', 'squarespace', 'webflow', 'framer', 'tilda', 'ghost', 'joomla', 'drupal', 'hubspot', 'nextjs', 'other'];
 
 embed.post('/api/v1/consent', async (c) => saveConsent(c, await c.req.text()));
 
@@ -102,7 +106,7 @@ async function saveConsent(c: Context<AppEnv>, raw: string): Promise<Response> {
   if (typeof b?.k !== 'string' || !/^[a-z2-9]{6,16}$/.test(b.k)) return c.body(null, 400);
   if (typeof b.id !== 'string' || !/^[A-Za-z0-9_-]{16,40}$/.test(b.id)) return c.body(null, 400);
 
-  const site = await c.env.DB.prepare(`SELECT s.id, s.domain, s.extra_domains, s.revision, s.last_seen_at, u.plan FROM sites s JOIN users u ON u.id = s.user_id
+  const site = await c.env.DB.prepare(`SELECT s.id, s.domain, s.extra_domains, s.revision, s.last_seen_at, s.via, s.platform, u.plan FROM sites s JOIN users u ON u.id = s.user_id
     WHERE s.key = ? AND u.disabled = 0`).bind(b.k).first<any>();
   if (!site) return c.body(null, 404);
   // Per-site ceiling on top of the per-visitor limit, so a botnet with many
@@ -172,7 +176,12 @@ async function saveConsent(c: Context<AppEnv>, raw: string): Promise<Response> {
       typeof b.h === 'string' ? b.h.slice(0, 16) : null, Number.isInteger(b.r) ? b.r : site.revision, url || null,
       String((c.req.raw as any).cf?.country || '').slice(0, 2) || null, browserOf(c.req.header('User-Agent') || ''), t));
   }
-  if (!site.last_seen_at || site.last_seen_at < t - 3600_000) stmts.push(db.prepare('UPDATE sites SET last_seen_at = ? WHERE id = ?').bind(t, site.id));
+  const via = VIAS.includes(b.via) ? b.via : null;
+  const pf = PLATFORMS.includes(b.pf) ? b.pf : null;
+  const moved = (via && via !== site.via) || (pf && pf !== site.platform);
+  if (moved || !site.last_seen_at || site.last_seen_at < t - 3600_000) {
+    stmts.push(db.prepare('UPDATE sites SET last_seen_at = ?, via = COALESCE(?, via), platform = COALESCE(?, platform) WHERE id = ?').bind(t, via, pf, site.id));
+  }
 
   stmts.push(...cookieStmts);
   await db.batch(stmts);

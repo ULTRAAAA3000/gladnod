@@ -45,7 +45,7 @@ export function keyFromSnippet(input: string, env: Env): string | null {
 /** The inline script Webflow serves in <head>: loads the banner first, before other scripts. */
 export function loaderSource(env: Env, key: string) {
   const src = scriptUrl(env, key);
-  return `(function(d){if(window.Gladnod)return;var h=d.head||d.documentElement,s=d.createElement('script');s.src=${JSON.stringify(src)};s.async=false;s.setAttribute('data-cfasync','false');h.insertBefore(s,h.firstChild)})(document);`;
+  return `(function(d){if(window.Gladnod)return;var h=d.head||d.documentElement,s=d.createElement('script');s.src=${JSON.stringify(src)};s.async=false;s.setAttribute('data-cfasync','false');s.setAttribute('data-gn-via','webflow');h.insertBefore(s,h.firstChild)})(document);`;
 }
 
 async function wf(env: Env, token: string, path: string, init: RequestInit = {}) {

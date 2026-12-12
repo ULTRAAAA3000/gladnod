@@ -40,6 +40,7 @@ export function loadGladnod({ siteKey, server } = {}) {
     s = document.createElement('script');
     s.src = src;
     s.async = false;
+    s.setAttribute('data-gn-via', 'npm');
     s.addEventListener('load', ready);
     s.addEventListener('error', () => { loading = null; reject(new Error('Gladnod: the banner script did not load: ' + src)); });
     document.head.insertBefore(s, document.head.firstChild);

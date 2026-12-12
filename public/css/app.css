@@ -433,3 +433,4 @@ table.data select { padding: 6px 10px; font-size: .88rem; border-radius: 10px; w
 .csp-note { margin: .6rem 0 0; }
 .csp-note summary { cursor: pointer; font-size: .88rem; color: var(--muted, #555); }
 .csp-note p { margin: .4rem 0 0; }
+.panel .table-wrap + h3, .panel .table-wrap + div > h3 { margin-top: 28px; }

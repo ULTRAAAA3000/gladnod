@@ -195,6 +195,16 @@ export function adminPage(env: Env, user: SessionUser) {
   <div class="stat"><span class="n" id="a-consents">0</span><span class="l">Answers, 30 days</span></div>
   <div class="stat"><span class="n" id="a-mrr">€0</span><span class="l">Monthly revenue (est.)</span></div>
 </div>
+<section class="panel"><h2>Integrations</h2>
+  <p class="sub">How each banner was installed, as the banner reports it with every answer. “Not reported yet” means the site has had no answers since this was added. Live = answers in the last 7 days; silent = published but no answers in 7 days; errors = answers refused in 7 days because the page was on a domain the site doesn’t list.</p>
+  <div class="table-wrap"><table class="data admin-int"><thead><tr><th>Integration</th><th>Health</th><th>Sites</th><th>Accounts</th><th>Live</th><th>Silent</th><th>Not published</th><th>Errors</th><th>Answers, 30 days</th><th>Last answer</th></tr></thead><tbody id="integrations"></tbody></table></div>
+  <h3>Site builders</h3>
+  <p class="sub">Which platform the customer’s site runs on, whatever way the banner was installed.</p>
+  <div class="table-wrap"><table class="data"><thead><tr><th>Platform</th><th>Sites</th><th>Accounts</th><th>Live</th><th>Answers, 30 days</th></tr></thead><tbody id="platforms"></tbody></table></div>
+  <div id="problems-wrap" hidden><h3>Wrong-domain answers, 7 days</h3>
+  <p class="sub">The banner ran on a domain the site doesn’t list, so answers were not saved. Usually a staging site or a new domain the owner should add.</p>
+  <div class="table-wrap"><table class="data"><thead><tr><th>Site</th><th>Owner</th><th>Integration</th><th>Seen on</th><th>When</th></tr></thead><tbody id="problems"></tbody></table></div></div>
+</section>
 <section class="panel"><h2>Launch checklist</h2><ul id="setup"></ul></section>
 <section class="panel"><h2>Banner scripts</h2><p class="sub">Rebuild every site’s banner script with the current settings, for example after moving to a new domain or setting CDN_URL.</p>
   <button class="btn" type="button" id="republish">Republish all banners</button> <span class="small muted" id="republish-status"></span></section>
@@ -202,7 +212,7 @@ export function adminPage(env: Env, user: SessionUser) {
   <div class="table-wrap"><table class="data admin-users"><thead><tr><th>Email</th><th>Name</th><th>Plan</th><th>Sites (limit)</th><th>Joined</th><th>Last sign-in</th><th>Status</th></tr></thead><tbody id="users"></tbody></table></div>
 </section>
 <section class="panel"><h2>Busiest sites, 30 days</h2>
-  <div class="table-wrap"><table class="data"><thead><tr><th>Domain</th><th>Owner</th><th>Answers</th><th>Last seen</th></tr></thead><tbody id="top"></tbody></table></div>
+  <div class="table-wrap"><table class="data"><thead><tr><th>Domain</th><th>Owner</th><th>Integration</th><th>Answers</th><th>Last seen</th></tr></thead><tbody id="top"></tbody></table></div>
 </section>`, ['/js/pages/admin.js']);
 }
 

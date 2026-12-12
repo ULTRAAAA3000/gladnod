@@ -26,8 +26,8 @@ function watch(page, label, allowCsp = false) {
 
 /** A fake customer website served by Playwright under DOMAIN, loading the real Gladnod script. */
 const customerHtml = (key, lang = 'en') => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Juniper Bakery</title>
-<script src="${BASE}/s/${key}.js"></script>
+<title>Juniper Bakery</title><meta name="generator" content="WordPress 6.9">
+<script src="${BASE}/s/${key}.js" data-gn-via="wordpress"></script>
 <script type="text/plain" data-gn="analytics">window.__analyticsRan = true; document.cookie = '_ga=GA1.1.123; path=/';</script>
 <script type="text/plain" data-gn="marketing">window.__marketingRan = true;</script>
 <style>body{font:18px system-ui;margin:0;padding:40px;background:#fafafa}h1{font-size:44px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.grid div{height:160px;border-radius:12px;background:#eee}</style>
@@ -216,6 +216,16 @@ try {
     await shot(a, `${name}-desktop`);
   }
   assert((await a.textContent('#a-users')) !== '0', 'admin overview loads');
+  // Integrations: the banner reported how it was installed and the site builder; wrong-domain answers show as errors.
+  const bad = await fetch(`${BASE}/api/v1/consent`, { method: 'POST', headers: { Origin: 'http://staging.example.org' }, body: JSON.stringify({ k: key, id: 'wrongdomain0123456789', c: { a: 1, m: 1, p: 1 } }) });
+  assert(bad.status === 403, 'answer from an unlisted domain refused');
+  await a.reload();
+  await a.waitForFunction(() => document.querySelector('#integrations').textContent.includes('WordPress plugin') && !document.querySelector('#problems-wrap').hidden, null, { timeout: 10000 });
+  const intRow = await a.locator('#integrations tr', { hasText: 'WordPress plugin' }).first().textContent();
+  assert(/errors/.test(intRow), 'integration row shows the error');
+  assert((await a.textContent('#platforms')).includes('WordPress'), 'platform reported');
+  assert((await a.textContent('#problems')).includes('staging.example.org'), 'wrong domain listed');
+  await shot(a, '16b-admin-integrations-desktop');
   ok('settings, billing, account and admin pages render');
 
   // 10. Mobile screenshots of the dashboard and landing.
