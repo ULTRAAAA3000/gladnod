@@ -1,0 +1,246 @@
+import { html, raw } from 'hono/html';
+import type { Env, SessionUser } from '../env';
+import { LANGS } from '../lib/banner';
+import { appShell, face } from './layout';
+
+const LANG_NAMES: Record<string, string> = {
+  en: 'English', de: 'Deutsch', fr: 'Français', es: 'Español', it: 'Italiano', nl: 'Nederlands', pl: 'Polski', cs: 'Čeština', pt: 'Português', sv: 'Svenska', da: 'Dansk',
+};
+const err = (name: string) => html`<span class="error" id="${name}-error" hidden></span>`;
+const seg = (name: string, opts: [string, string][]) =>
+  html`<div class="seg" role="radiogroup">${opts.map(([v, l]) => html`<label><input type="radio" name="${name}" value="${v}"><span>${l}</span></label>`)}</div>`;
+
+function verifyNotice(user: SessionUser) {
+  return user.email_verified ? '' : html`<div class="notice" id="verify-notice"><p>Confirm your email so we can reach you about billing. We sent a link to <b>${user.email}</b>.</p>
+  <button class="btn btn-small" type="button" id="resend-verify">Send the link again</button></div>`;
+}
+
+export function sitesPage(env: Env, user: SessionUser) {
+  return appShell(env, user, 'sites', 'Sites', html`
+${verifyNotice(user)}
+<div class="page-head"><div><h1>Your sites</h1><p class="sub" id="quota-line">&nbsp;</p></div></div>
+<div id="sites-empty" class="empty" hidden>
+  ${face()}<h2>Add your first site.</h2><p class="muted">Type the domain where the banner should appear. You can restyle the banner afterwards.</p>
+</div>
+<form id="add-site" class="add-form panel" novalidate>
+  <div class="form-error" id="form-error" role="alert" tabindex="-1"></div>
+  <div class="field"><label for="domain">Domain</label><input id="domain" name="domain" placeholder="shop.com" autocomplete="off" required>${err('domain')}</div>
+  <div class="field"><label for="site-name">Name <span class="hint">Optional, for your own list.</span></label><input id="site-name" name="name" placeholder="My shop" maxlength="80"></div>
+  <div class="field"><span class="label">&nbsp;</span><button class="btn btn-primary" type="submit">Add site</button></div>
+</form>
+<ul class="site-list" id="site-list" aria-label="Sites"></ul>`, ['/js/pages/sites.js']);
+}
+
+type Tab = 'overview' | 'banner' | 'cookies' | 'log' | 'settings';
+function siteShell(env: Env, user: SessionUser, siteId: string, tab: Tab, content: unknown, scripts: string[]) {
+  const tabs: [Tab, string, string][] = [
+    ['overview', '', 'Install & stats'], ['banner', '/banner', 'Banner'], ['cookies', '/cookies', 'Cookies'], ['log', '/log', 'Consent log'], ['settings', '/settings', 'Settings'],
+  ];
+  return appShell(env, user, 'sites', 'Site', html`
+<a class="crumb" href="/app">All sites</a>
+<div class="page-head"><div><h1 id="site-title">&nbsp;</h1><p class="sub" id="site-domain">&nbsp;</p></div></div>
+<nav class="tabs" aria-label="Site sections">
+  ${tabs.map(([k, p, l]) => html`<a href="/app/sites/${siteId}${p}" ${k === tab ? raw('aria-current="page"') : ''}>${l}</a>`)}
+</nav>
+<div id="site-root" data-site-id="${siteId}">${content}</div>`, ['/js/pages/site-common.js', ...scripts]);
+}
+
+export function siteOverviewPage(env: Env, user: SessionUser, siteId: string) {
+  return siteShell(env, user, siteId, 'overview', html`
+<section class="panel" aria-labelledby="install-h">
+  <h2 id="install-h">Install</h2>
+  <p class="sub">Paste this as the first line inside <code>&lt;head&gt;</code> on every page. Then <a href="/docs#block">mark your tracking scripts</a> so they wait for consent.</p>
+  <div class="code-box"><span id="snippet"></span><button class="btn btn-small" type="button" id="copy-snippet">Copy</button></div>
+  <p class="status-line" id="live-status"><span class="dot wait"></span><span>Checking…</span></p>
+</section>
+<div class="stats" id="stats">
+  <div class="stat hi"><span class="n" id="s-total">0</span><span class="l">Answers, last 30 days</span></div>
+  <div class="stat"><span class="n" id="s-all">0%</span><span class="l">Accepted all</span></div>
+  <div class="stat"><span class="n" id="s-none">0%</span><span class="l">Rejected all</span></div>
+  <div class="stat"><span class="n" id="s-custom">0%</span><span class="l">Chose some</span></div>
+</div>
+<section class="panel" aria-labelledby="chart-h">
+  <h2 id="chart-h">Answers per day</h2>
+  <div class="legend"><span><i class="a"></i>Accepted all</span><span><i class="c"></i>Chose some</span><span><i class="n"></i>Rejected all</span></div>
+  <div class="chart" id="chart" role="img" aria-label="Answers per day for the last 30 days"></div>
+  <div class="chart-axis"><span id="axis-start"></span><span id="axis-end"></span></div>
+  <p class="small muted" id="cat-line"></p>
+</section>`, ['/js/pages/site-overview.js']);
+}
+
+export function siteBannerPage(env: Env, user: SessionUser, siteId: string) {
+  return siteShell(env, user, siteId, 'banner', html`
+<div class="designer">
+  <form id="designer" novalidate>
+    <div class="panel"><h2>Rules</h2>
+      <div class="field"><span class="label">Who sees which banner</span>${seg('mode', [['optin', 'Opt-in (EU, UK)'], ['optout', 'Opt-out (US)'], ['auto', 'Automatic']])}
+        <span class="hint" id="mode-hint"></span></div>
+      <div class="field"><span class="label">Categories you use</span>
+        <label class="check"><input type="checkbox" name="cat-preferences"> Preferences</label>
+        <label class="check"><input type="checkbox" name="cat-analytics"> Analytics</label>
+        <label class="check"><input type="checkbox" name="cat-marketing"> Marketing</label>
+        <span class="hint">Necessary cookies are always on and need no consent.</span></div>
+      <div class="field"><label class="check"><input type="checkbox" name="gcm"> Google Consent Mode v2</label>
+        <label class="check"><input type="checkbox" name="gpc"> Honour Global Privacy Control</label></div>
+      <div class="field"><label for="expiryDays">Ask again after</label>
+        <select id="expiryDays" name="expiryDays"><option value="90">3 months</option><option value="182">6 months</option><option value="365">12 months</option><option value="395">13 months (maximum)</option></select></div>
+    </div>
+    <div class="panel"><h2>Look</h2>
+      <div class="field"><span class="label">Layout</span>${seg('layout', [['box', 'Corner box'], ['bar', 'Bottom bar'], ['modal', 'Centre']])}</div>
+      <div class="field" id="position-field"><span class="label">Corner</span>${seg('position', [['left', 'Left'], ['right', 'Right']])}</div>
+      <div class="field"><span class="label">Theme</span>${seg('theme', [['light', 'Light'], ['yolk', 'Yolk'], ['dark', 'Dark']])}</div>
+      <div class="field"><label for="accent">Button colour</label>
+        <div class="row-actions"><input type="color" id="accent-picker" aria-label="Pick button colour"><input id="accent" name="accent" maxlength="7" pattern="#[0-9A-Fa-f]{6}"></div>${err('accent')}</div>
+      <div class="field"><label for="radius">Corner roundness <span class="hint" id="radius-val"></span></label><input type="range" id="radius" name="radius" min="0" max="28" step="1"></div>
+      <div class="field"><label class="check"><input type="checkbox" name="icon"> Show the Nod face in the banner</label>
+        <label class="check"><input type="checkbox" name="reopen"> Settings button after the visitor answers</label>
+        <span class="hint">If you turn the button off, add a link with <code>data-gn-open</code> to your footer.</span></div>
+    </div>
+    <div class="panel"><h2>Words</h2>
+      <div class="field"><label for="lang">Language</label>
+        <select id="lang" name="lang"><option value="auto">Visitor’s language (recommended)</option>${LANGS.map((l) => html`<option value="${l}">${LANG_NAMES[l]} only</option>`)}</select></div>
+      <div class="field"><label for="policyUrl">Privacy or cookie policy link</label><input id="policyUrl" name="policyUrl" type="url" placeholder="https://shop.com/privacy" maxlength="300">${err('policyUrl')}</div>
+      <details class="lang-texts"><summary>Change the title and text</summary>
+        <div class="field"><label for="text-lang">Text for</label><select id="text-lang">${LANGS.map((l) => html`<option value="${l}">${LANG_NAMES[l]}</option>`)}</select></div>
+        <div class="field"><label for="text-title">Title</label><input id="text-title" maxlength="80"></div>
+        <div class="field"><label for="text-body">Text</label><textarea id="text-body" maxlength="600"></textarea><span class="hint">Leave empty to use our wording.</span></div>
+      </details>
+    </div>
+    <div class="form-error" id="form-error" role="alert" tabindex="-1"></div>
+    <div class="row-actions"><button class="btn btn-primary" type="submit">Save and publish</button><span class="small muted" id="published-at"></span></div>
+  </form>
+  <div class="preview-col">
+    <div class="preview-tools">
+      <b>Preview</b>
+      <div class="row-actions">
+        <select id="preview-lang" aria-label="Preview language">${LANGS.map((l) => html`<option value="${l}">${LANG_NAMES[l]}</option>`)}</select>
+        ${seg('preview-view', [['main', 'Banner'], ['prefs', 'Settings']])}
+      </div>
+    </div>
+    <div class="preview-stage" id="preview-stage" aria-label="Banner preview"><div class="fake" aria-hidden="true">Your website<i></i><i></i><i></i></div></div>
+  </div>
+</div>`, ['/b/core.js', '/js/pages/site-banner.js']);
+}
+
+export function siteCookiesPage(env: Env, user: SessionUser, siteId: string) {
+  return siteShell(env, user, siteId, 'cookies', html`
+<section class="panel" aria-labelledby="scan-h">
+  <h2 id="scan-h">Scanner</h2>
+  <p class="sub">Opens up to 5 pages of your site, finds known services and the cookies they set. Cookies that scripts set later are added as visitors give consent.</p>
+  <div class="row-actions"><button class="btn btn-primary" type="button" id="scan">Scan now</button><span class="small muted" id="scan-when"></span></div>
+  <div id="scan-result"></div>
+</section>
+<section class="panel" aria-labelledby="ck-h">
+  <div class="toolbar"><div><h2 id="ck-h">Cookies</h2><p class="small muted">The banner lists these in its settings and in your cookie table. Set a category for any marked “Unknown”.</p></div></div>
+  <div class="table-wrap"><table class="data"><thead><tr><th>Name</th><th>Category</th><th>Provider</th><th>Purpose</th><th>Duration</th><th>Found by</th><th><span class="sr">Actions</span></th></tr></thead>
+    <tbody id="cookie-rows"></tbody></table></div>
+  <details class="field" id="add-cookie-box"><summary class="btn btn-small">Add a cookie by hand</summary>
+    <form id="add-cookie" class="grid-2" novalidate>
+      <div class="field"><label for="ck-name">Name</label><input id="ck-name" name="name" required maxlength="80"></div>
+      <div class="field"><label for="ck-category">Category</label><select id="ck-category" name="category">
+        <option value="necessary">Necessary</option><option value="preferences">Preferences</option><option value="analytics">Analytics</option><option value="marketing">Marketing</option></select></div>
+      <div class="field"><label for="ck-vendor">Provider</label><input id="ck-vendor" name="vendor" maxlength="60"></div>
+      <div class="field"><label for="ck-duration">Duration</label><input id="ck-duration" name="duration" maxlength="40" placeholder="1 year"></div>
+      <div class="field"><label for="ck-purpose">Purpose</label><input id="ck-purpose" name="purpose" maxlength="200"></div>
+      <div class="field"><span class="label">&nbsp;</span><button class="btn" type="submit">Add cookie</button></div>
+    </form>
+  </details>
+</section>`, ['/js/pages/site-cookies.js']);
+}
+
+export function siteLogPage(env: Env, user: SessionUser, siteId: string) {
+  return siteShell(env, user, siteId, 'log', html`
+<section class="panel" aria-labelledby="log-h">
+  <div class="toolbar">
+    <h2 id="log-h">Consent log</h2>
+    <form id="log-search" role="search"><input type="search" id="q" placeholder="Find a consent ID" aria-label="Consent ID" maxlength="40"><button class="btn btn-small" type="submit">Find</button></form>
+    <a class="btn btn-small" id="csv" href="#" download>Export CSV</a>
+  </div>
+  <p class="small muted" id="retention"></p>
+  <div class="table-wrap"><table class="data"><thead><tr><th>Time</th><th>Consent ID</th><th>Answer</th><th>Allowed</th><th>Mode</th><th>Lang</th><th>Page</th><th>Country</th><th>Browser</th></tr></thead>
+    <tbody id="log-rows"></tbody></table></div>
+  <div class="row-actions field"><button class="btn btn-small" type="button" id="more" hidden>Show older</button></div>
+</section>
+<section class="panel flat" aria-labelledby="arch-h" id="archives-box" hidden>
+  <h2 id="arch-h">Archived days</h2>
+  <p class="sub">After 25 days, records move to compressed daily files (one JSON line per answer).</p>
+  <ul id="archives"></ul>
+</section>`, ['/js/pages/site-log.js']);
+}
+
+export function siteSettingsPage(env: Env, user: SessionUser, siteId: string) {
+  return siteShell(env, user, siteId, 'settings', html`
+<form id="settings" class="panel" novalidate>
+  <h2>Site</h2>
+  <div class="form-error" id="form-error" role="alert" tabindex="-1"></div>
+  <div class="field"><label for="name">Name</label><input id="name" name="name" maxlength="80"></div>
+  <div class="field"><label for="domain">Domain</label><input id="domain" name="domain" required>${err('domain')}<span class="hint">Answers are only accepted from this domain and its subdomains.</span></div>
+  <div class="field"><label for="extraDomains">Other domains using the same banner <span class="hint">One per line, for example a second country domain.</span></label>
+    <textarea id="extraDomains" name="extraDomains"></textarea>${err('extraDomains')}</div>
+  <button class="btn btn-primary" type="submit">Save</button>
+</form>
+<section class="panel">
+  <h2>Ask everyone again</h2>
+  <p class="sub">Use this after you add a new tracking tool. Every visitor sees the banner again on their next visit. Earlier answers stay in the log.</p>
+  <button class="btn" type="button" id="reconsent">Ask all visitors again</button>
+</section>
+<section class="panel">
+  <h2>Delete site</h2>
+  <p class="sub">The banner stops loading and the consent log for this site is deleted. Export the log first if you need it.</p>
+  <div class="field"><label for="confirm-domain">Type the domain to confirm</label><input id="confirm-domain" autocomplete="off"></div>
+  <button class="btn btn-danger" type="button" id="delete-site">Delete this site</button>
+</section>`, ['/js/pages/site-settings.js']);
+}
+
+export function billingPage(env: Env, user: SessionUser) {
+  return appShell(env, user, 'billing', 'Billing', html`
+<div class="page-head"><div><h1>Billing</h1><p class="sub" id="plan-line">&nbsp;</p></div></div>
+<div class="notice" id="billing-off" hidden><p>Online payment is being set up. Write to us and we’ll upgrade your account by invoice.</p></div>
+<div class="pricing" id="plans">
+  <div class="plan" data-plan="free"><h3>Free</h3><div class="price">€0</div><p class="per">1 site with a small Gladnod link.</p><ul><li>30-day consent log</li><li>20,000 answers a month</li></ul></div>
+  <div class="plan featured" data-plan="site"><h3>Per site</h3><div class="price">€2</div><p class="per">A month for each site.</p>
+    <div class="field"><label for="qty">Number of sites</label><input type="number" id="qty" min="1" max="49" value="1"></div>
+    <p class="small muted" id="qty-total"></p>
+    <button class="btn btn-primary" type="button" id="buy-site">Choose per site</button></div>
+  <div class="plan" data-plan="agency"><h3>Agency</h3><div class="price">€19</div><p class="per">A month for up to 50 sites.</p><ul><li>24-month consent log</li></ul>
+    <button class="btn" type="button" id="buy-agency">Choose agency</button></div>
+</div>
+<p class="price-note muted">Payments, invoices and VAT are handled by Paddle. To cancel or change your card, use the link in your Paddle receipt email.</p>`, ['/js/pages/billing.js']);
+}
+
+export function accountPage(env: Env, user: SessionUser) {
+  return appShell(env, user, 'account', 'Account', html`
+<div class="page-head"><div><h1>Account</h1><p class="sub">${user.email}</p></div></div>
+${verifyNotice(user)}
+<form id="password-form" class="panel" novalidate>
+  <h2>Change password</h2>
+  <div class="form-error" id="form-error" role="alert" tabindex="-1"></div>
+  <div class="field"><label for="current">Current password</label><input id="current" name="current" type="password" autocomplete="current-password">${err('current')}</div>
+  <div class="field"><label for="password">New password</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="10">${err('password')}</div>
+  <button class="btn btn-primary" type="submit">Change password</button>
+</form>
+<form id="delete-form" class="panel" novalidate>
+  <h2>Delete account</h2>
+  <p class="sub">Deletes your account, all sites, banners and consent logs. Banners on your sites stop loading.</p>
+  <div class="form-error" id="delete-error" role="alert" tabindex="-1"></div>
+  <div class="field"><label for="del-password">Password</label><input id="del-password" name="password" type="password" autocomplete="current-password">${err('password')}</div>
+  <button class="btn btn-danger" type="submit">Delete my account</button>
+</form>`, ['/js/pages/account.js']);
+}
+
+export function adminPage(env: Env, user: SessionUser) {
+  return appShell(env, user, 'admin', 'Platform admin', html`
+<div class="page-head"><div><h1>Platform admin</h1><p class="sub">Operator view of all accounts.</p></div></div>
+<div class="stats">
+  <div class="stat hi"><span class="n" id="a-users">0</span><span class="l">Accounts (<span id="a-new">0</span> new in 30 days)</span></div>
+  <div class="stat"><span class="n" id="a-sites">0</span><span class="l">Sites (<span id="a-live">0</span> live this week)</span></div>
+  <div class="stat"><span class="n" id="a-consents">0</span><span class="l">Answers, 30 days</span></div>
+  <div class="stat"><span class="n" id="a-mrr">€0</span><span class="l">Monthly revenue (est.)</span></div>
+</div>
+<section class="panel"><h2>Accounts</h2>
+  <div class="table-wrap"><table class="data admin-users"><thead><tr><th>Email</th><th>Name</th><th>Plan</th><th>Sites</th><th>Joined</th><th>Last sign-in</th><th>Status</th></tr></thead><tbody id="users"></tbody></table></div>
+</section>
+<section class="panel"><h2>Busiest sites, 30 days</h2>
+  <div class="table-wrap"><table class="data"><thead><tr><th>Domain</th><th>Owner</th><th>Answers</th><th>Last seen</th></tr></thead><tbody id="top"></tbody></table></div>
+</section>`, ['/js/pages/admin.js']);
+}

@@ -1,0 +1,123 @@
+import { html, raw } from 'hono/html';
+import type { HtmlEscapedString } from 'hono/utils/html';
+import type { Env, SessionUser } from '../env';
+import { isSuperadmin, turnstileEnabled } from '../lib/security';
+
+export type H = HtmlEscapedString | Promise<HtmlEscapedString>;
+export const ASSET_VERSION = '1';
+
+/** The Nod: Gladnod's face. Same drawing as the one inside the banner. */
+export const FACE_SVG = `<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="18" fill="#FFD23F" stroke="currentColor" stroke-width="2.5"/><path d="M11.5 17.5q3 -3.4 6 0M22.5 17.5q3 -3.4 6 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M14 24.5q6 5.5 12 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>`;
+export const face = (cls = '') => html`<span class="nod-face ${cls}">${raw(FACE_SVG)}</span>`;
+
+export interface PageOpts {
+  env: Env;
+  title: string;
+  body: H;
+  scripts?: string[];
+  turnstile?: boolean;
+  description?: string;
+  noindex?: boolean;
+  bodyClass?: string;
+}
+
+export function page(o: PageOpts) {
+  const ts = o.turnstile && turnstileEnabled(o.env);
+  return html`<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${o.title}</title>
+${o.description ? html`<meta name="description" content="${o.description}">` : ''}
+${o.noindex ? html`<meta name="robots" content="noindex, nofollow">` : ''}
+<meta name="theme-color" content="#FFD23F">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/bagel-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/app.css?v=${ASSET_VERSION}">
+${ts ? html`<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>` : ''}
+${(o.scripts || []).map((s) => html`<script type="module" src="${s}?v=${ASSET_VERSION}"></script>`)}
+</head>
+<body${o.bodyClass ? html` class="${o.bodyClass}"` : ''}>
+<a class="skip-link" href="#main">Skip to content</a>
+${o.body}
+<div class="toast" id="toast" role="status" aria-live="polite" hidden>${face()}<span></span></div>
+</body>
+</html>`;
+}
+
+export function turnstileWidget(env: Env) {
+  if (!turnstileEnabled(env)) return html`<input type="hidden" name="cf-turnstile-response" value="dev">`;
+  return html`<div class="cf-turnstile field" data-sitekey="${env.TURNSTILE_SITE_KEY}" data-theme="light"></div>`;
+}
+
+export function botTraps() {
+  return html`<div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
+<input type="hidden" name="t" value="${Date.now()}">`;
+}
+
+export function brand(env: Env, href = '/') {
+  return html`<a class="brand" href="${href}">${face()}${env.APP_NAME}</a>`;
+}
+
+export function siteHeader(env: Env, user: SessionUser | null) {
+  return html`<header class="site-head"><div class="wrap">
+  ${brand(env)}
+  <nav class="site-nav" aria-label="Main">
+    <a href="/#pricing">Pricing</a>
+    <a href="/docs">Docs</a>
+    ${user ? html`<a class="btn btn-ink btn-small" href="/app">Open dashboard</a>`
+      : html`<a href="/login" class="keep">Sign in</a><a class="btn btn-ink btn-small" href="/signup">Start free</a>`}
+  </nav>
+</div></header>`;
+}
+
+export function poweredBy() {
+  return html`<span class="powered">Powered by <a href="https://wysb.eu" target="_blank" rel="noopener noreferrer">WYSB</a></span>`;
+}
+
+export function siteFooter(env: Env) {
+  return html`<footer class="site-foot"><div class="wrap">
+  <div class="no-banner">${face()}<span>No cookie banner on this site: it sets no tracking cookies. Only a sign-in cookie when you use the dashboard.</span></div>
+  <nav aria-label="Footer">
+    <a href="/docs">Docs</a><a href="/#pricing">Pricing</a><a href="/legal/privacy">Privacy</a><a href="/legal/terms">Terms</a><a href="/legal/dpa">DPA</a>
+  </nav>
+  <div>${poweredBy()}</div>
+</div></footer>`;
+}
+
+export function authShell(env: Env, title: string, content: H, opts: { quote?: string; scripts?: string[]; turnstile?: boolean } = {}) {
+  return page({
+    env, title: `${title} | ${env.APP_NAME}`, scripts: opts.scripts, turnstile: opts.turnstile, noindex: true,
+    body: html`<div class="auth-page">
+  <aside class="auth-art">
+    ${brand(env)}
+    <div class="big-face" aria-hidden="true">${face()}</div>
+    <blockquote>${opts.quote || 'A banner that takes no for an answer.'}</blockquote>
+  </aside>
+  <main id="main" class="auth-main"><div class="auth-box">${content}</div></main>
+</div>`,
+  });
+}
+
+export function appShell(env: Env, user: SessionUser, current: string, title: string, content: H, scripts: string[] = []) {
+  const nav: [string, string, string][] = [
+    ['sites', '/app', 'Sites'],
+    ['billing', '/app/billing', 'Billing'],
+    ['account', '/app/account', 'Account'],
+  ];
+  if (isSuperadmin(env, user)) nav.push(['admin', '/admin', 'Platform admin']);
+  return page({
+    env, title: `${title} | ${env.APP_NAME}`, noindex: true, scripts: ['/js/pages/app-common.js', ...scripts],
+    body: html`<div class="app">
+  <nav class="app-nav" aria-label="App">
+    ${brand(env, '/app')}
+    ${nav.map(([k, href, label]) => html`<a class="nav" href="${href}" ${k === current ? raw('aria-current="page"') : ''}>${label}</a>`)}
+    <a class="nav" href="/docs">Docs</a>
+    <div class="who"><b>${user.name}</b>${user.email}<br><button class="btn btn-quiet btn-small" type="button" id="logout">Sign out</button></div>
+  </nav>
+  <main class="app-main" id="main">${content}</main>
+</div>`,
+  });
+}
