@@ -433,4 +433,12 @@ table.data select { padding: 6px 10px; font-size: .88rem; border-radius: 10px; w
 .csp-note { margin: .6rem 0 0; }
 .csp-note summary { cursor: pointer; font-size: .88rem; color: var(--muted, #555); }
 .csp-note p { margin: .4rem 0 0; }
+
+/* Footer topic links (internal links for search engines and people) */
+.site-foot .foot-topics { grid-column: 1 / -1; border-top: 1px solid var(--line, rgba(29,26,92,.15)); padding-top: 16px; font-size: .86rem; color: var(--ink-2); }
+.site-foot .foot-topics a { color: inherit; }
+/* Comparison tables on topic pages */
+.prose table.compare td:first-child { font-weight: 700; }
+.prose .cta-box { border: 2px solid var(--ink); border-radius: 18px; background: var(--yolk); padding: 22px 24px; margin: 32px 0; box-shadow: 4px 4px 0 var(--ink); }
+.prose .cta-box p { margin: 0 0 14px; }
 .panel .table-wrap + h3, .panel .table-wrap + div > h3 { margin-top: 28px; }

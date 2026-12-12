@@ -3,6 +3,7 @@ import { html, raw } from 'hono/html';
 import type { Env, SessionUser } from '../env';
 import { botTraps, face, page, siteFooter, siteHeader, type H } from './layout';
 import { BETA, FOUNDING_SEATS, billingOn } from '../lib/plans';
+import { CONTENT_UPDATED, article, breadcrumbs, faqPage, organization, softwareApp, website } from '../lib/seo';
 
 const TICK = raw(`<svg class="tick" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#FFFFFF" stroke="#1D1A5C" stroke-width="2.5"/><path d="M9 15.5l4 4 8-9" fill="none" stroke="#1D1A5C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
 
@@ -75,10 +76,13 @@ const betaSection = () => html`<section class="section" id="pricing" aria-labell
 
 export function landing(env: Env, user: SessionUser | null) {
   const beta = !billingOn(env);
+  const description = beta ? 'GDPR cookie consent banner with Google Consent Mode v2, GPC, cookie scanner and consent log. Free during the public beta. Plugins for WordPress, Joomla, Drupal.'
+    : 'GDPR cookie consent banner with Google Consent Mode v2, GPC, cookie scanner and consent log. €2 per site a month, no pageview limits.';
   return page({
-    env, title: `${env.APP_NAME}: the cookie banner that takes no for an answer`,
-    description: beta ? 'Cookie consent banner with Google Consent Mode v2, GPC, cookie scanner and consent log. Free during the public beta, WordPress plugin included.'
-      : 'Cookie consent banner with Google Consent Mode v2, GPC, cookie scanner and consent log. €2 per site a month, no pageview limits.',
+    env, title: `${env.APP_NAME}: GDPR cookie consent banner with Consent Mode v2`,
+    ogTitle: `${env.APP_NAME}: the cookie banner that takes no for an answer`,
+    description, path: '/',
+    jsonLd: [organization(env), website(env), softwareApp(env, description), faqPage(FAQ)],
     scripts: ['/b/core.js', '/js/pages/landing.js'],
     body: html`
 <div class="hero">
@@ -177,12 +181,17 @@ ${siteFooter(env)}`,
   });
 }
 
-export function proseShell(env: Env, user: SessionUser | null, title: string, content: H, description?: string, scripts?: string[]) {
+export interface SeoOpts { path?: string; jsonLd?: object[]; ogTitle?: string; noindex?: boolean; fullTitle?: string }
+
+export function proseShell(env: Env, user: SessionUser | null, title: string, content: H, description?: string, scripts?: string[], seo: SeoOpts = {}) {
   return page({
-    env, title: `${title} | ${env.APP_NAME}`, description, scripts,
+    env, title: seo.fullTitle || `${title} | ${env.APP_NAME}`, description, scripts,
+    path: seo.path, jsonLd: seo.jsonLd, ogTitle: seo.ogTitle, noindex: seo.noindex,
     body: html`${siteHeader(env, user)}<main id="main" class="prose-page"><div class="wrap prose">${content}</div></main>${siteFooter(env)}`,
   });
 }
+
+const DOCS_DESC = 'How to install the Gladnod cookie consent banner, block tracking scripts until consent, and set up Google Consent Mode v2.';
 
 export function docsPage(env: Env, user: SessionUser | null) {
   return proseShell(env, user, 'Install guide', html`
@@ -257,7 +266,10 @@ window.addEventListener('gladnod:consent', (e) =&gt; console.log(e.detail));</co
 <h2 id="csp">9. Sites with a Content Security Policy</h2>
 <p>Most sites have no <code>Content-Security-Policy</code> header and need nothing here. If yours has one, it must allow the host the banner loads from, or the browser blocks the banner:</p>
 <pre><code>script-src ... ${new URL(env.CDN_URL || env.APP_URL).origin}</code></pre>
-<p>That one host is enough: when the policy blocks direct connections, the banner sends answers through the same host. To skip that detour, you can also add <code>${new URL(env.APP_URL).origin}</code> to <code>connect-src</code>. If answers still don’t arrive, the banner writes a warning in the browser console that starts with “Gladnod:”.</p>`, 'How to install the Gladnod cookie banner, block scripts until consent, and use Google Consent Mode v2.');
+<p>That one host is enough: when the policy blocks direct connections, the banner sends answers through the same host. To skip that detour, you can also add <code>${new URL(env.APP_URL).origin}</code> to <code>connect-src</code>. If answers still don’t arrive, the banner writes a warning in the browser console that starts with “Gladnod:”.</p>`, DOCS_DESC, undefined, {
+    path: '/docs', fullTitle: `Install a GDPR cookie banner: setup guide | ${env.APP_NAME}`,
+    jsonLd: [breadcrumbs(env, [['Home', '/'], ['Install guide', '/docs']]), article(env, '/docs', 'Install guide', DOCS_DESC, CONTENT_UPDATED)],
+  });
 }
 
 export function notFound(env: Env) {
