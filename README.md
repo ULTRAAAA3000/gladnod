@@ -95,9 +95,12 @@ deploys. Before launch set: `APP_URL` (set to `https://gladnod.cc` in wrangler.j
 `TURNSTILE_SITE_KEY` + secret `TURNSTILE_SECRET` (without them the anti-bot
 check is skipped), and optionally:
 
-- `CDN_URL`: connect a custom domain such as `cdn.gladnod.cc` to the R2
-  bucket (R2 → bucket → Settings → Custom domains) and set it here. Banner
-  scripts are then served straight from R2 + cache.
+- `CDN_URL`: legacy. Snippets now always load from `APP_URL` (the Worker serves
+  `/s/<key>.js` from R2 + edge cache). On 2026-12-13 `cdn.gladnod.cc` answered with an
+  error for a published script, so sites with the CDN snippet had no banner. Old CDN
+  snippets work only if that host is routed to this Worker (Workers → gladnod → Settings →
+  Domains & Routes → add `cdn.gladnod.cc`). "Test install" on a site shows whether its
+  snippet's address really serves the script.
 - Email: onboard the domain in **Email Service**, uncomment `send_email` and
   set `MAIL_FROM` (e.g. `hello@gladnod.cc`).
 - EU data location: provisioning places D1 near where you deploy from. For a

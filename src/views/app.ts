@@ -80,9 +80,18 @@ export function siteOverviewPage(env: Env, user: SessionUser, siteId: string) {
   <p class="sub">Paste this as the first line inside <code>&lt;head&gt;</code> on every page. Then <a href="/docs#block">mark your tracking scripts</a> so they wait for consent.</p>
   <div class="code-box"><span id="snippet"></span><button class="btn btn-small" type="button" id="copy-snippet">Copy</button></div>
   <details class="csp-note"><summary>Does your site send a Content-Security-Policy header?</summary>
-    <p class="small">Most sites don’t, and then there is nothing to do. If yours does, add <code>${new URL(env.CDN_URL || env.APP_URL).origin}</code> to <code>script-src</code>. That is all the banner needs. <a href="/docs#csp">More</a></p>
+    <p class="small">Most sites don’t, and then there is nothing to do. If yours does, add <code>${new URL(env.APP_URL).origin}</code> to <code>script-src</code>. That is all the banner needs. <a href="/docs#csp">More</a></p>
   </details>
   <p class="status-line" id="live-status"><span class="dot wait"></span><span>Checking…</span></p>
+</section>
+<section class="panel install-test" id="check" aria-labelledby="check-h">
+  <div class="check-head"><div><h2 id="check-h">Is the banner showing?</h2>
+    <p class="sub">We open your home page like a browser, find the snippet and load the banner script from it. Takes a few seconds.</p></div>
+    <div class="row-actions"><button class="btn btn-small" type="button" id="republish">Republish script</button>
+    <button class="btn btn-small btn-ink" type="button" id="run-check">Test install</button></div></div>
+  <p class="status-line" id="check-status" hidden></p>
+  <ul class="check-list" id="check-list" hidden></ul>
+  <p class="small muted" id="check-fix" hidden></p>
 </section>
 <div class="stats" id="stats">
   <div class="stat hi"><span class="n" id="s-rate">–</span><span class="l">Consent rate, last 7 days</span><span class="d" id="s-rate-d"></span></div>

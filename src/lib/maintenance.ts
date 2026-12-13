@@ -2,6 +2,7 @@ import type { Env } from '../env';
 import { PLANS, limitsFor } from './plans';
 import { DAY, dayKey, now } from './util';
 import { sendWeeklySummaries } from './weekly';
+import { checkQuietSites } from './installcheck';
 
 const HOT_DAYS = 25; // consent records stay in D1 this long, then move to R2 as gzipped NDJSON per site and day
 
@@ -58,5 +59,7 @@ export async function dailyMaintenance(env: Env) {
   ]);
   await archiveConsents(env);
   await applyRetention(env);
+  // Before the weekly email, so a broken banner shows up in it.
+  await checkQuietSites(env).catch((e) => console.error('install checks', e?.message));
   await sendWeeklySummaries(env).catch((e) => console.error('weekly summaries', e?.message));
 }

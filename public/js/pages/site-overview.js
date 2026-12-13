@@ -1,4 +1,4 @@
-import { $, api, copyText, fmtDate, h, num, pct, relTime } from '../lib.js';
+import { $, api, copyText, fmtDate, h, num, pct, relTime, toast } from '../lib.js';
 import { loadSite, siteId, siteReady } from './site-common.js';
 
 function showLive(d) {
@@ -9,7 +9,58 @@ function showLive(d) {
     h('span', {}, live ? `Live. Last answer ${relTime(d.site.lastSeenAt)}.` : 'Waiting for the first answer from your site. Answers appear here within a minute.'));
 }
 
+/* ---------- Install test ---------- */
+
+const FIX = {
+  republish: 'Press “Republish script”, then test again.',
+  snippet: 'Copy the snippet above and replace the one on your site (or update the plugin settings), then test again.',
+  csp: 'Ask whoever runs your site to allow our address in the Content-Security-Policy, then test again.',
+  domain: 'Your home page moved to another domain. Change the main domain under Settings, then test again.',
+};
+
+function showCheck(c, live) {
+  const st = $('#check-status'), list = $('#check-list'), fix = $('#check-fix');
+  if (!c) {
+    st.hidden = false;
+    st.replaceChildren(h('span', { class: 'dot wait' }), h('span', {}, live ? 'Answers are arriving, so the banner works. Test anyway if you changed something.' : 'Not tested yet. Press “Test install” after you add the snippet.'));
+    return;
+  }
+  st.hidden = false;
+  st.replaceChildren(h('span', { class: `dot ${c.ok ? 'live' : 'bad'}` }),
+    h('span', {}, `${c.ok ? 'The banner loads on your site.' : `Banner not showing: ${c.summary}.`} `, h('span', { class: 'muted small' }, `Tested ${relTime(c.at)}.`)));
+  const steps = c.steps || [];
+  list.hidden = !steps.length;
+  list.replaceChildren(...steps.map((x) => h('li', { class: x.ok === true ? 'ok' : x.ok === false ? 'bad' : 'warn' },
+    h('span', { class: 'ck-icon', 'aria-hidden': 'true' }, x.ok === true ? '✓' : x.ok === false ? '✕' : '!'),
+    h('span', {}, h('b', {}, x.title), x.detail ? h('span', { class: 'small' }, x.detail) : null))));
+  fix.hidden = c.ok || !c.fix;
+  fix.textContent = c.fix ? `How to fix: ${FIX[c.fix] || ''}` : '';
+}
+
+async function runCheck(btn) {
+  btn.disabled = true;
+  const label = btn.textContent;
+  btn.textContent = 'Testing…';
+  try {
+    const { result } = await api(`/api/sites/${siteId}/check`, { method: 'POST' });
+    showCheck(result);
+    if (!result.ok) $('#check').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) { toast(e.message); } finally { btn.disabled = false; btn.textContent = label; }
+}
+
+$('#run-check').addEventListener('click', (e) => runCheck(e.currentTarget));
+$('#republish').addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  btn.disabled = true;
+  try { await api(`/api/sites/${siteId}/republish`, { method: 'POST' }); toast('Banner script published again.'); } catch (err) { toast(err.message); } finally { btn.disabled = false; }
+});
+
 siteReady.then((d) => {
+  const live = d.site.lastSeenAt && d.site.lastSeenAt > Date.now() - 7 * 864e5;
+  // A failed test is only stale once answers arrive after it.
+  showCheck(d.check && !(d.check.ok === false && d.site.lastSeenAt > d.check.at) ? d.check : null, live);
+  // Coming from a "Banner not showing" link, or never live and never tested: run the test straight away.
+  if (location.hash === '#check' || (!d.site.lastSeenAt && !d.check)) runCheck($('#run-check'));
   $('#snippet').textContent = d.snippet;
   $('#copy-snippet').addEventListener('click', (e) => copyText(d.snippet, e.target));
   showLive(d);

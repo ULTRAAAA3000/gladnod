@@ -362,6 +362,15 @@ ${ctaBand()}`);
 /** Newest first. Add an entry when a user-visible change ships. */
 export const CHANGELOG: { date: string; iso: string; title: string; items: string[] }[] = [
   {
+    date: '13 December 2026', iso: '2026-12-13', title: 'Know when the banner isn’t showing',
+    items: [
+      'New “Test install” on each site: we open your home page, find the snippet and load the banner script from it, and tell you exactly what is wrong (snippet missing, script not loading, blocked by your Content-Security-Policy).',
+      'Sites whose banner doesn’t load are marked “Not showing” on your sites list, with a one-click fix.',
+      'Sites that go quiet are tested every day. If the banner stops loading, we email you once, and it shows in your weekly summary.',
+      'New snippets load the banner from gladnod.cc. If yours uses an older address, the test tells you to replace it.',
+    ],
+  },
+  {
     date: '13 December 2026', iso: '2026-12-13', title: 'See the banner on your own site',
     items: [
       'The banner preview now shows a picture of your real home page behind the banner, so you can judge colours and placement against your own design. Press “Retake” after you change your site.',

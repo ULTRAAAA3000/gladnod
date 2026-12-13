@@ -35,13 +35,16 @@ export async function weeklyMail(env: Env, user: { id: string; name: string }): 
   const { sites, overview } = await accountOverview(env, user.id, 14);
   if (!sites.length) return null;
   const w = overview.week;
-  if (!w.cur.total && !w.prev.total) return null;
+  const broken = sites.some((s) => s.health.some((i: Issue) => i.code === 'script'));
+  // Quiet accounts get no summary, unless a banner is broken: then silence is the problem.
+  if (!w.cur.total && !w.prev.total && !broken) return null;
   const base = env.APP_URL.replace(/\/$/, '');
   const ranked = [...sites].sort((a, b) => b.week.cur.total - a.week.cur.total);
   const rows: [string, string][] = ranked.slice(0, 10).map((s) => [s.name || s.domain,
     s.week.cur.total ? `${fmt(s.week.cur.total)} answers · ${pctOf(s.week.cur)} yes` : 'no answers this week']);
   if (ranked.length > 10) rows.push([`${ranked.length - 10} more sites`, 'see the dashboard']);
-  const issues = sites.flatMap((s) => s.health.filter((i: Issue) => i.level !== 'info').map((i: Issue) => `${s.name || s.domain}: ${i.text}`));
+  const issues = sites.flatMap((s) => s.health.filter((i: Issue) => i.level !== 'info').map((i: Issue) => ({ bad: i.level === 'bad', t: `${s.name || s.domain}: ${i.text}` })))
+    .sort((a, b) => Number(b.bad) - Number(a.bad)).map((i) => i.t);
   const first = greetName(user.name, 'there');
   return {
     ...build(env, `Your week: ${fmt(w.cur.total)} answers, ${pctOf(w.cur)} said yes`, `${fmt(w.cur.total)} cookie answers on your sites in the last 7 days.`, {

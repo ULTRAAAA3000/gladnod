@@ -73,7 +73,15 @@ export function sanitizeConfig(input: any): BannerConfig {
 /** Bucket for public banner scripts: SCRIPTS if bound, otherwise the main bucket. */
 export const scriptsBucket = (env: Env) => env.SCRIPTS ?? env.FILES;
 
-export const scriptUrl = (env: Env, key: string) => `${(env.CDN_URL || env.APP_URL).replace(/\/$/, '')}/s/${key}.js`;
+/**
+ * Where customer pages load the banner from. Always the main domain (served by the Worker
+ * from R2 + edge cache). CDN_URL is no longer handed out: on 2026-12-13 cdn.gladnod.cc
+ * answered with an error while gladnod.cc served the same script, and every site with the
+ * CDN snippet silently had no banner. Old CDN snippets keep working wherever that host is
+ * routed to this Worker.
+ */
+export const scriptBase = (env: Env) => env.APP_URL.replace(/\/$/, '');
+export const scriptUrl = (env: Env, key: string) => `${scriptBase(env)}/s/${key}.js`;
 /** Cache API key for a site script (same key on read and purge). */
 export const scriptCacheKey = (env: Env, key: string) => new Request(`${env.APP_URL.replace(/\/$/, '')}/s/${key}.js`);
 export const snippet = (env: Env, key: string) => `<script src="${scriptUrl(env, key)}"></script>`;
@@ -98,7 +106,7 @@ export async function publishSite(env: Env, site: SiteRow) {
     api: `${env.APP_URL.replace(/\/$/, '')}/api/v1/consent`,
     // Fallback when the site's CSP blocks connections to APP_URL: a script request to the
     // host the banner itself came from, which the CSP must already allow.
-    sapi: `${(env.CDN_URL || env.APP_URL).replace(/\/$/, '')}/api/v1/c.js`,
+    sapi: `${scriptBase(env)}/api/v1/c.js`,
     rev: site.revision,
     hash,
     badge: limitsFor(env, owner?.plan || 'free').badge,

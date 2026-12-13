@@ -27,7 +27,7 @@ function safeTarget(u: URL, domain: string) {
     && hostMatches(u.hostname, domain) && !/^\d+\.\d+\.\d+\.\d+$/.test(u.hostname) && !u.hostname.includes(':');
 }
 
-async function fetchPage(url: URL, domain: string): Promise<{ url: URL; html: string; setCookies: string[] } | null> {
+export async function fetchPage(url: URL, domain: string): Promise<{ url: URL; html: string; setCookies: string[]; csp: string } | null> {
   let current = url;
   for (let hop = 0; hop < 4; hop++) {
     if (!safeTarget(current, domain)) return null;
@@ -45,7 +45,8 @@ async function fetchPage(url: URL, domain: string): Promise<{ url: URL; html: st
     }
     const setCookies = (res.headers as any).getSetCookie?.() ?? [];
     const type = res.headers.get('Content-Type') || '';
-    if (!res.ok || !type.includes('html')) { await res.body?.cancel(); return { url: current, html: '', setCookies }; }
+    const csp = res.headers.get('Content-Security-Policy') || '';
+    if (!res.ok || !type.includes('html')) { await res.body?.cancel(); return { url: current, html: '', setCookies, csp }; }
     const reader = res.body!.getReader();
     const chunks: Uint8Array[] = [];
     let size = 0;
@@ -58,7 +59,7 @@ async function fetchPage(url: URL, domain: string): Promise<{ url: URL; html: st
     const buf = new Uint8Array(Math.min(size, MAX_BYTES));
     let off = 0;
     for (const c of chunks) { const take = Math.min(c.length, buf.length - off); buf.set(c.subarray(0, take), off); off += take; if (off >= buf.length) break; }
-    return { url: current, html: new TextDecoder().decode(buf), setCookies };
+    return { url: current, html: new TextDecoder().decode(buf), setCookies, csp };
   }
   return null;
 }

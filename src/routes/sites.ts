@@ -10,6 +10,7 @@ import { DAY, clampStr, dayKey, normalizeDomain, now, publicKey, randomId } from
 import { deleteSiteFiles } from './auth';
 import { accountOverview, breakdown, summarise, tipsFor } from '../lib/insights';
 import { deleteShot, loadShot, shotFresh, shotMeta, shotsReady, takeShot } from '../lib/shot';
+import { checkInstall, saveCheck } from '../lib/installcheck';
 import { LOGO_MAX_BYTES, checkUpload, decodeBase64, loadLogo, logoUrl } from '../lib/logo';
 
 const sites = new Hono<AppEnv>();
@@ -81,7 +82,27 @@ sites.get('/:id', async (c) => {
     snippet: snippet(c.env, s.key),
     rejected: await c.env.FILES.get(`diag/${s.id}.json`).then((o) => (o ? o.json() : null)).catch(() => null),
     badge: limitsFor(c.env, c.get('user')!.plan).badge,
+    check: s.check_at ? { at: s.check_at, ok: s.check_ok === 1, ...JSON.parse(s.check_result || '{}') } : null,
   });
+});
+
+/** Test install: fetch the customer's page and our script the way a browser would, and say what is wrong. */
+sites.post('/:id/check', rateLimit('RL_STRICT', 'check'), async (c) => {
+  const s = await ownSite(c);
+  if (!s) return notFound(c);
+  if (s.check_at && s.check_at > now() - 15_000) return c.json({ error: 'A test ran a few seconds ago. Wait a moment and try again.' }, 429);
+  const r = await checkInstall(c.env, s);
+  await saveCheck(c.env, s.id, r);
+  return c.json({ ok: true, result: r });
+});
+
+/** Build and publish the banner script again (e.g. when the test says it is missing). */
+sites.post('/:id/republish', rateLimit('RL_STRICT', 'republish'), async (c) => {
+  const s = await ownSite(c);
+  if (!s) return notFound(c);
+  const { hash } = await publishSite(c.env, s);
+  await audit(c.env, s.user_id, 'site.republished', s.domain);
+  return c.json({ ok: true, hash });
 });
 
 sites.put('/:id/banner', async (c) => {
