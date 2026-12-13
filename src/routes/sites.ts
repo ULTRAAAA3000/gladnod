@@ -11,6 +11,7 @@ import { deleteSiteFiles } from './auth';
 import { accountOverview, breakdown, summarise, tipsFor } from '../lib/insights';
 import { deleteShot, loadShot, shotFresh, shotMeta, shotsReady, takeShot } from '../lib/shot';
 import { checkInstall, saveCheck } from '../lib/installcheck';
+import { platformOf, sniffPlatform } from '../lib/platform';
 import { LOGO_MAX_BYTES, checkUpload, decodeBase64, loadLogo, logoUrl } from '../lib/logo';
 
 const sites = new Hono<AppEnv>();
@@ -61,8 +62,10 @@ sites.post('/', async (c) => {
   if (await c.env.DB.prepare('SELECT 1 FROM sites WHERE user_id = ? AND domain = ?').bind(u.id, domain).first())
     return c.json({ error: 'You already added this domain.', fields: { domain: 'Already added.' } }, 409);
   const site = { id: randomId(), key: publicKey(), user_id: u.id, config: JSON.stringify(DEFAULT_CONFIG), revision: 1, domain };
-  await c.env.DB.prepare('INSERT INTO sites (id, user_id, key, domain, name, config, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .bind(site.id, u.id, site.key, domain, clampStr(b.name, 80) || domain, site.config, now()).run();
+  // Look at the home page first, so the install page can recommend our WordPress/Joomla/Drupal plugin right away.
+  const pf = await sniffPlatform(domain);
+  await c.env.DB.prepare('INSERT INTO sites (id, user_id, key, domain, name, config, created_at, detected_pf) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(site.id, u.id, site.key, domain, clampStr(b.name, 80) || domain, site.config, now(), pf).run();
   await publishSite(c.env, site);
   await audit(c.env, u.id, 'site.created', domain);
   return c.json({ ok: true, id: site.id });
@@ -75,7 +78,7 @@ sites.get('/:id', async (c) => {
     site: {
       id: s.id, key: s.key, name: s.name, domain: s.domain, extraDomains: JSON.parse(s.extra_domains), revision: s.revision,
       publishedAt: s.published_at, lastSeenAt: s.last_seen_at, createdAt: s.created_at,
-      logo: logoUrl(s), customLogo: Boolean(s.logo_at),
+      logo: logoUrl(s), customLogo: Boolean(s.logo_at), platform: platformOf(s), via: s.via,
     },
     config: sanitizeConfig(JSON.parse(s.config)),
     scriptUrl: scriptUrl(c.env, s.key),

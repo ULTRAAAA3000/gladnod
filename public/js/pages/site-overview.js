@@ -9,6 +9,36 @@ function showLive(d) {
     h('span', {}, live ? `Live. Last answer ${relTime(d.site.lastSeenAt)}.` : 'Waiting for the first answer from your site. Answers appear here within a minute.'));
 }
 
+/* ---------- Plugin advice (WordPress, Joomla, Drupal) ---------- */
+
+const PLUGINS = {
+  wordpress: { name: 'WordPress', file: '/downloads/gladnod-cookie-consent.zip', kind: 'plugin', where: 'Settings → Gladnod', speed: 'cache, speed and optimizer plugins (WP Rocket, LiteSpeed, Autoptimize…)' },
+  joomla: { name: 'Joomla', file: '/downloads/plg_system_gladnod.zip', kind: 'plugin', where: 'System → Plugins → System - Gladnod Cookie Consent', speed: 'cache and page-speed extensions, or templates that move scripts' },
+  drupal: { name: 'Drupal', file: '/downloads/gladnod-drupal.zip', kind: 'module', where: 'Configuration → System → Gladnod Cookie Consent', speed: 'caching and JavaScript aggregation settings' },
+};
+
+const pluginLinks = (p, pf) => [
+  h('a', { class: 'btn btn-small btn-ink', href: p.file, download: '' }, `Download the ${p.kind} (.zip)`),
+  h('a', { class: 'btn btn-small', href: `/docs/${pf}` }, 'Step-by-step guide'),
+];
+
+/** On a WordPress/Joomla/Drupal site that isn't live through our plugin yet: recommend the plugin before the manual snippet. */
+function showPluginTip(d) {
+  const pf = d.site.platform, p = PLUGINS[pf];
+  const live = d.site.lastSeenAt && d.site.lastSeenAt > Date.now() - 7 * 864e5;
+  const tip = $('#plugin-tip'), note = $('#manual-note');
+  // A working install is never second-guessed, and a site already on our plugin needs no advice.
+  if (!p || live || d.site.via === pf) { tip.hidden = true; note.hidden = true; return; }
+  tip.replaceChildren(
+    h('h3', {}, `Your site runs on ${p.name}. Use our ${p.kind}, it’s the smoothest way.`),
+    h('p', {}, `The Gladnod ${p.kind} puts the banner first in <head> on every page, for every visitor, and keeps it there when caching or optimizing kicks in. Install it, then paste the snippet below into `, h('b', {}, p.where), '.'),
+    h('div', { class: 'row-actions' }, ...pluginLinks(p, pf)));
+  tip.hidden = false;
+  $('#install-sub').replaceChildren('Your snippet. Paste it into the ', p.kind, ' settings, or, if you prefer to add it by hand, as the first line inside ', h('code', {}, '<head>'), ' on every page.');
+  note.textContent = `About adding it by hand on ${p.name}: it works, but ${p.speed} can cache, move or delay the snippet, and then visitors may not see the banner even though you do. We can’t control those from our side, so if the banner goes missing, switch to the ${p.kind}.`;
+  note.hidden = false;
+}
+
 /* ---------- Install test ---------- */
 
 const FIX = {
@@ -34,8 +64,14 @@ function showCheck(c, live) {
   list.replaceChildren(...steps.map((x) => h('li', { class: x.ok === true ? 'ok' : x.ok === false ? 'bad' : 'warn' },
     h('span', { class: 'ck-icon', 'aria-hidden': 'true' }, x.ok === true ? '✓' : x.ok === false ? '✕' : '!'),
     h('span', {}, h('b', {}, x.title), x.detail ? h('span', { class: 'small' }, x.detail) : null))));
-  fix.hidden = c.ok || !c.fix;
-  fix.textContent = c.fix ? `How to fix: ${FIX[c.fix] || ''}` : '';
+  fix.hidden = c.ok || (!c.fix && !c.plugin);
+  fix.replaceChildren(c.fix ? `How to fix: ${FIX[c.fix] || ''}` : '');
+  const p = PLUGINS[c.plugin];
+  if (p && !c.ok) {
+    fix.hidden = false;
+    fix.append(h('span', { class: 'check-plugin', style: 'display:block' }, `Easier: your site runs on ${p.name}, and our ${p.kind} adds the banner for every visitor without this kind of trouble. `,
+      h('a', { href: p.file, download: '' }, `Download the ${p.kind}`), ' · ', h('a', { href: `/docs/${c.plugin}` }, 'guide')));
+  }
 }
 
 async function runCheck(btn) {
@@ -45,6 +81,8 @@ async function runCheck(btn) {
   try {
     const { result } = await api(`/api/sites/${siteId}/check`, { method: 'POST' });
     showCheck(result);
+    // The test may be the first time we could see the page: recommend the plugin from now on.
+    if (siteData && result.platform && !siteData.site.platform) { siteData.site.platform = result.platform; showPluginTip(siteData); }
     if (!result.ok && !result.unsure) $('#check').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) { toast(e.message); } finally { btn.disabled = false; btn.textContent = label; }
 }
@@ -56,12 +94,15 @@ $('#republish').addEventListener('click', async (e) => {
   try { await api(`/api/sites/${siteId}/republish`, { method: 'POST' }); toast('Banner script published again.'); } catch (err) { toast(err.message); } finally { btn.disabled = false; }
 });
 
+let siteData = null;
 siteReady.then((d) => {
+  siteData = d;
   const live = d.site.lastSeenAt && d.site.lastSeenAt > Date.now() - 7 * 864e5;
   // A failed test is only stale once answers arrive after it.
   showCheck(d.check && !(d.check.ok === false && d.site.lastSeenAt > d.check.at) ? d.check : null, live);
   // Coming from a "Banner not showing" link, or never live and never tested: run the test straight away.
   if (location.hash === '#check' || (!d.site.lastSeenAt && !d.check)) runCheck($('#run-check'));
+  showPluginTip(d);
   $('#snippet').textContent = d.snippet;
   $('#copy-snippet').addEventListener('click', (e) => copyText(d.snippet, e.target));
   showLive(d);
