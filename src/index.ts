@@ -12,6 +12,7 @@ import embed from './routes/embed';
 import shopifyApp from './routes/shopify';
 import webflowApp from './routes/webflow';
 import { docsPage, landing, notFound, proseShell } from './views/marketing';
+import { licensePage } from './views/license';
 import { GUIDES, guidePage } from './views/guides';
 import { TOPICS, topicPage } from './views/topics';
 import { SITE_PAGES, securityTxt, sitePage } from './views/pages';
@@ -138,6 +139,7 @@ app.get('/docs/:platform', (c) => {
 app.get('/legal/privacy', (c) => c.html(proseShell(c.env, c.get('user'), 'Privacy policy', privacyPolicy(c.env), 'How Gladnod handles personal data of its customers and of visitors to their websites.', undefined, { path: '/legal/privacy' })));
 app.get('/legal/terms', (c) => c.html(proseShell(c.env, c.get('user'), 'Terms of service', termsOfService(c.env), 'The terms for using Gladnod, the cookie consent banner service.', undefined, { path: '/legal/terms' })));
 app.get('/legal/dpa', (c) => c.html(proseShell(c.env, c.get('user'), 'Data processing agreement', dpa(c.env), 'Gladnod’s data processing agreement under Article 28 GDPR.', undefined, { path: '/legal/dpa' })));
+app.get('/license', (c) => c.html(proseShell(c.env, c.get('user'), 'Licences', licensePage(), 'Licences of the Gladnod plugins and integrations for Joomla, WordPress, Drupal, Google Tag Manager and npm.', undefined, { path: '/license' })));
 app.get('/alternatives', (c) => c.html(topicPage(c.env, c.get('user'), '/alternatives')!));
 app.get('/alternatives/:name', (c) => {
   const p = topicPage(c.env, c.get('user'), `/alternatives/${c.req.param('name')}`);
