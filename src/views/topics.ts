@@ -177,7 +177,9 @@ ${cta(env)}`,
 <ul>
   <li><b>Opt-out notice.</b> A light notice with a clear “Opt out” button instead of the EU opt-in banner.</li>
   <li><b>Global Privacy Control.</b> When the browser sends GPC, marketing is switched off on its own, and the log records that GPC was honoured.</li>
-  <li><b>One site, two rule sets.</b> Automatic mode shows opt-in to visitors in Europe and the opt-out notice elsewhere, by the visitor’s time zone, with no location lookup.</li>
+  <li><b>One site, two rule sets.</b> Automatic mode shows opt-in to visitors in Europe (EU, UK, Switzerland) and Brazil, and the opt-out notice elsewhere, by the visitor’s time zone, with no location lookup.</li>
+  <li><b>“Your privacy choices” link.</b> After the visitor answers, the settings button carries the label US laws use. Prefer a footer link? Add <code>&lt;a href="#" data-gn-open&gt;Your Privacy Choices&lt;/a&gt;</code> and it opens the same settings.</li>
+  <li><b>Your own wording.</b> Change the notice title and text per language in the banner designer.</li>
   <li><b>Proof.</b> Every answer is logged with the mode that applied.</li>
 </ul>
 <h2>Set it up</h2>

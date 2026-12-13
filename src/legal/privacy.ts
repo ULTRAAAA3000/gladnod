@@ -22,9 +22,10 @@ export const privacyPolicy = (env: Env) => html`
 ${billingOn(env) ? html`<tr><td>Plan, subscription status, Paddle customer and subscription IDs</td><td>Billing</td><td>Contract; legal obligation, Art. 6(1)(c)</td><td>As long as accounting law requires</td></tr>` : ''}
 <tr><td>Security log (sign-ins, changes) without IP addresses</td><td>Protecting accounts, finding abuse</td><td>Legitimate interest, Art. 6(1)(f)</td><td>2 years</td></tr>
 <tr><td>Session cookie <code>__Host-gn</code></td><td>Keeping you signed in</td><td>Strictly necessary</td><td>7 days</td></tr>
+<tr><td>Cookie <code>gn_consent</code> on gladnod.cc</td><td>Remembering your answer to our banner</td><td>Strictly necessary</td><td>6 months</td></tr>
 </tbody></table>
 <p>Passwords are stored only as a salted PBKDF2 hash combined with a secret key kept outside the database. Rate limits use a keyed hash of the IP address that changes daily; the IP address itself is not stored.</p>
-<p>Our website sets no analytics or advertising cookies, which is why it shows no cookie banner.</p>
+<p>Our website sets no analytics or advertising cookies. Its public pages show the Gladnod banner itself as a live demo; your answer is kept in a strictly necessary cookie <code>gn_consent</code> on our site and recorded as described in section 3.</p>
 
 <h3>Stores that install Gladnod from the Shopify App Store</h3>
 <p>For a Shopify store we additionally keep the store’s myshopify.com address, its name and main domain, an access token for the store (encrypted, used only to read the shop’s name and domain, to tell the theme which banner script to load and to manage the Gladnod subscription), and the ID and status of the Shopify subscription. The app asks for no access to orders, products or customers. When the store uninstalls the app we delete the tokens at once and all the store’s data, including consent records, after Shopify’s shop/redact notice, at the latest 30 days after uninstalling. We hold no data that identifies a store’s customers, so customer data requests and erasure requests from Shopify find nothing to return or delete.</p>

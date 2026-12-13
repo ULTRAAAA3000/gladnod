@@ -73,7 +73,7 @@ const FEATURE_GROUPS: { id: string; tab: string; title: string; intro: string; i
       ['Google Consent Mode v2', 'All four signals (ad_storage, ad_user_data, ad_personalization, analytics_storage) default to denied and update on the answer.'],
       ['Google Tag Manager template', 'Use the Gladnod template in GTM, or fire your own tags on the gladnod_consent event.'],
       ['Global Privacy Control', 'A GPC signal switches marketing off on its own, and the log records that it did.'],
-      ['EU and US modes', 'Opt-in for Europe, a lighter opt-out notice for the US, or automatic by the visitor’s time zone.'],
+      ['EU and US modes', 'Opt-in for Europe and Brazil, a lighter opt-out notice for the US and elsewhere, or automatic by the visitor’s time zone.'],
       ['WP Consent API', 'On WordPress, the visitor’s choice is passed on, so WooCommerce and Site Kit follow it.'],
     ],
   },
@@ -361,6 +361,15 @@ ${ctaBand()}`);
 
 /** Newest first. Add an entry when a user-visible change ships. */
 export const CHANGELOG: { date: string; iso: string; title: string; items: string[] }[] = [
+  {
+    date: '13 December 2026', iso: '2026-12-13', title: 'Gladnod on gladnod.cc, and better US rules',
+    items: [
+      'gladnod.cc now runs the Gladnod banner itself, so you can try it live. We still set no tracking cookies, and the banner says so.',
+      'Automatic mode now asks for opt-in in Brazil too (LGPD), as well as in the EU, UK and Switzerland.',
+      'For US visitors the settings button is labelled “Your privacy choices”, the wording US state laws use.',
+      'You can change the title and text of the US opt-out notice in the banner designer, per language.',
+    ],
+  },
   {
     date: '13 December 2026', iso: '2026-12-13', title: 'Site logos',
     items: [

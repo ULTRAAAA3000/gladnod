@@ -14,7 +14,7 @@ export const FEATURES: [string, string][] = [
   ['A consent log you can show', 'Every answer with time, categories, banner version and page. No IP addresses. Export to CSV.'],
   ['Cookie scanner', 'Finds 40+ known services on your pages, sorts their cookies into categories and keeps learning from real visits.'],
   ['11 languages', 'English, German, French, Spanish, Italian, Dutch, Polish, Czech, Portuguese, Swedish and Danish, picked per visitor.'],
-  ['EU and US modes', 'Opt-in for Europe, a lighter opt-out notice for the US, or automatic by the visitor’s time zone.'],
+  ['EU and US modes', 'Opt-in for Europe and Brazil, a lighter opt-out notice for the US and elsewhere, or automatic by the visitor’s time zone.'],
   ['Small and sealed off', 'One script from Cloudflare’s network, drawn in its own shadow DOM so your CSS can’t break it.'],
 ];
 

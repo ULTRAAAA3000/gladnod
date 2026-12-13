@@ -20,7 +20,9 @@
   var CATS = ['preferences', 'analytics', 'marketing'];
   var SHORT = { preferences: 'p', analytics: 'a', marketing: 'm' };
   var COOKIE = 'gn_consent';
-  var EU_TZ = /^(Europe\/|Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)|Arctic\/Longyearbyen|Asia\/(Nicosia|Famagusta))/;
+  // Automatic mode: opt-in where the law asks for consent before optional cookies (EU/EEA, UK,
+  // Switzerland: GDPR, UK GDPR + PECR, ePrivacy; Brazil: LGPD), the opt-out notice elsewhere.
+  var OPTIN_TZ = /^(Europe\/|Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe|Faeroe)|Arctic\/Longyearbyen|Asia\/(Nicosia|Famagusta)|America\/(Sao_Paulo|Bahia|Fortaleza|Recife|Maceio|Belem|Araguaina|Santarem|Manaus|Cuiaba|Campo_Grande|Porto_Velho|Boa_Vista|Rio_Branco|Eirunepe|Noronha)|Brazil\/)/;
 
   // The face is built with DOM calls, not innerHTML, so sites that enforce
   // Trusted Types (require-trusted-types-for 'script') can still show it.
@@ -116,13 +118,15 @@
     if (cfg.mode !== 'auto') return cfg.mode;
     var tz = '';
     try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* old browser */ }
-    return !tz || EU_TZ.test(tz) ? 'optin' : 'optout';
+    return !tz || OPTIN_TZ.test(tz) ? 'optin' : 'optout';
   }
   function strings(cfg, lang) {
     var s = {}, base = T[lang], o = (cfg.texts && cfg.texts[lang]) || {};
     for (var k in base) s[k] = base[k];
     if (o.title) s.title = o.title;
     if (o.body) s.body = o.body;
+    if (o.oTitle) s.oTitle = o.oTitle;
+    if (o.oBody) s.oBody = o.oBody;
     return s;
   }
   function enabledCats(cfg) { return CATS.filter(function (c) { return cfg.categories[c]; }); }
@@ -472,8 +476,10 @@
       if (!cfg.reopen) return;
       mount();
       if (!reopenBtn) {
+        // US visitors get the label US laws use for this link ("Your privacy choices").
+        var rs = strings(cfg, pickLang(cfg)), rl = mode === 'optout' ? rs.oTitle : rs.settings;
         reopenBtn = el('button', { type: 'button', 'class': 'reopen ' + (cfg.layout === 'box' && cfg.position === 'right' ? 'right' : 'left'),
-          'aria-label': strings(cfg, pickLang(cfg)).settings, title: strings(cfg, pickLang(cfg)).settings, onclick: function () { show('prefs'); } });
+          'aria-label': rl, title: rl, onclick: function () { show('prefs'); } });
         reopenBtn.appendChild(faceSvg());
         shadow.appendChild(reopenBtn);
       }
