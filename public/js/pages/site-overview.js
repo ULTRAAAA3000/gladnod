@@ -15,6 +15,7 @@ const FIX = {
   republish: 'Press “Republish script”, then test again.',
   snippet: 'Copy the snippet above and replace the one on your site (or update the plugin settings), then test again.',
   csp: 'Ask whoever runs your site to allow our address in the Content-Security-Policy, then test again.',
+  cache: 'Clear your site’s cache (cache plugin, hosting panel and Cloudflare if you use it), then test again.',
   domain: 'Your home page moved to another domain. Change the main domain under Settings, then test again.',
 };
 
@@ -26,8 +27,8 @@ function showCheck(c, live) {
     return;
   }
   st.hidden = false;
-  st.replaceChildren(h('span', { class: `dot ${c.ok ? 'live' : 'bad'}` }),
-    h('span', {}, `${c.ok ? 'The banner loads on your site.' : `Banner not showing: ${c.summary}.`} `, h('span', { class: 'muted small' }, `Tested ${relTime(c.at)}.`)));
+  st.replaceChildren(h('span', { class: `dot ${c.ok ? 'live' : c.unsure ? 'wait' : 'bad'}` }),
+    h('span', {}, `${c.ok ? 'The banner loads on your site.' : c.unsure ? `Couldn’t check your page: ${c.summary}.` : `Banner not showing: ${c.summary}.`} `, h('span', { class: 'muted small' }, `Tested ${relTime(c.at)}.`)));
   const steps = c.steps || [];
   list.hidden = !steps.length;
   list.replaceChildren(...steps.map((x) => h('li', { class: x.ok === true ? 'ok' : x.ok === false ? 'bad' : 'warn' },
@@ -44,7 +45,7 @@ async function runCheck(btn) {
   try {
     const { result } = await api(`/api/sites/${siteId}/check`, { method: 'POST' });
     showCheck(result);
-    if (!result.ok) $('#check').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!result.ok && !result.unsure) $('#check').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) { toast(e.message); } finally { btn.disabled = false; btn.textContent = label; }
 }
 
