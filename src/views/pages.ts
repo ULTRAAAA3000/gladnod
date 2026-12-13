@@ -368,6 +368,7 @@ export const CHANGELOG: { date: string; iso: string; title: string; items: strin
       'Sites whose banner doesn’t load are marked “Not showing” on your sites list, with a one-click fix.',
       'Sites that go quiet are tested every day. If the banner stops loading, we email you once, and it shows in your weekly summary.',
       'New snippets load the banner from gladnod.cc. If yours uses an older address, the test tells you to replace it.',
+      'The test now finds the snippet when a speed or cache plugin rewrites it, spots pages still cached from before you added it, tells you when your site’s bot protection hid the page instead of calling the banner missing, and counts recent visitor answers as proof it works.',
     ],
   },
   {

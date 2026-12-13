@@ -15,13 +15,37 @@ import { build, greetName, mailReady, sendMail } from './mail';
  * fits the $5 plan and can also run from the daily cron.
  */
 
-export type Fix = 'republish' | 'snippet' | 'csp' | 'domain' | null;
+export type Fix = 'republish' | 'snippet' | 'csp' | 'domain' | 'cache' | null;
 export interface Step { id: string; ok: boolean | null; title: string; detail: string }
-export interface CheckResult { at: number; ok: boolean; steps: Step[]; fix: Fix; srcs: string[]; summary: string }
+/** unsure: we could not see the page (bot protection, error page), so the result is neither pass nor fail. */
+export interface CheckResult { at: number; ok: boolean; unsure?: boolean; steps: Step[]; fix: Fix; srcs: string[]; summary: string }
 
 const TIMEOUT_MS = 8000;
 const UA = 'Mozilla/5.0 (compatible; GladnodInstallCheck/1.0; +https://gladnod.cc/docs)';
 const SRC_RE = /\/s\/([a-z2-9]{6,16})\.js(?:[?#]|$)/;
+// A real browser's User-Agent with our name at the end: firewalls and security plugins often turn away anything that looks like a bot.
+const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 GladnodInstallCheck/1.1';
+
+const agoText = (ms: number) => {
+  const m = Math.round(ms / 60_000);
+  if (m < 2) return 'a minute ago';
+  if (m < 90) return `${m} minutes ago`;
+  const hrs = Math.round(m / 60);
+  return hrs < 36 ? `${hrs} hours ago` : `${Math.round(hrs / 24)} days ago`;
+};
+
+/** Bot-protection markers in challenge pages (Cloudflare, Sucuri, Wordfence, SiteGround, Imunify, DDoS-Guard). */
+const BLOCKERS: [RegExp, string][] = [
+  [/challenge-platform|cf-chl|cf_chl|Just a moment\.\.\.|Attention Required! \| Cloudflare/i, 'Cloudflare'],
+  [/sucuri/i, 'Sucuri'], [/wordfence/i, 'Wordfence'], [/sgcaptcha|sg-captcha/i, 'SiteGround'],
+  [/imunify|bot-protection/i, 'Imunify360'], [/ddos-guard/i, 'DDoS-Guard'], [/captcha/i, 'a captcha'],
+];
+const blockerName = (html: string) => BLOCKERS.find(([re]) => re.test(html))?.[1] || 'a firewall';
+/** A page served by bot protection, not the site: an error status, or a small page with challenge markers. */
+export function isBlockPage(p: { status: number; html: string }) {
+  if (p.status === 403 || p.status === 429 || p.status === 503) return true;
+  return p.html.length < 30_000 && /challenge-platform|cf-chl|cf_chl|<title>Just a moment|sgcaptcha|sucuri_cloudproxy|wordfence|ddos-guard/i.test(p.html);
+}
 
 /** Hosts that serve our banner scripts (main domain, CDN host, the old workers.dev address). */
 export function ourHosts(env: Env): Set<string> {
@@ -33,15 +57,38 @@ export function ourHosts(env: Env): Set<string> {
 const safeUrl = (u: URL) => (u.protocol === 'https:' || u.protocol === 'http:') && !u.username && !u.password
   && (u.port === '' || u.port === '443' || u.port === '80') && !/^\d+\.\d+\.\d+\.\d+$/.test(u.hostname) && !u.hostname.includes(':');
 
-/** Script tags, plus any Content-Security-Policy set by a <meta> tag. */
-async function scriptsOf(html: string) {
-  const tags: { src: string; type: string }[] = [];
+/**
+ * Script tags that point at a banner script (in src, or in any attribute speed plugins move it to: data-src,
+ * data-rocket-src, data-litespeed-src…), any Content-Security-Policy <meta>, and `raw`: our script address for this key
+ * found anywhere else in the page code (an inline loader, a JSON config).
+ */
+export async function scriptsOf(html: string, base: URL, key: string, hosts: Set<string>) {
+  const tags: { url: URL; type: string; attr: string; key: string }[] = [];
   const metaCsp: string[] = [];
   await new HTMLRewriter()
-    .on('script[src]', { element(el) { tags.push({ src: el.getAttribute('src') || '', type: (el.getAttribute('type') || '').toLowerCase() }); } })
+    .on('script', {
+      element(el) {
+        let hit: [string, string] | null = null;
+        for (const [name, value] of el.attributes) {
+          if (name === 'type' || !value || !value.includes('/s/')) continue;
+          if (SRC_RE.test(value.trim())) { hit = [name.toLowerCase(), value]; if (name.toLowerCase() === 'src') break; }
+        }
+        if (!hit) return;
+        try {
+          const url = new URL(hit[1].trim(), base);
+          tags.push({ url, type: (el.getAttribute('type') || '').toLowerCase(), attr: hit[0], key: SRC_RE.exec(url.pathname)?.[1] || '' });
+        } catch { /* not a URL */ }
+      },
+    })
     .on('meta[http-equiv]', { element(el) { if ((el.getAttribute('http-equiv') || '').toLowerCase() === 'content-security-policy') metaCsp.push(el.getAttribute('content') || ''); } })
     .transform(new Response(html)).text();
-  return { tags, metaCsp };
+  // Inline code often escapes slashes ("https:\/\/gladnod.cc\/s\/key.js").
+  const m = new RegExp(`((?:https?:)?//[a-z0-9.-]+)?/s/${key}\\.js`, 'i').exec(html.replace(/\\\//g, '/'));
+  let raw = '';
+  if (m && !tags.some((t) => t.key === key)) {
+    try { const u = new URL(m[0], base); if (hosts.has(u.hostname) || u.hostname === base.hostname) raw = u.toString(); } catch { /* ignore */ }
+  }
+  return { tags, metaCsp, raw };
 }
 
 /** Does a Content-Security-Policy allow a classic <script src> from `origin`? Returns the blocking directive, or null. */
@@ -97,53 +144,86 @@ export async function probeScript(url: URL, key: string): Promise<string> {
 export async function checkInstall(env: Env, site: { key: string; domain: string; extra_domains?: string; last_seen_at?: number | null; via?: string | null }): Promise<CheckResult> {
   const steps: Step[] = [];
   let fix: Fix = null;
+  let unsure = false;
   const add = (id: string, ok: boolean | null, title: string, detail: string) => steps.push({ id, ok, title, detail });
   const hosts = ourHosts(env);
   const appOrigin = new URL(scriptBase(env)).origin;
+  // Answers from real visitors in the last week prove the banner runs, whatever the HTML looks like to us.
+  const answered = !!site.last_seen_at && site.last_seen_at > now() - 7 * 86_400_000;
+  const ago = answered ? agoText(now() - site.last_seen_at!) : '';
 
   // 1. Is the script published?
   const obj = await scriptsBucket(env).head(`s/${site.key}.js`).catch(() => null);
   if (obj) add('published', true, 'Banner script is published', `Updated ${obj.uploaded.toISOString().slice(0, 16).replace('T', ' ')} UTC.`);
   else { add('published', false, 'Banner script is not published', 'Press “Republish script” to build it again.'); fix = 'republish'; }
 
-  // 2. Open the home page and find the snippet.
+  // 2. Open the home page the way a browser does and find the snippet.
   const home = new URL(`https://${site.domain}/`);
-  let page: Awaited<ReturnType<typeof fetchPage>> = null;
-  let pageErr = '';
-  try { page = await fetchPage(home, site.domain); } catch (e: any) { pageErr = e?.name === 'TimeoutError' ? 'it did not answer within 8 seconds' : 'the connection failed'; }
+  const open = async (u: URL) => {
+    try { return { page: await fetchPage(u, site.domain, BROWSER_UA, true), err: '' }; } catch (e: any) {
+      return { page: null, err: e?.name === 'TimeoutError' ? 'it did not answer within 8 seconds' : 'the connection failed' };
+    }
+  };
+  let { page, err: pageErr } = await open(home);
+  let readable = false;
   if (!page) {
-    add('page', false, `Could not open ${home}`, pageErr ? `We tried, but ${pageErr}. If the site blocks bots or is behind a login, test it in your own browser instead.` : 'It redirects to another domain. Add that domain under Settings → Other domains, or use it as the main domain.');
-    if (!pageErr && !fix) fix = 'domain';
+    add('page', answered ? null : false, `Could not open ${home}`, pageErr ? `We tried, but ${pageErr}. If the site blocks bots or is behind a login, open it in a private browser window to check.` : 'It redirects to another domain. Add that domain under Settings → Other domains, or use it as the main domain.');
+    if (pageErr) unsure = true; else if (!fix && !answered) fix = 'domain';
+  } else if (isBlockPage(page)) {
+    add('page', null, `Your site’s bot protection answered instead of the page`, `${page.url} sent ${page.status === 200 ? 'a check page' : `status ${page.status}`} (${blockerName(page.html)}) to our test, so we could not see your HTML. This does not mean the banner is missing: open your site in a private browser window to check.`);
+    unsure = true;
   } else if (!page.html) {
-    add('page', false, `Could not read ${page.url}`, 'The page did not return HTML (it may block bots). Test it in your own browser instead.');
+    add('page', null, `Could not read ${page.url}`, `It answered with ${page.status === 200 ? `${page.type.split(';')[0] || 'no content type'} instead of HTML` : `status ${page.status}`}. This does not mean the banner is missing: open your site in a private browser window to check.`);
+    unsure = true;
   } else {
+    readable = true;
     add('page', true, `Opened ${page.url}`, '');
   }
 
   const srcs: string[] = [];
   let ours: URL[] = [];
-  if (page?.html) {
-    const { tags, metaCsp } = await scriptsOf(page.html);
-    const found = tags.map((t) => { try { return { url: new URL(t.src, page!.url), type: t.type }; } catch { return null; } }).filter(Boolean) as { url: URL; type: string }[];
-    const gn = found.filter((f) => SRC_RE.test(f.url.pathname + (f.url.search || '')) && (hosts.has(f.url.hostname) || hostMatches(f.url.hostname, site.domain)));
-    const mine = gn.filter((f) => SRC_RE.exec(f.url.pathname)?.[1] === site.key);
-    const other = gn.filter((f) => SRC_RE.exec(f.url.pathname)?.[1] !== site.key && hosts.has(f.url.hostname));
+  if (readable && page) {
+    let { tags, metaCsp, raw } = await scriptsOf(page.html, page.url, site.key, hosts);
+    let mine = tags.filter((t) => t.key === site.key && (hosts.has(t.url.hostname) || hostMatches(t.url.hostname, site.domain)));
+    let stale = false;
+    // Not there? Ask again past any page cache: plugins and hosts often keep serving a copy made before the snippet was added.
+    if (!mine.length && !raw) {
+      const fresh = new URL(page.url.toString());
+      fresh.searchParams.set('gn_check', String(now()));
+      const again = await open(fresh);
+      if (again.page?.html && !isBlockPage(again.page)) {
+        const r2 = await scriptsOf(again.page.html, again.page.url, site.key, hosts);
+        const m2 = r2.tags.filter((t) => t.key === site.key && (hosts.has(t.url.hostname) || hostMatches(t.url.hostname, site.domain)));
+        if (m2.length || r2.raw) { stale = true; mine = m2; raw = r2.raw; tags = r2.tags; metaCsp = r2.metaCsp; }
+      }
+    }
+    const other = tags.filter((t) => t.key && t.key !== site.key && hosts.has(t.url.hostname));
     srcs.push(...mine.map((f) => f.url.toString()).slice(0, 3));
     ours = mine.map((f) => f.url);
-    if (mine.length) {
+    if (stale) {
+      add('snippet', answered ? null : false, 'Snippet is on your site, but visitors get an old cached page without it',
+        `A fresh copy of the page has the snippet, the normal one does not. Clear the cache in your cache plugin (WP Rocket, LiteSpeed, W3 Total Cache…), your host and Cloudflare. Logged-in admins usually skip the cache, which is why you may see the banner yourself.`);
+      if (!answered) fix ||= 'cache';
+    } else if (mine.length) {
       const std = (t: string) => !t || /^(text\/javascript|application\/javascript|module)$/.test(t);
       const off = mine.find((f) => f.type === 'text/plain');
-      const delayed = mine.find((f) => !std(f.type) && f.type !== 'text/plain');
+      const delayed = mine.find((f) => (!std(f.type) && f.type !== 'text/plain') || f.attr !== 'src');
       if (off) { add('snippet', false, 'Snippet is on the page, but switched off', 'It has type="text/plain", so the browser does not run it. Remove the type attribute.'); fix ||= 'snippet'; }
-      else if (delayed) add('snippet', null, 'Snippet is on the page, but a speed plugin delays it', `It has type="${delayed.type}", so the banner appears only after the visitor scrolls or clicks. Exclude ${delayed.url.host} from “delay JavaScript” in that plugin.`);
+      else if (delayed) add('snippet', null, 'Snippet is on the page, but a speed plugin delays it', `${delayed.attr !== 'src' ? `Its address was moved to ${delayed.attr}` : `It has type="${delayed.type}"`}, so the banner appears only after the visitor scrolls or clicks. Exclude ${delayed.url.host} from “delay JavaScript” in that plugin.`);
       else add('snippet', true, 'Snippet is on the page', mine[0].url.toString());
+    } else if (raw) {
+      add('snippet', true, 'Snippet is loaded by code on the page', `The page’s code loads ${raw}.`);
+      try { ours = [new URL(raw)]; } catch { /* keep default */ }
     } else if (other.length) {
       add('snippet', false, 'The snippet on the page belongs to another site', `The page loads ${other[0].url}. Replace it with this site’s snippet.`);
       fix ||= 'snippet';
     } else if (site.via && ['gtm', 'npm', 'framer', 'webflow', 'shopify'].includes(site.via)) {
       add('snippet', null, 'Snippet not in the page HTML', `That is expected when it is added by ${site.via === 'gtm' ? 'Google Tag Manager' : site.via === 'npm' ? 'your JavaScript bundle' : site.via[0].toUpperCase() + site.via.slice(1)}. The checks below still test the script itself.`);
+    } else if (answered) {
+      add('snippet', null, 'Snippet not found in the page we received', `But your site sent an answer ${ago}, so the banner runs for visitors. It may be added by a tag manager, or shown only on some pages.`);
     } else {
-      add('snippet', false, 'Snippet not found on the home page', 'Paste it as the first line inside <head>. If you add it with Google Tag Manager or a plugin, publish that change.');
+      add('snippet', false, 'Snippet not found on the home page',
+        'Paste it as the first line inside <head>. If you see the banner yourself while logged in, a cache plugin or your host is still serving an old page to visitors: clear the cache, and make sure your snippet plugin runs it on the front end for everyone.');
       fix ||= 'snippet';
     }
 
@@ -173,16 +253,20 @@ export async function checkInstall(env: Env, site: { key: string; domain: string
     }
   }
 
+  if (answered) add('answers', true, 'Your site sends answers', `The last visitor answer came ${ago}, so the banner works for visitors.`);
   const failed = steps.filter((s) => s.ok === false);
-  const ok = failed.length === 0;
-  const summary = ok ? 'The banner loads on your site.' : failed[0].title;
-  return { at: now(), ok, steps, fix, srcs, summary };
+  const ok = failed.length === 0 && !(unsure && !answered);
+  // Could not see the page, and nothing else is wrong: say so instead of claiming the banner is missing.
+  unsure = unsure && !ok && !failed.length;
+  const summary = ok ? 'The banner loads on your site.' : unsure ? (steps.find((x) => x.id === 'page')?.title || 'We could not read your page') : failed[0].title;
+  return { at: now(), ok, unsure, steps, fix, srcs, summary };
 }
 
 /** Save a check on the site row (for the sites list, health and weekly email). */
 export async function saveCheck(env: Env, siteId: string, r: CheckResult) {
-  const brief = JSON.stringify({ summary: r.summary, fix: r.fix, steps: r.steps.filter((s) => s.ok === false).slice(0, 3) });
-  await env.DB.prepare('UPDATE sites SET check_at = ?, check_ok = ?, check_result = ? WHERE id = ?').bind(r.at, r.ok ? 1 : 0, brief, siteId).run();
+  const brief = JSON.stringify({ summary: r.summary, fix: r.fix, unsure: !!r.unsure, steps: r.steps.filter((s) => s.ok !== true).slice(0, 3) });
+  // check_ok stays NULL when we could not see the page, so health does not call the banner broken.
+  await env.DB.prepare('UPDATE sites SET check_at = ?, check_ok = ?, check_result = ? WHERE id = ?').bind(r.at, r.ok ? 1 : r.unsure ? null : 0, brief, siteId).run();
 }
 
 /**
@@ -201,7 +285,7 @@ export async function checkQuietSites(env: Env, max = 40) {
     try {
       const r = await checkInstall(env, s);
       await saveCheck(env, s.id, r);
-      if (r.ok) continue;
+      if (r.ok || r.unsure) continue;
       bad++;
       // Tell the owner once when a site goes from working (or untested) to broken, not every day.
       if (s.check_ok !== 0 && s.email_verified && s.weekly_email && mailReady(env)) await sendMail(env, s.email, brokenMail(env, s, r));
