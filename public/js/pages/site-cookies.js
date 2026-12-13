@@ -14,8 +14,8 @@ function renderScan(scan) {
   if (scan.error) { box.append(h('p', { class: 'form-error' }, scan.error)); return; }
   const r = scan.result;
   if (!r) return;
-  const install = h('p', { class: 'status-line field' }, h('span', { class: `dot ${r.installed ? 'live' : 'bad'}` }),
-    r.installed ? 'Gladnod script found on your site.' : 'Gladnod script not found on the scanned pages.');
+  const install = h('p', { class: 'status-line field' }, h('span', { class: `dot ${r.installed ? 'live' : r.unreadable ? 'wait' : 'bad'}` }),
+    r.installed ? 'Gladnod is installed on your site.' : r.unreadable ? 'We could not read your pages, so the scan could not check the install.' : 'Gladnod script not found on the scanned pages.');
   box.append(install);
   for (const w of r.warnings) box.append(h('p', { class: 'chip warn field' }, w));
   if (r.vendors.length) {

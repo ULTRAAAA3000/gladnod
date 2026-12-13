@@ -23,7 +23,7 @@ function showCheck(c, live) {
   const st = $('#check-status'), list = $('#check-list'), fix = $('#check-fix');
   if (!c) {
     st.hidden = false;
-    st.replaceChildren(h('span', { class: 'dot wait' }), h('span', {}, live ? 'Answers are arriving, so the banner works. Test anyway if you changed something.' : 'Not tested yet. Press “Test install” after you add the snippet.'));
+    st.replaceChildren(h('span', { class: `dot ${live ? 'live' : 'wait'}` }), h('span', {}, live ? 'Answers are arriving, so the banner works. Test anyway if you changed something.' : 'Not tested yet. Press “Test install” after you add the snippet.'));
     return;
   }
   st.hidden = false;
