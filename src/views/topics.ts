@@ -86,7 +86,7 @@ ${gladnodColumn(env).map(([k, v], i) => html`<tr><td>${k}</td><td>${v}</td><td>$
 <h2>Why people switch to Gladnod</h2>
 <ul>
   <li><b>One price per site.</b> No subpage tiers and no pageview meter, so a traffic spike never changes your bill.</li>
-  <li><b>Everything included.</b> Consent log, cookie scanner, 11 languages, Google Consent Mode v2 and Global Privacy Control on every plan.</li>
+  <li><b>Everything included.</b> Consent log, cookie scanner, 13 languages, Google Consent Mode v2 and Global Privacy Control on every plan.</li>
   <li><b>Fast for visitors.</b> The banner script is served from Cloudflare’s cache and draws itself in a shadow DOM, so your CSS can’t break it.</li>
   <li><b>Built for agencies.</b> Many client sites in one dashboard.</li>
 </ul>
@@ -128,7 +128,7 @@ export const TOPICS: Record<string, Topic> = {
 <h2>Google Consent Mode v2 included</h2>
 <p>Google needs consent signals from sites that use Google Ads or Analytics with visitors in the EEA and UK. Gladnod sends them on every plan. <a href="/google-consent-mode-v2">How it works</a>.</p>
 <h2>In visitors’ languages</h2>
-<p>The banner speaks English, German, French, Spanish, Italian, Dutch, Polish, Czech, Portuguese, Swedish and Danish, and picks the visitor’s language on its own.</p>
+<p>The banner speaks English, German, French, Spanish, Italian, Dutch, Polish, Czech, Portuguese, Swedish, Danish, Ukrainian and Russian, and picks the visitor’s language on its own.</p>
 <h2>Works on your platform</h2>
 ${platforms}
 ${cta(env)}

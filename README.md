@@ -7,7 +7,7 @@ and no pageview limits. Runs entirely on Cloudflare Workers Paid ($5/month).
 - **Banner script**: opt-in (EU/UK), opt-out notice (US) or automatic by time
   zone; blocks `type="text/plain" data-gn="…"` scripts and `data-gn-src`
   iframes until consent; Google Consent Mode v2; Global Privacy Control;
-  11 languages; settings button; cookie declaration table; JS API. Shadow DOM
+  13 languages; settings button; cookie declaration table; JS API. Shadow DOM
   and a constructed stylesheet, so host CSS and strict CSPs don't break it.
 - **Dashboard**: sites, banner designer with live preview, install snippet and
   live status, 30-day stats, cookie scanner and cookie list, consent log with

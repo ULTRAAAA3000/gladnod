@@ -5,7 +5,7 @@ import { billingOn } from '../lib/plans';
 import { appShell, face } from './layout';
 
 const LANG_NAMES: Record<string, string> = {
-  en: 'English', de: 'Deutsch', fr: 'Français', es: 'Español', it: 'Italiano', nl: 'Nederlands', pl: 'Polski', cs: 'Čeština', pt: 'Português', sv: 'Svenska', da: 'Dansk',
+  en: 'English', de: 'Deutsch', fr: 'Français', es: 'Español', it: 'Italiano', nl: 'Nederlands', pl: 'Polski', cs: 'Čeština', pt: 'Português', sv: 'Svenska', da: 'Dansk', uk: 'Українська', ru: 'Русский',
 };
 const err = (name: string) => html`<span class="error" id="${name}-error" hidden></span>`;
 const seg = (name: string, opts: [string, string][]) =>

@@ -3,7 +3,7 @@ import core from '../../public/b/core.js';
 import { HEX_RE, clampStr, now, sha256 } from './util';
 import { limitsFor } from './plans';
 
-export const LANGS = ['en', 'de', 'fr', 'es', 'it', 'nl', 'pl', 'cs', 'pt', 'sv', 'da'] as const;
+export const LANGS = ['en', 'de', 'fr', 'es', 'it', 'nl', 'pl', 'cs', 'pt', 'sv', 'da', 'uk', 'ru'] as const;
 export type Lang = (typeof LANGS)[number];
 
 export interface BannerConfig {

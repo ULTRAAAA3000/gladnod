@@ -34,7 +34,7 @@ export const softwareApp = (env: Env, description: string) => ({
   publisher: { '@id': abs(env, '/#org') },
   featureList: [
     'GDPR cookie consent banner', 'Google Consent Mode v2', 'Global Privacy Control', 'Consent log with CSV export',
-    'Cookie scanner', '11 languages', 'WordPress, Joomla and Drupal plugins', 'Google Tag Manager template',
+    'Cookie scanner', '13 languages', 'WordPress, Joomla and Drupal plugins', 'Google Tag Manager template',
   ],
   offers: billingOn(env)
     ? [
