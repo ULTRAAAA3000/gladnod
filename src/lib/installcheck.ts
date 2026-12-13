@@ -1,5 +1,5 @@
 import type { Env } from '../env';
-import { fetchPage } from './scanner';
+import { BROWSER_UA, blockerName, fetchPage, isBlockPage } from './scanner';
 import { scriptBase, scriptsBucket } from './banner';
 import { hostMatches, now } from './util';
 import { build, greetName, mailReady, sendMail } from './mail';
@@ -23,9 +23,6 @@ export interface CheckResult { at: number; ok: boolean; unsure?: boolean; steps:
 const TIMEOUT_MS = 8000;
 const UA = 'Mozilla/5.0 (compatible; GladnodInstallCheck/1.0; +https://gladnod.cc/docs)';
 const SRC_RE = /\/s\/([a-z2-9]{6,16})\.js(?:[?#]|$)/;
-// A real browser's User-Agent with our name at the end: firewalls and security plugins often turn away anything that looks like a bot.
-const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 GladnodInstallCheck/1.1';
-
 const agoText = (ms: number) => {
   const m = Math.round(ms / 60_000);
   if (m < 2) return 'a minute ago';
@@ -33,19 +30,6 @@ const agoText = (ms: number) => {
   const hrs = Math.round(m / 60);
   return hrs < 36 ? `${hrs} hours ago` : `${Math.round(hrs / 24)} days ago`;
 };
-
-/** Bot-protection markers in challenge pages (Cloudflare, Sucuri, Wordfence, SiteGround, Imunify, DDoS-Guard). */
-const BLOCKERS: [RegExp, string][] = [
-  [/challenge-platform|cf-chl|cf_chl|Just a moment\.\.\.|Attention Required! \| Cloudflare/i, 'Cloudflare'],
-  [/sucuri/i, 'Sucuri'], [/wordfence/i, 'Wordfence'], [/sgcaptcha|sg-captcha/i, 'SiteGround'],
-  [/imunify|bot-protection/i, 'Imunify360'], [/ddos-guard/i, 'DDoS-Guard'], [/captcha/i, 'a captcha'],
-];
-const blockerName = (html: string) => BLOCKERS.find(([re]) => re.test(html))?.[1] || 'a firewall';
-/** A page served by bot protection, not the site: an error status, or a small page with challenge markers. */
-export function isBlockPage(p: { status: number; html: string }) {
-  if (p.status === 403 || p.status === 429 || p.status === 503) return true;
-  return p.html.length < 30_000 && /challenge-platform|cf-chl|cf_chl|<title>Just a moment|sgcaptcha|sucuri_cloudproxy|wordfence|ddos-guard/i.test(p.html);
-}
 
 /** Hosts that serve our banner scripts (main domain, CDN host, the old workers.dev address). */
 export function ourHosts(env: Env): Set<string> {

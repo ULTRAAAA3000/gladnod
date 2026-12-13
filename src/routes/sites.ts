@@ -307,7 +307,7 @@ sites.post('/:id/scan', rateLimit('RL_STRICT', 'scan'), async (c) => {
   const id = randomId();
   const t = now();
   let result, error: string | null = null;
-  try { result = await scanSite(s.domain, s.key); } catch (e: any) { error = 'The scan could not finish. Check that the site is online and try again.'; console.error('scan', e?.message); }
+  try { result = await scanSite(s.domain, s.key, !!s.last_seen_at && s.last_seen_at > now() - 7 * 86_400_000); } catch (e: any) { error = 'The scan could not finish. Check that the site is online and try again.'; console.error('scan', e?.message); }
   const stmts = [c.env.DB.prepare('INSERT INTO scans (id, site_id, started_at, finished_at, status, pages, result, error) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
     .bind(id, s.id, t, now(), result ? 'done' : 'failed', result?.pages.length ?? 0, result ? JSON.stringify(result) : null, error)];
   for (const ck of result?.cookies ?? []) {
