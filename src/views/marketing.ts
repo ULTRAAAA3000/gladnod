@@ -265,7 +265,7 @@ window.addEventListener('gladnod:consent', (e) =&gt; console.log(e.detail));</co
 
 <h2 id="csp">9. Sites with a Content Security Policy</h2>
 <p>Most sites have no <code>Content-Security-Policy</code> header and need nothing here. If yours has one, it must allow the host the banner loads from, or the browser blocks the banner:</p>
-<pre><code>script-src ... ${new URL(env.CDN_URL || env.APP_URL).origin}</code></pre>
+<pre><code>script-src ... ${new URL(env.APP_URL).origin}</code></pre>
 <p>That one host is enough: when the policy blocks direct connections, the banner sends answers through the same host. To skip that detour, you can also add <code>${new URL(env.APP_URL).origin}</code> to <code>connect-src</code>. If answers still don’t arrive, the banner writes a warning in the browser console that starts with “Gladnod:”.</p>`, DOCS_DESC, undefined, {
     path: '/docs', fullTitle: `Install a GDPR cookie banner: setup guide | ${env.APP_NAME}`,
     jsonLd: [breadcrumbs(env, [['Home', '/'], ['Install guide', '/docs']]), article(env, '/docs', 'Install guide', DOCS_DESC, CONTENT_UPDATED)],

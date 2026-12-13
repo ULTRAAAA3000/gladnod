@@ -140,6 +140,7 @@ function card(s) {
   const [ia, ic, inn] = bar.children;
   ia.style.width = w(s.accept_all); ic.style.width = w(s.custom); inn.style.width = w(s.reject_all);
   const issues = s.health || [];
+  const broken = issues.some((i) => i.code === 'script');
   const rate = shownRate(s);
   const worst = issues.some((i) => i.level === 'bad') ? 'bad' : issues.some((i) => i.level === 'warn') ? 'warn' : '';
   return h('li', { class: `site-card${live ? ' is-live' : ''}${worst ? ` has-${worst}` : ''}` },
@@ -148,7 +149,9 @@ function card(s) {
       h('div', { class: 'sc-title' },
         h('h3', {}, h('a', { href: `/app/sites/${s.id}` }, s.name)),
         h('a', { class: 'sc-dom', href: `https://${s.domain}`, target: '_blank', rel: 'noopener noreferrer' }, `${s.domain} ↗`)),
-      h('span', { class: `chip ${live ? 'ok sc-live' : 'warn'}` }, h('span', { class: `dot ${live ? 'live' : 'wait'}` }), live ? 'Live' : 'Not live')),
+      broken
+        ? h('span', { class: 'chip bad' }, h('span', { class: 'dot bad' }), 'Not showing')
+        : h('span', { class: `chip ${live ? 'ok sc-live' : 'warn'}` }, h('span', { class: `dot ${live ? 'live' : 'wait'}` }), live ? 'Live' : 'Not live')),
     h('div', { class: 'sc-stats' },
       h('div', {}, h('span', { class: 'sc-num' }, rate.r === null ? '–' : `${Math.round(rate.r * 100)}%`),
         h('span', { class: 'sc-lbl' }, `${rate.label} `, deltaEl(delta(s.week), true))),
@@ -163,7 +166,8 @@ function card(s) {
     h('div', { class: 'sc-foot' },
       h('span', { class: 'small muted' }, live ? `Last answer ${relTime(s.last_seen_at)}` : s.last_seen_at ? `Last answer ${relTime(s.last_seen_at)}` : 'Install the snippet to go live'),
       h('div', { class: 'row-actions' },
-        h('a', { class: 'btn btn-small', href: `/app/sites/${s.id}` }, s.last_seen_at ? 'Stats' : 'Install'),
+        broken ? h('a', { class: 'btn btn-small', href: `/app/sites/${s.id}#check` }, 'Fix it')
+          : h('a', { class: 'btn btn-small', href: `/app/sites/${s.id}` }, s.last_seen_at ? 'Stats' : 'Install'),
         h('a', { class: 'btn btn-small btn-ink', href: `/app/sites/${s.id}/banner` }, 'Edit banner'))));
 }
 

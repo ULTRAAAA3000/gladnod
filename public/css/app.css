@@ -730,3 +730,17 @@ section.page-head + #pricing { padding-top: 64px; }
 .meter i { display: block; height: 100%; width: 0; background: #1D1A5C; border-radius: inherit; transition: width .4s; }
 .meter i.high { background: #E8A300; }
 .meter i.full { background: #C2362B; }
+
+/* Install test */
+.check-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.check-head .sub { margin-bottom: 0; max-width: 560px; }
+#check-status { margin-top: 16px; }
+.check-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
+.check-list li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: var(--r-s); }
+.check-list li > span:last-child { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.check-list li.bad { border-color: var(--tomato); background: #FDECEC; }
+.check-list li.warn { border-color: var(--ink); background: var(--butter); }
+.ck-icon { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ink); display: grid; place-items: center; font: 800 .75rem/1 var(--body); background: #3BB273; color: #fff; }
+.check-list li.bad .ck-icon { background: var(--tomato); }
+.check-list li.warn .ck-icon { background: var(--yolk); color: var(--ink); }
+#check-fix { margin-top: 12px; font-weight: 600; color: var(--ink); }

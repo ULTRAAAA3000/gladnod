@@ -50,9 +50,18 @@ export function summarise(rows: DailyRow[], days: number, t = now()) {
 }
 
 /** Problems worth showing right on the site card. */
-export function siteHealth(s: { last_seen_at: number | null; rejected_at: number | null; rejected_host: string | null; id: string },
+export function siteHealth(s: { last_seen_at: number | null; rejected_at: number | null; rejected_host: string | null; id: string;
+  created_at?: number; check_at?: number | null; check_ok?: number | null; check_result?: string | null },
   unknownCookies: number, week: Week, t = now()): Issue[] {
   const out: Issue[] = [];
+  // Last install test failed and no answers have arrived since: the banner is most likely not showing.
+  if (s.check_at && s.check_ok === 0 && (!s.last_seen_at || s.last_seen_at < s.check_at)) {
+    let why = '';
+    try { why = JSON.parse(s.check_result || '{}').summary || ''; } catch { /* old row */ }
+    out.push({ level: 'bad', code: 'script', href: `/app/sites/${s.id}#check`, text: `Banner not showing: ${why || 'the install test failed'}.` });
+  } else if (!s.last_seen_at && s.created_at && s.created_at < t - DAY && !(s.check_at && s.check_ok === 1)) {
+    out.push({ level: 'warn', code: 'never', href: `/app/sites/${s.id}#check`, text: 'No answers yet. Run “Test install” to see if the banner loads.' });
+  }
   if (s.rejected_at && s.rejected_at > t - 7 * DAY && (!s.last_seen_at || s.rejected_at > s.last_seen_at - DAY)) {
     out.push({ level: 'bad', code: 'blocked', href: `/app/sites/${s.id}/settings`,
       text: s.rejected_host ? `Answers from ${s.rejected_host} were refused. Add the domain if it’s yours.` : 'Answers were refused: the page didn’t say which site it was on.' });
@@ -129,7 +138,7 @@ export async function breakdown(env: Env, siteIds: string[], days: number) {
 export async function accountOverview(env: Env, userId: string, days = 30) {
   const t = now();
   const [sites, daily, unknown] = await env.DB.batch([
-    env.DB.prepare(`SELECT id, key, name, domain, config, last_seen_at, created_at, published_at, rejected_at, rejected_host, via, platform, logo_at, icon_at, icon_ok
+    env.DB.prepare(`SELECT id, key, name, domain, config, last_seen_at, created_at, published_at, rejected_at, rejected_host, via, platform, logo_at, icon_at, icon_ok, check_at, check_ok, check_result
       FROM sites WHERE user_id = ? ORDER BY created_at`).bind(userId),
     env.DB.prepare(`SELECT d.site_id, d.day, d.accept_all, d.reject_all, d.custom FROM consent_daily d JOIN sites s ON s.id = d.site_id
       WHERE s.user_id = ? AND d.day >= ?`).bind(userId, dayKey(t - Math.max(days - 1, 13) * DAY)),
