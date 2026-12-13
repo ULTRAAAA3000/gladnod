@@ -295,6 +295,12 @@ input[type=range] { width: 100%; accent-color: var(--ink); }
 .chart-axis { display: flex; justify-content: space-between; font-size: .78rem; color: var(--ink-3); margin-top: 6px; }
 
 /* Code & copy */
+.plugin-tip { border: 2px solid var(--ink); background: var(--butter); border-radius: var(--r-s); padding: 16px 18px; margin: 4px 0 18px; box-shadow: 4px 4px 0 var(--yolk); }
+.plugin-tip h3 { margin: 0 0 6px; font-size: 1.08rem; }
+.plugin-tip p { margin: 0 0 12px; }
+.plugin-tip .row-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.manual-note { margin-top: 10px; }
+.check-plugin { margin-top: 8px; }
 .code-box { position: relative; background: var(--ink); color: #FFF4C2; border-radius: var(--r-s); padding: 16px 120px 16px 18px; font: 14px/1.5 var(--mono); overflow-x: auto; white-space: pre; }
 .code-box .btn { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); --bg: var(--yolk); border-color: var(--yolk); }
 .status-line { display: flex; align-items: center; gap: 10px; font-weight: 650; }

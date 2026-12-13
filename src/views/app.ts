@@ -77,8 +77,10 @@ export function siteOverviewPage(env: Env, user: SessionUser, siteId: string) {
   return siteShell(env, user, siteId, 'overview', html`
 <section class="panel" aria-labelledby="install-h">
   <h2 id="install-h">Install</h2>
-  <p class="sub">Paste this as the first line inside <code>&lt;head&gt;</code> on every page. Then <a href="/docs#block">mark your tracking scripts</a> so they wait for consent.</p>
+  <div class="plugin-tip" id="plugin-tip" hidden></div>
+  <p class="sub" id="install-sub">Paste this as the first line inside <code>&lt;head&gt;</code> on every page. Then <a href="/docs#block">mark your tracking scripts</a> so they wait for consent.</p>
   <div class="code-box"><span id="snippet"></span><button class="btn btn-small" type="button" id="copy-snippet">Copy</button></div>
+  <p class="small muted manual-note" id="manual-note" hidden></p>
   <details class="csp-note"><summary>Does your site send a Content-Security-Policy header?</summary>
     <p class="small">Most sites don’t, and then there is nothing to do. If yours does, add <code>${new URL(env.APP_URL).origin}</code> to <code>script-src</code>. That is all the banner needs. <a href="/docs#csp">More</a></p>
   </details>

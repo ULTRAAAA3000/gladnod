@@ -3,6 +3,7 @@ import { BROWSER_UA, blockerName, fetchPage, isBlockPage } from './scanner';
 import { scriptBase, scriptsBucket } from './banner';
 import { hostMatches, now } from './util';
 import { build, greetName, mailReady, sendMail } from './mail';
+import { PLUGIN_PLATFORMS, detectPlatform, platformOf, type Platform } from './platform';
 
 /**
  * "Test install": does the banner really load on the customer's site?
@@ -18,7 +19,8 @@ import { build, greetName, mailReady, sendMail } from './mail';
 export type Fix = 'republish' | 'snippet' | 'csp' | 'domain' | 'cache' | null;
 export interface Step { id: string; ok: boolean | null; title: string; detail: string }
 /** unsure: we could not see the page (bot protection, error page), so the result is neither pass nor fail. */
-export interface CheckResult { at: number; ok: boolean; unsure?: boolean; steps: Step[]; fix: Fix; srcs: string[]; summary: string }
+/** platform: what we saw on the page (null when unknown); plugin: the site runs a CMS we have a plugin for, and the failure is one the plugin avoids. */
+export interface CheckResult { at: number; ok: boolean; unsure?: boolean; steps: Step[]; fix: Fix; srcs: string[]; summary: string; platform?: Platform | null; plugin?: string | null }
 
 const TIMEOUT_MS = 8000;
 const UA = 'Mozilla/5.0 (compatible; GladnodInstallCheck/1.0; +https://gladnod.cc/docs)';
@@ -125,7 +127,7 @@ export async function probeScript(url: URL, key: string): Promise<string> {
   }
 }
 
-export async function checkInstall(env: Env, site: { key: string; domain: string; extra_domains?: string; last_seen_at?: number | null; via?: string | null }): Promise<CheckResult> {
+export async function checkInstall(env: Env, site: { key: string; domain: string; extra_domains?: string; last_seen_at?: number | null; via?: string | null; platform?: string | null; detected_pf?: string | null }): Promise<CheckResult> {
   const steps: Step[] = [];
   let fix: Fix = null;
   let unsure = false;
@@ -166,7 +168,10 @@ export async function checkInstall(env: Env, site: { key: string; domain: string
 
   const srcs: string[] = [];
   let ours: URL[] = [];
+  let seen: Platform | null = null;
+  let delayedBy = false;
   if (readable && page) {
+    seen = detectPlatform(page.html);
     let { tags, metaCsp, raw } = await scriptsOf(page.html, page.url, site.key, hosts);
     let mine = tags.filter((t) => t.key === site.key && (hosts.has(t.url.hostname) || hostMatches(t.url.hostname, site.domain)));
     let stale = false;
@@ -193,8 +198,10 @@ export async function checkInstall(env: Env, site: { key: string; domain: string
       const off = mine.find((f) => f.type === 'text/plain');
       const delayed = mine.find((f) => (!std(f.type) && f.type !== 'text/plain') || f.attr !== 'src');
       if (off) { add('snippet', false, 'Snippet is on the page, but switched off', 'It has type="text/plain", so the browser does not run it. Remove the type attribute.'); fix ||= 'snippet'; }
-      else if (delayed) add('snippet', null, 'Snippet is on the page, but a speed plugin delays it', `${delayed.attr !== 'src' ? `Its address was moved to ${delayed.attr}` : `It has type="${delayed.type}"`}, so the banner appears only after the visitor scrolls or clicks. Exclude ${delayed.url.host} from “delay JavaScript” in that plugin.`);
-      else add('snippet', true, 'Snippet is on the page', mine[0].url.toString());
+      else if (delayed) {
+        delayedBy = true;
+        add('snippet', null, 'Snippet is on the page, but a speed plugin delays it', `${delayed.attr !== 'src' ? `Its address was moved to ${delayed.attr}` : `It has type="${delayed.type}"`}, so the banner appears only after the visitor scrolls or clicks. Exclude ${delayed.url.host} from “delay JavaScript” in that plugin.`);
+      } else add('snippet', true, 'Snippet is on the page', mine[0].url.toString());
     } else if (raw) {
       add('snippet', true, 'Snippet is loaded by code on the page', `The page’s code loads ${raw}.`);
       try { ours = [new URL(raw)]; } catch { /* keep default */ }
@@ -243,14 +250,20 @@ export async function checkInstall(env: Env, site: { key: string; domain: string
   // Could not see the page, and nothing else is wrong: say so instead of claiming the banner is missing.
   unsure = unsure && !ok && !failed.length;
   const summary = ok ? 'The banner loads on your site.' : unsure ? (steps.find((x) => x.id === 'page')?.title || 'We could not read your page') : failed[0].title;
-  return { at: now(), ok, unsure, steps, fix, srcs, summary };
+  // Snippet missing, cached away or delayed on a WordPress/Joomla/Drupal site that doesn't use our plugin yet:
+  // that is exactly what the plugin avoids, so the result recommends it.
+  const pf = platformOf({ platform: site.platform, detected_pf: seen || site.detected_pf });
+  const pluginFixes = !answered && ((!ok && !unsure && (fix === 'snippet' || fix === 'cache')) || delayedBy);
+  const plugin = pf && (PLUGIN_PLATFORMS as string[]).includes(pf) && site.via !== pf && pluginFixes ? pf : null;
+  return { at: now(), ok, unsure, steps, fix, srcs, summary, platform: seen, plugin };
 }
 
 /** Save a check on the site row (for the sites list, health and weekly email). */
 export async function saveCheck(env: Env, siteId: string, r: CheckResult) {
-  const brief = JSON.stringify({ summary: r.summary, fix: r.fix, unsure: !!r.unsure, steps: r.steps.filter((s) => s.ok !== true).slice(0, 3) });
+  const brief = JSON.stringify({ summary: r.summary, fix: r.fix, unsure: !!r.unsure, plugin: r.plugin || null, steps: r.steps.filter((s) => s.ok !== true).slice(0, 3) });
   // check_ok stays NULL when we could not see the page, so health does not call the banner broken.
-  await env.DB.prepare('UPDATE sites SET check_at = ?, check_ok = ?, check_result = ? WHERE id = ?').bind(r.at, r.ok ? 1 : r.unsure ? null : 0, brief, siteId).run();
+  await env.DB.prepare('UPDATE sites SET check_at = ?, check_ok = ?, check_result = ?, detected_pf = COALESCE(?, detected_pf) WHERE id = ?')
+    .bind(r.at, r.ok ? 1 : r.unsure ? null : 0, brief, r.platform || null, siteId).run();
 }
 
 /**
@@ -260,7 +273,7 @@ export async function saveCheck(env: Env, siteId: string, r: CheckResult) {
  */
 export async function checkQuietSites(env: Env, max = 40) {
   const t = now();
-  const rows = await env.DB.prepare(`SELECT s.id, s.key, s.name, s.domain, s.last_seen_at, s.via, s.check_ok, u.email, u.name AS owner, u.email_verified, u.weekly_email
+  const rows = await env.DB.prepare(`SELECT s.id, s.key, s.name, s.domain, s.last_seen_at, s.via, s.platform, s.detected_pf, s.check_ok, u.email, u.name AS owner, u.email_verified, u.weekly_email
     FROM sites s JOIN users u ON u.id = s.user_id
     WHERE u.disabled = 0 AND s.created_at < ? AND (s.last_seen_at IS NULL OR s.last_seen_at < ?) AND (s.check_at IS NULL OR s.check_at < ?)
     ORDER BY COALESCE(s.check_at, 0) LIMIT ?`).bind(t - 3600_000, t - 2 * 86_400_000, t - 20 * 3600_000, max).all<any>();
@@ -279,13 +292,16 @@ export async function checkQuietSites(env: Env, max = 40) {
   return bad;
 }
 
+const PLUGIN_NAMES: Record<string, string> = { wordpress: 'WordPress', joomla: 'Joomla', drupal: 'Drupal' };
+
 export function brokenMail(env: Env, s: { id: string; name?: string; domain: string; owner?: string }, r: CheckResult) {
   const failed = r.steps.filter((x) => x.ok === false);
   const base = env.APP_URL.replace(/\/$/, '');
   return build(env, `Your cookie banner isn’t showing on ${s.domain}`, `${r.summary}. Visitors on ${s.domain} see no banner.`, {
     heading: `Hi ${greetName(s.owner || '', 'there')}, your banner isn’t showing`,
     intro: `We tested ${s.domain} and the Gladnod banner does not load, so visitors are not asked for consent.`,
-    after: failed.slice(0, 3).map((x) => `• ${x.title}. ${x.detail}`),
+    after: [...failed.slice(0, 3).map((x) => `• ${x.title}. ${x.detail}`),
+      ...(r.plugin ? [`Your site runs on ${PLUGIN_NAMES[r.plugin] || r.plugin}. Our free plugin adds the banner for every visitor and keeps working with cache and speed plugins: ${base}/docs/${r.plugin}`] : [])],
     button: { url: `${base}/app/sites/${s.id}#check`, label: 'See how to fix it' },
     small: 'We test sites that have stopped sending answers. You get this once when a test starts failing.',
   });

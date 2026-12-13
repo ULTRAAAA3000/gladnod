@@ -362,6 +362,14 @@ ${ctaBand()}`);
 /** Newest first. Add an entry when a user-visible change ships. */
 export const CHANGELOG: { date: string; iso: string; title: string; items: string[] }[] = [
   {
+    date: '13 December 2026', iso: '2026-12-13', title: 'The right install for WordPress and Joomla',
+    items: [
+      'When you add a site, we look at its home page and recognise WordPress, Joomla, Drupal, Shopify, Webflow, Framer, Wix and Squarespace. If your site hides behind bot protection, we say nothing rather than guess.',
+      'On WordPress, Joomla and Drupal sites, the install page now recommends our free plugin first, with a download link and a step-by-step guide. Pasting the snippet by hand still works, with a short note on what cache and speed plugins can do to it.',
+      'When “Test install” finds the snippet missing, cached away or delayed on one of those sites, it suggests the plugin too.',
+    ],
+  },
+  {
     date: '13 December 2026', iso: '2026-12-13', title: 'Know when the banner isn’t showing',
     items: [
       'New “Test install” on each site: we open your home page, find the snippet and load the banner script from it, and tell you exactly what is wrong (snippet missing, script not loading, blocked by your Content-Security-Policy).',
