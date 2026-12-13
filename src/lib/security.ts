@@ -29,6 +29,14 @@ export const securityHeaders: MiddlewareHandler<AppEnv> = async (c, next) => {
     h.set('Referrer-Policy', 'no-referrer');
     return;
   }
+  // Site logos: owner-only images. Even if a stored file were not an image, it could run nothing.
+  if (/^\/api\/sites\/[^/]+\/logo$/.test(c.req.path) && c.req.method === 'GET') {
+    h.set('Content-Security-Policy', "default-src 'none'; sandbox");
+    h.set('Cross-Origin-Resource-Policy', 'same-origin');
+    h.set('Content-Disposition', 'inline; filename="logo"');
+    if (!h.has('Cache-Control')) h.set('Cache-Control', 'no-store');
+    return;
+  }
   const paddle = c.req.path.startsWith('/app/billing');
   // The Shopify admin page is shown inside Shopify's admin, so only that store and admin.shopify.com may frame it.
   const embedded = c.req.path === '/shopify';

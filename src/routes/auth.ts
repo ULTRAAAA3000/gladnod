@@ -276,7 +276,7 @@ auth.post('/delete-account', requireUser, strict, async (c) => {
 
 export async function deleteSiteFiles(env: Env, siteId: string, key: string) {
   await scriptsBucket(env).delete(`s/${key}.js`);
-  await env.FILES.delete(`diag/${siteId}.json`);
+  await env.FILES.delete([`diag/${siteId}.json`, `logos/${siteId}/custom`, `logos/${siteId}/auto`]);
   let cursor: string | undefined;
   do {
     const list = await env.FILES.list({ prefix: `logs/${siteId}/`, cursor });

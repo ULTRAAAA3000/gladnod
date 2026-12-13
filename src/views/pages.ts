@@ -362,6 +362,13 @@ ${ctaBand()}`);
 /** Newest first. Add an entry when a user-visible change ships. */
 export const CHANGELOG: { date: string; iso: string; title: string; items: string[] }[] = [
   {
+    date: '13 December 2026', iso: '2026-12-13', title: 'Site logos',
+    items: [
+      'Give each site its own logo in Settings, so sites with the same first letter are easy to tell apart.',
+      'Without a logo, the dashboard shows the site’s favicon, then the first letter of its name.',
+    ],
+  },
+  {
     date: '12 December 2026', iso: '2026-12-12', title: 'Public beta',
     items: [
       'Gladnod opens as a free public beta at gladnod.cc. The first 100 accounts get Founding 100: half price for life once paid plans start.',

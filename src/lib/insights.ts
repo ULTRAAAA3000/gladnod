@@ -129,7 +129,7 @@ export async function breakdown(env: Env, siteIds: string[], days: number) {
 export async function accountOverview(env: Env, userId: string, days = 30) {
   const t = now();
   const [sites, daily, unknown] = await env.DB.batch([
-    env.DB.prepare(`SELECT id, key, name, domain, config, last_seen_at, created_at, published_at, rejected_at, rejected_host, via, platform
+    env.DB.prepare(`SELECT id, key, name, domain, config, last_seen_at, created_at, published_at, rejected_at, rejected_host, via, platform, logo_at, icon_at, icon_ok
       FROM sites WHERE user_id = ? ORDER BY created_at`).bind(userId),
     env.DB.prepare(`SELECT d.site_id, d.day, d.accept_all, d.reject_all, d.custom FROM consent_daily d JOIN sites s ON s.id = d.site_id
       WHERE s.user_id = ? AND d.day >= ?`).bind(userId, dayKey(t - Math.max(days - 1, 13) * DAY)),

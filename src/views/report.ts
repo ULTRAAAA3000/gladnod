@@ -1,3 +1,4 @@
+import { logoUrl } from '../lib/logo';
 import { html, raw } from 'hono/html';
 import type { Env, SessionUser } from '../env';
 import { accountOverview, breakdown, rate } from '../lib/insights';
@@ -124,7 +125,8 @@ export async function reportPage(env: Env, user: SessionUser, siteId: string | n
     <table class="data r-table"><thead><tr><th>Site</th><th class="num">Answers</th><th class="num">Yes</th><th class="num">Some</th><th class="num">No</th><th>Last answer</th></tr></thead><tbody>
     ${[...sites].sort((a, b) => b.accept_all + b.reject_all + b.custom - (a.accept_all + a.reject_all + a.custom)).map((s) => {
       const t = s.accept_all + s.reject_all + s.custom;
-      return html`<tr><td><b>${s.name}</b><br><span class="muted small">${s.domain}</span></td><td class="num">${fmt(t)}</td><td class="num"><b>${pc(s.accept_all, t)}</b></td>
+      const logo = s.logo_at || s.icon_ok ? logoUrl(s) : null;
+      return html`<tr><td><div class="r-site">${logo ? html`<img class="r-logo" src="${logo}" alt="" width="28" height="28">` : ''}<div><b>${s.name}</b><br><span class="muted small">${s.domain}</span></div></div></td><td class="num">${fmt(t)}</td><td class="num"><b>${pc(s.accept_all, t)}</b></td>
         <td class="num">${pc(s.custom, t)}</td><td class="num">${pc(s.reject_all, t)}</td><td>${s.last_seen_at ? day(s.last_seen_at) : 'Not live yet'}</td></tr>`;
     })}</tbody></table></section>` : ''}
 

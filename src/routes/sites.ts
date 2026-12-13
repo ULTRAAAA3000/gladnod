@@ -9,6 +9,7 @@ import { isValidCookieName } from '../lib/vendors';
 import { DAY, clampStr, dayKey, normalizeDomain, now, publicKey, randomId } from '../lib/util';
 import { deleteSiteFiles } from './auth';
 import { accountOverview, breakdown, summarise, tipsFor } from '../lib/insights';
+import { LOGO_MAX_BYTES, checkUpload, decodeBase64, loadLogo, logoUrl } from '../lib/logo';
 
 const sites = new Hono<AppEnv>();
 sites.use('*', requireUser, rateLimit('RL_API', 'app'));
@@ -31,7 +32,7 @@ sites.get('/', async (c) => {
     founder = r?.n ?? null;
   }
   return c.json({
-    sites: rows.map(({ rejected_host, ...r }) => ({ ...r, config: sanitizeConfig(JSON.parse(r.config)) })),
+    sites: rows.map(({ rejected_host, icon_at, icon_ok, ...r }) => ({ ...r, logo: logoUrl({ ...r, icon_at, icon_ok }), config: sanitizeConfig(JSON.parse(r.config)) })),
     overview,
     quota: siteQuota(c.env, u), plan: planOf(u.plan), beta: !billingOn(c.env), founder, foundingSeats: FOUNDING_SEATS,
   });
@@ -72,6 +73,7 @@ sites.get('/:id', async (c) => {
     site: {
       id: s.id, key: s.key, name: s.name, domain: s.domain, extraDomains: JSON.parse(s.extra_domains), revision: s.revision,
       publishedAt: s.published_at, lastSeenAt: s.last_seen_at, createdAt: s.created_at,
+      logo: logoUrl(s), customLogo: Boolean(s.logo_at),
     },
     config: sanitizeConfig(JSON.parse(s.config)),
     scriptUrl: scriptUrl(c.env, s.key),
@@ -118,8 +120,50 @@ sites.put('/:id/settings', async (c) => {
   }
   await c.env.DB.prepare('UPDATE sites SET name = ?, domain = ?, extra_domains = ? WHERE id = ?')
     .bind(clampStr(b.name, 80) || domain, domain, JSON.stringify(extras), s.id).run();
+  if (domain !== s.domain) { // new domain, new favicon
+    await c.env.DB.prepare('UPDATE sites SET icon_at = NULL, icon_ok = 0 WHERE id = ?').bind(s.id).run();
+    await c.env.FILES.delete(`logos/${s.id}/auto`);
+  }
   await audit(c.env, s.user_id, 'site.settings', domain);
   return c.json({ ok: true });
+});
+
+/* Logo: the owner's own image, else the site's favicon, else the dashboard shows the first letter. */
+
+sites.get('/:id/logo', async (c) => {
+  const s = await ownSite(c);
+  if (!s) return notFound(c);
+  const o = await loadLogo(c.env, s);
+  // 204, not 404: the dashboard falls back to the letter without a console error.
+  if (!o) return c.body(null, 204, { 'Cache-Control': 'private, max-age=3600' });
+  const type = o.httpMetadata?.contentType || '';
+  if (!/^image\/(png|jpeg|webp|gif|x-icon)$/.test(type)) return c.body(null, 204);
+  return new Response(o.body, { headers: { 'Content-Type': type, 'Cache-Control': 'private, max-age=2592000, immutable' } });
+});
+
+sites.put('/:id/logo', rateLimit('RL_STRICT', 'logo'), async (c) => {
+  const s = await ownSite(c);
+  if (!s) return notFound(c);
+  if (Number(c.req.header('Content-Length') || 0) > LOGO_MAX_BYTES * 1.4 + 1024) return c.json({ error: 'The image is too large. Try a smaller file.' }, 413);
+  const b = await c.req.json<any>().catch(() => ({}));
+  const bytes = decodeBase64(b.image);
+  if (!bytes) return c.json({ error: 'The image could not be read. Try another file.' }, 400);
+  const v = checkUpload(bytes);
+  if ('error' in v) return c.json({ error: v.error }, 400);
+  await c.env.FILES.put(`logos/${s.id}/custom`, bytes, { httpMetadata: { contentType: v.type } });
+  const t = now();
+  await c.env.DB.prepare('UPDATE sites SET logo_at = ? WHERE id = ?').bind(t, s.id).run();
+  await audit(c.env, s.user_id, 'site.logo', s.domain);
+  return c.json({ ok: true, logo: logoUrl({ ...s, logo_at: t }) });
+});
+
+sites.delete('/:id/logo', async (c) => {
+  const s = await ownSite(c);
+  if (!s) return notFound(c);
+  await c.env.FILES.delete(`logos/${s.id}/custom`);
+  await c.env.DB.prepare('UPDATE sites SET logo_at = NULL WHERE id = ?').bind(s.id).run();
+  await audit(c.env, s.user_id, 'site.logo_removed', s.domain);
+  return c.json({ ok: true, logo: logoUrl({ ...s, logo_at: null }) });
 });
 
 sites.delete('/:id', async (c) => {

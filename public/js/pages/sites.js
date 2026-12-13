@@ -1,4 +1,4 @@
-import { $, $$, api, fmtDate, formJSON, h, num, onSubmit, pct, relTime, toast } from '../lib.js';
+import { $, $$, api, fmtDate, formJSON, h, num, onSubmit, pct, relTime, siteMark, toast } from '../lib.js';
 
 const list = $('#site-list');
 const form = $('#add-site');
@@ -139,13 +139,12 @@ function card(s) {
     h('i', { class: 'a' }), h('i', { class: 'c' }), h('i', { class: 'n' }));
   const [ia, ic, inn] = bar.children;
   ia.style.width = w(s.accept_all); ic.style.width = w(s.custom); inn.style.width = w(s.reject_all);
-  const initial = (s.name || s.domain).trim().charAt(0).toUpperCase() || '?';
   const issues = s.health || [];
   const rate = shownRate(s);
   const worst = issues.some((i) => i.level === 'bad') ? 'bad' : issues.some((i) => i.level === 'warn') ? 'warn' : '';
   return h('li', { class: `site-card${live ? ' is-live' : ''}${worst ? ` has-${worst}` : ''}` },
     h('div', { class: 'sc-head' },
-      h('span', { class: 'sc-mono', 'aria-hidden': 'true' }, initial),
+      siteMark(s),
       h('div', { class: 'sc-title' },
         h('h3', {}, h('a', { href: `/app/sites/${s.id}` }, s.name)),
         h('a', { class: 'sc-dom', href: `https://${s.domain}`, target: '_blank', rel: 'noopener noreferrer' }, `${s.domain} ↗`)),
