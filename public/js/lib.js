@@ -145,3 +145,19 @@ export function onSubmit(form, fn) {
     try { await fn(); } catch (err) { showFormError(form, err); resetTurnstile(); } finally { setBusy(btn, false); }
   });
 }
+
+/**
+ * Site avatar: the site's logo (uploaded, or its favicon) on white, or the first letter on yolk.
+ * If the image fails to load, the letter stays.
+ */
+export function siteMark(s, cls = 'sc-mono') {
+  const initial = String(s.name || s.domain || '?').trim().charAt(0).toUpperCase() || '?';
+  const el = h('span', { class: cls, 'aria-hidden': 'true' }, h('b', {}, initial));
+  if (s.logo) {
+    const img = h('img', { src: s.logo, alt: '', decoding: 'async', width: 64, height: 64 });
+    img.addEventListener('load', () => el.classList.add('has-logo'));
+    img.addEventListener('error', () => { img.remove(); el.classList.remove('has-logo'); });
+    el.append(img);
+  }
+  return el;
+}

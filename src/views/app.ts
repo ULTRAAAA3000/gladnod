@@ -65,7 +65,7 @@ function siteShell(env: Env, user: SessionUser, siteId: string, tab: Tab, conten
   ];
   return appShell(env, user, 'sites', 'Site', html`
 <a class="crumb" href="/app">All sites</a>
-<div class="page-head"><div><h1 id="site-title">&nbsp;</h1><p class="sub" id="site-domain">&nbsp;</p></div>
+<div class="page-head"><div class="site-head"><span id="site-mark"></span><div><h1 id="site-title">&nbsp;</h1><p class="sub" id="site-domain">&nbsp;</p></div></div>
   <a class="btn btn-small" href="/app/report?site=${siteId}">PDF report</a></div>
 <nav class="tabs" aria-label="Site sections">
   ${tabs.map(([k, p, l]) => html`<a href="/app/sites/${siteId}${p}" ${k === tab ? raw('aria-current="page"') : ''}>${l}</a>`)}
@@ -174,6 +174,19 @@ export function siteSettingsPage(env: Env, user: SessionUser, siteId: string) {
     <textarea id="extraDomains" name="extraDomains"></textarea>${err('extraDomains')}</div>
   <button class="btn btn-primary" type="submit">Save</button>
 </form>
+<section class="panel" aria-labelledby="logo-h">
+  <h2 id="logo-h">Logo</h2>
+  <p class="sub">Helps you tell your sites apart in the dashboard. Only you see it. Without a logo we show the site’s own favicon, or the first letter of its name.</p>
+  <div class="logo-edit">
+    <span id="logo-preview"></span>
+    <div class="logo-actions">
+      <input type="file" id="logo-file" class="sr" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml">
+      <label class="btn" for="logo-file" id="logo-pick">Upload logo</label>
+      <button class="btn btn-quiet" type="button" id="logo-remove" hidden>Remove</button>
+      <p class="hint small">PNG, JPG, WebP or SVG, up to 5 MB. A square image works best. We turn it into a 256 px picture.</p>
+    </div>
+  </div>
+</section>
 <section class="panel">
   <h2>Ask everyone again</h2>
   <p class="sub">Use this after you add a new tracking tool. Every visitor sees the banner again on their next visit. Earlier answers stay in the log.</p>

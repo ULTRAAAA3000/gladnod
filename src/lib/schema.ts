@@ -5,9 +5,10 @@ import integrations from '../../migrations/0003_integrations.sql';
 import signupSrc from '../../migrations/0004_signup_source.sql';
 import insights from '../../migrations/0005_insights.sql';
 import security from '../../migrations/0006_security.sql';
+import logos from '../../migrations/0007_logos.sql';
 
 /** Migrations after 0001, applied on the first request if missing. Each must be safe to run twice. */
-const LATER: [string, string][] = [['0002_shopify.sql', shopify], ['0003_integrations.sql', integrations], ['0004_signup_source.sql', signupSrc], ['0005_insights.sql', insights], ['0006_security.sql', security]];
+const LATER: [string, string][] = [['0002_shopify.sql', shopify], ['0003_integrations.sql', integrations], ['0004_signup_source.sql', signupSrc], ['0005_insights.sql', insights], ['0006_security.sql', security], ['0007_logos.sql', logos]];
 
 const split = (sql: string) => sql.replace(/--[^\n]*/g, '').split(';').map((s) => s.trim()).filter(Boolean);
 
