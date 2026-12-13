@@ -21,6 +21,7 @@
     "assets:listing": "node scripts/listing-assets.mjs"
   },
   "dependencies": {
+    "@cloudflare/puppeteer": "^2.0.1",
     "hono": "^4.13.24"
   },
   "devDependencies": {

@@ -268,6 +268,7 @@ auth.post('/delete-account', requireUser, strict, async (c) => {
   if (u.plan !== 'free' && u.paddle_subscription_id) return c.json({ error: 'Cancel your subscription on the Billing page first.' }, 409);
   const sites = await c.env.DB.prepare('SELECT id, key FROM sites WHERE user_id = ?').bind(user.id).all<{ id: string; key: string }>();
   for (const s of sites.results) await deleteSiteFiles(c.env, s.id, s.key);
+  await c.env.FILES.delete(`shots/_user/${user.id}.json`);
   await c.env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id).run();
   await audit(c.env, null, 'user.deleted', user.id);
   await destroySession(c);
@@ -276,7 +277,7 @@ auth.post('/delete-account', requireUser, strict, async (c) => {
 
 export async function deleteSiteFiles(env: Env, siteId: string, key: string) {
   await scriptsBucket(env).delete(`s/${key}.js`);
-  await env.FILES.delete([`diag/${siteId}.json`, `logos/${siteId}/custom`, `logos/${siteId}/auto`]);
+  await env.FILES.delete([`diag/${siteId}.json`, `logos/${siteId}/custom`, `logos/${siteId}/auto`, `shots/${siteId}.jpg`]);
   let cursor: string | undefined;
   do {
     const list = await env.FILES.list({ prefix: `logs/${siteId}/`, cursor });

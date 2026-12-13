@@ -362,6 +362,14 @@ ${ctaBand()}`);
 /** Newest first. Add an entry when a user-visible change ships. */
 export const CHANGELOG: { date: string; iso: string; title: string; items: string[] }[] = [
   {
+    date: '13 December 2026', iso: '2026-12-13', title: 'See the banner on your own site',
+    items: [
+      'The banner preview now shows a picture of your real home page behind the banner, so you can judge colours and placement against your own design. Press “Retake” after you change your site.',
+      'If we can’t open your site (for example it sits behind a password), the preview keeps the sample page.',
+      'A cleaner banner designer: the opt-in, opt-out and automatic modes are now clear choices, and the preview controls sit on one line.',
+    ],
+  },
+  {
     date: '13 December 2026', iso: '2026-12-13', title: 'Gladnod on gladnod.cc, and better US rules',
     items: [
       'gladnod.cc now runs the Gladnod banner itself, so you can try it live. We still set no tracking cookies, and the banner says so.',

@@ -280,7 +280,9 @@ export const bannerDesigner = () => html`
 <div class="designer">
   <form id="designer" novalidate>
     <div class="panel"><h2>Rules</h2>
-      <div class="field"><span class="label">Who sees which banner</span>${seg('mode', [['optin', 'Opt-in (EU, UK, Brazil)'], ['optout', 'Opt-out (US)'], ['auto', 'Automatic']])}
+      <div class="field"><span class="label" id="mode-label">Who sees which banner</span>
+        <div class="choices" role="radiogroup" aria-labelledby="mode-label">${([['optin', 'Opt-in', 'EU, UK, Brazil'], ['optout', 'Opt-out', 'United States'], ['auto', 'Automatic', 'By where the visitor is']] as const)
+          .map(([v, t, d]) => html`<label class="choice"><input type="radio" name="mode" value="${v}"><span><b>${t}</b><small>${d}</small></span></label>`)}</div>
         <span class="hint" id="mode-hint"></span></div>
       <div class="field"><span class="label">Categories you use</span>
         <label class="check"><input type="checkbox" name="cat-preferences"> Preferences</label>
@@ -320,12 +322,17 @@ export const bannerDesigner = () => html`
   </form>
   <div class="preview-col">
     <div class="preview-tools">
-      <b>Preview</b>
-      <div class="row-actions">
+      <h2>Preview</h2>
+      <div class="preview-ctrl">
         <select id="preview-lang" aria-label="Preview language">${LANGS.map((l) => html`<option value="${l}">${LANG_NAMES[l]}</option>`)}</select>
         ${seg('preview-view', [['main', 'Banner'], ['prefs', 'Settings']])}
       </div>
     </div>
-    <div class="preview-stage" id="preview-stage" aria-label="Banner preview"><div class="fake" aria-hidden="true">Your website<i></i><i></i><i></i></div></div>
+    <div class="preview-stage" id="preview-stage" aria-label="Banner preview">
+      <div class="stage-bar" aria-hidden="true"><i></i><i></i><i></i><span id="stage-host">your-site.com</span></div>
+      <img class="site-shot" id="site-shot" alt="" hidden>
+      <div class="fake" aria-hidden="true"><b>Your website</b><i></i><i></i><i></i><i class="short"></i></div>
+    </div>
+    <p class="shot-line" id="shot-line" hidden><span id="shot-status"></span> <button type="button" class="link-btn" id="shot-retake" hidden>Retake</button></p>
   </div>
 </div>`;

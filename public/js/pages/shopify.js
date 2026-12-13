@@ -35,7 +35,7 @@ function showError(msg) {
 
 /* ---------------- designer (same form as the dashboard) ---------------- */
 
-function setRadio(name, value) { const r = form.querySelector(`input[name="${name}"][value="${value}"]`); if (r) r.checked = true; }
+function setRadio(name, value) { const r = document.querySelector(`input[name="${name}"][value="${value}"]`); if (r) r.checked = true; }
 function fill(c) {
   for (const k of ['mode', 'layout', 'position', 'theme']) setRadio(k, c[k]);
   form.elements.accent.value = c.accent;
@@ -195,6 +195,7 @@ async function start() {
   $('#sh-loading').hidden = true;
   $('#sh-app').hidden = false;
   cfg = state.site.config;
+  if (state.site.domain && $('#stage-host')) $('#stage-host').textContent = state.site.domain;
   fill(cfg);
   setRadio('preview-view', 'main');
   render();
