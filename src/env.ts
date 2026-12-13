@@ -12,6 +12,8 @@ export interface Env {
   APP_NAME: string;
   APP_URL: string;
   CDN_URL: string;
+  /** Optional: key of the dashboard site for this domain (e.g. gladnod.cc), so answers to our own banner are logged there. */
+  SELF_SITE_KEY?: string;
   MAIL_FROM: string;
   /** Resend API key (secret). When set, mail goes through Resend. */
   RESEND_API_KEY?: string;

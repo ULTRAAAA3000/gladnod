@@ -3,7 +3,7 @@ import core from '../../public/b/core.js';
 import { HEX_RE, clampStr, now, sha256 } from './util';
 import { limitsFor } from './plans';
 
-export const LANGS = ['en', 'de', 'fr', 'es', 'it', 'nl', 'pl', 'cs', 'pt', 'sv', 'da'] as const;
+export const LANGS = ['en', 'de', 'fr', 'es', 'it', 'nl', 'pl', 'cs', 'pt', 'sv', 'da', 'uk', 'ru'] as const;
 export type Lang = (typeof LANGS)[number];
 
 export interface BannerConfig {
@@ -14,7 +14,7 @@ export interface BannerConfig {
   accent: string;
   radius: number;
   lang: 'auto' | Lang;
-  texts: Partial<Record<Lang, { title?: string; body?: string }>>;
+  texts: Partial<Record<Lang, { title?: string; body?: string; oTitle?: string; oBody?: string }>>;
   categories: { preferences: boolean; analytics: boolean; marketing: boolean };
   policyUrl: string;
   gcm: boolean;
@@ -42,7 +42,10 @@ export function sanitizeConfig(input: any): BannerConfig {
       const t = i.texts[l];
       if (!t || typeof t !== 'object') continue;
       const title = clampStr(t.title, 80), body = clampStr(t.body, 600);
-      if (title || body) texts[l] = { ...(title ? { title } : {}), ...(body ? { body } : {}) };
+      const oTitle = clampStr(t.oTitle, 80), oBody = clampStr(t.oBody, 600);
+      if (title || body || oTitle || oBody) {
+        texts[l] = { ...(title ? { title } : {}), ...(body ? { body } : {}), ...(oTitle ? { oTitle } : {}), ...(oBody ? { oBody } : {}) };
+      }
     }
   }
   let policyUrl = clampStr(i.policyUrl, 300);

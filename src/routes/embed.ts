@@ -5,6 +5,7 @@ import { classifyCookie, isValidCookieName } from '../lib/vendors';
 import { LANGS, scriptCacheKey, scriptsBucket } from '../lib/banner';
 import { limitsFor } from '../lib/plans';
 import { DAY, dayKey, hostMatches, now } from '../lib/util';
+import { selfBannerScript } from '../lib/selfbanner';
 
 /**
  * Endpoints that customer websites call: the banner script and the consent beacon.
@@ -34,6 +35,12 @@ embed.get('/s/:file', async (c) => {
   c.executionCtx.waitUntil(cache.put(cacheKey, res.clone()));
   return res;
 });
+
+/** Our own banner on gladnod.cc's public pages (see lib/selfbanner.ts). */
+embed.get('/b/self.js', async (c) => c.body(await selfBannerScript(c.env, new URL(c.req.url).origin), 200, {
+  'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=3600',
+}));
+embed.post('/api/v1/noop', (c) => c.body(null, 204));
 
 const BROWSERS: [RegExp, string][] = [[/Edg\//, 'Edge'], [/OPR\/|Opera/, 'Opera'], [/SamsungBrowser/, 'Samsung'], [/Firefox\//, 'Firefox'],
   [/Chrome\//, 'Chrome'], [/Safari\//, 'Safari']];

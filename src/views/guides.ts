@@ -147,7 +147,7 @@ export function guidePage(env: Env, user: SessionUser | null, slug: string) {
 ${g.body}
 <h2>What you get on ${g.name}</h2>
 <ul>
-  <li>Equal “Accept all” and “Reject all” buttons, plus per-category choices, in 11 languages.</li>
+  <li>Equal “Accept all” and “Reject all” buttons, plus per-category choices, in 13 languages.</li>
   <li>Google Consent Mode v2 defaults set before any Google tag runs.</li>
   <li>A consent log with time, categories and banner version for each answer, exportable to CSV.</li>
   <li>A cookie scanner that lists the services on your pages and sorts their cookies into categories.</li>

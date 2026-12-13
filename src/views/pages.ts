@@ -52,7 +52,7 @@ const FEATURE_GROUPS: { id: string; tab: string; title: string; intro: string; i
     items: [
       ['Three themes and your colour', 'Light, dark or yolk, with your accent colour on the buttons. Corner box, bottom bar or centred popup.'],
       ['Live preview while you design', 'Every change in the dashboard shows on a preview page before you publish it.'],
-      ['11 languages, picked per visitor', 'English, German, French, Spanish, Italian, Dutch, Polish, Czech, Portuguese, Swedish and Danish. You can rewrite any text.'],
+      ['13 languages, picked per visitor', 'English, German, French, Spanish, Italian, Dutch, Polish, Czech, Portuguese, Swedish, Danish, Ukrainian and Russian. You can rewrite any text.'],
       ['A way to change your mind', 'A small round button stays in the corner after the answer. Or put a “Cookie settings” link anywhere with one attribute.'],
       ['Sealed off from your CSS', 'The banner draws itself in a shadow DOM, so your theme can’t break it and it can’t break your theme.'],
       ['Keyboard and screen reader friendly', 'Real buttons, visible focus, a labelled dialog and no motion when the visitor asks for reduced motion.'],
@@ -73,7 +73,7 @@ const FEATURE_GROUPS: { id: string; tab: string; title: string; intro: string; i
       ['Google Consent Mode v2', 'All four signals (ad_storage, ad_user_data, ad_personalization, analytics_storage) default to denied and update on the answer.'],
       ['Google Tag Manager template', 'Use the Gladnod template in GTM, or fire your own tags on the gladnod_consent event.'],
       ['Global Privacy Control', 'A GPC signal switches marketing off on its own, and the log records that it did.'],
-      ['EU and US modes', 'Opt-in for Europe, a lighter opt-out notice for the US, or automatic by the visitor’s time zone.'],
+      ['EU and US modes', 'Opt-in for Europe and Brazil, a lighter opt-out notice for the US and elsewhere, or automatic by the visitor’s time zone.'],
       ['WP Consent API', 'On WordPress, the visitor’s choice is passed on, so WooCommerce and Site Kit follow it.'],
     ],
   },
@@ -362,6 +362,16 @@ ${ctaBand()}`);
 /** Newest first. Add an entry when a user-visible change ships. */
 export const CHANGELOG: { date: string; iso: string; title: string; items: string[] }[] = [
   {
+    date: '13 December 2026', iso: '2026-12-13', title: 'Gladnod on gladnod.cc, and better US rules',
+    items: [
+      'gladnod.cc now runs the Gladnod banner itself, so you can try it live. We still set no tracking cookies, and the banner says so.',
+      'Automatic mode now asks for opt-in in Brazil too (LGPD), as well as in the EU, UK and Switzerland.',
+      'For US visitors the settings button is labelled “Your privacy choices”, the wording US state laws use.',
+      'You can change the title and text of the US opt-out notice in the banner designer, per language.',
+      'Two new banner languages: Ukrainian and Russian. That makes 13.',
+    ],
+  },
+  {
     date: '13 December 2026', iso: '2026-12-13', title: 'Site logos',
     items: [
       'Give each site its own logo in Settings, so sites with the same first letter are easy to tell apart.',
@@ -383,7 +393,7 @@ export const CHANGELOG: { date: string; iso: string; title: string; items: strin
   {
     date: '12 December 2026', iso: '2026-12-12', title: 'First version',
     items: [
-      'Cookie banner with three themes, three layouts and 11 languages, EU opt-in and US opt-out modes.',
+      'Cookie banner with three themes, three layouts and 13 languages, EU opt-in and US opt-out modes.',
       'Google Consent Mode v2 and Global Privacy Control.',
       'Script and iframe blocking until consent.',
       'Cookie scanner with 40+ known services, consent log with CSV export, and a cookie list for your policy page.',
@@ -463,7 +473,7 @@ ${head('Talk to a human.', 'Questions, bugs, a platform we don’t support yet, 
 export const SITE_PAGES: Record<string, SitePage> = {
   '/features': {
     title: 'Features: cookie consent banner, scanner, consent log', crumb: 'Features', priority: '0.9', render: featuresPage,
-    description: 'Everything in Gladnod: a fair cookie banner, script blocking, Google Consent Mode v2, GPC, consent log without IP addresses, cookie scanner, 11 languages.',
+    description: 'Everything in Gladnod: a fair cookie banner, script blocking, Google Consent Mode v2, GPC, consent log without IP addresses, cookie scanner, 13 languages.',
   },
   '/pricing': {
     title: 'Pricing: free beta, then a flat price per site', crumb: 'Pricing', priority: '0.9', render: pricingPage,

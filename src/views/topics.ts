@@ -86,7 +86,7 @@ ${gladnodColumn(env).map(([k, v], i) => html`<tr><td>${k}</td><td>${v}</td><td>$
 <h2>Why people switch to Gladnod</h2>
 <ul>
   <li><b>One price per site.</b> No subpage tiers and no pageview meter, so a traffic spike never changes your bill.</li>
-  <li><b>Everything included.</b> Consent log, cookie scanner, 11 languages, Google Consent Mode v2 and Global Privacy Control on every plan.</li>
+  <li><b>Everything included.</b> Consent log, cookie scanner, 13 languages, Google Consent Mode v2 and Global Privacy Control on every plan.</li>
   <li><b>Fast for visitors.</b> The banner script is served from Cloudflare’s cache and draws itself in a shadow DOM, so your CSS can’t break it.</li>
   <li><b>Built for agencies.</b> Many client sites in one dashboard.</li>
 </ul>
@@ -128,7 +128,7 @@ export const TOPICS: Record<string, Topic> = {
 <h2>Google Consent Mode v2 included</h2>
 <p>Google needs consent signals from sites that use Google Ads or Analytics with visitors in the EEA and UK. Gladnod sends them on every plan. <a href="/google-consent-mode-v2">How it works</a>.</p>
 <h2>In visitors’ languages</h2>
-<p>The banner speaks English, German, French, Spanish, Italian, Dutch, Polish, Czech, Portuguese, Swedish and Danish, and picks the visitor’s language on its own.</p>
+<p>The banner speaks English, German, French, Spanish, Italian, Dutch, Polish, Czech, Portuguese, Swedish, Danish, Ukrainian and Russian, and picks the visitor’s language on its own.</p>
 <h2>Works on your platform</h2>
 ${platforms}
 ${cta(env)}
@@ -177,7 +177,9 @@ ${cta(env)}`,
 <ul>
   <li><b>Opt-out notice.</b> A light notice with a clear “Opt out” button instead of the EU opt-in banner.</li>
   <li><b>Global Privacy Control.</b> When the browser sends GPC, marketing is switched off on its own, and the log records that GPC was honoured.</li>
-  <li><b>One site, two rule sets.</b> Automatic mode shows opt-in to visitors in Europe and the opt-out notice elsewhere, by the visitor’s time zone, with no location lookup.</li>
+  <li><b>One site, two rule sets.</b> Automatic mode shows opt-in to visitors in Europe (EU, UK, Switzerland) and Brazil, and the opt-out notice elsewhere, by the visitor’s time zone, with no location lookup.</li>
+  <li><b>“Your privacy choices” link.</b> After the visitor answers, the settings button carries the label US laws use. Prefer a footer link? Add <code>&lt;a href="#" data-gn-open&gt;Your Privacy Choices&lt;/a&gt;</code> and it opens the same settings.</li>
+  <li><b>Your own wording.</b> Change the notice title and text per language in the banner designer.</li>
   <li><b>Proof.</b> Every answer is logged with the mode that applied.</li>
 </ul>
 <h2>Set it up</h2>

@@ -5,7 +5,7 @@ import { billingOn } from '../lib/plans';
 import { appShell, face } from './layout';
 
 const LANG_NAMES: Record<string, string> = {
-  en: 'English', de: 'Deutsch', fr: 'Français', es: 'Español', it: 'Italiano', nl: 'Nederlands', pl: 'Polski', cs: 'Čeština', pt: 'Português', sv: 'Svenska', da: 'Dansk',
+  en: 'English', de: 'Deutsch', fr: 'Français', es: 'Español', it: 'Italiano', nl: 'Nederlands', pl: 'Polski', cs: 'Čeština', pt: 'Português', sv: 'Svenska', da: 'Dansk', uk: 'Українська', ru: 'Русский',
 };
 const err = (name: string) => html`<span class="error" id="${name}-error" hidden></span>`;
 const seg = (name: string, opts: [string, string][]) =>
@@ -280,7 +280,7 @@ export const bannerDesigner = () => html`
 <div class="designer">
   <form id="designer" novalidate>
     <div class="panel"><h2>Rules</h2>
-      <div class="field"><span class="label">Who sees which banner</span>${seg('mode', [['optin', 'Opt-in (EU, UK)'], ['optout', 'Opt-out (US)'], ['auto', 'Automatic']])}
+      <div class="field"><span class="label">Who sees which banner</span>${seg('mode', [['optin', 'Opt-in (EU, UK, Brazil)'], ['optout', 'Opt-out (US)'], ['auto', 'Automatic']])}
         <span class="hint" id="mode-hint"></span></div>
       <div class="field"><span class="label">Categories you use</span>
         <label class="check"><input type="checkbox" name="cat-preferences"> Preferences</label>
@@ -311,6 +311,8 @@ export const bannerDesigner = () => html`
         <div class="field"><label for="text-lang">Text for</label><select id="text-lang">${LANGS.map((l) => html`<option value="${l}">${LANG_NAMES[l]}</option>`)}</select></div>
         <div class="field"><label for="text-title">Title</label><input id="text-title" maxlength="80"></div>
         <div class="field"><label for="text-body">Text</label><textarea id="text-body" maxlength="600"></textarea><span class="hint">Leave empty to use our wording.</span></div>
+        <div class="field"><label for="text-otitle">US notice title</label><input id="text-otitle" maxlength="80"></div>
+        <div class="field"><label for="text-obody">US notice text</label><textarea id="text-obody" maxlength="600"></textarea><span class="hint">Shown in the opt-out notice (US mode, and Automatic outside Europe and Brazil).</span></div>
       </details>
     </div>
     <div class="form-error" id="form-error" role="alert" tabindex="-1"></div>

@@ -9,7 +9,7 @@ let textLang = 'en';
 const MODE_HINTS = {
   optin: 'Nothing optional runs until the visitor says yes. Required in the EU and UK.',
   optout: 'Optional cookies run by default with a clear opt-out. Fits US state laws, not the EU.',
-  auto: 'Opt-in for visitors in European time zones, the opt-out notice for everyone else.',
+  auto: 'Opt-in for visitors in Europe (EU, UK, Switzerland) and Brazil, by time zone; the opt-out notice for everyone else, with Global Privacy Control honoured.',
 };
 
 function setRadio(name, value) { const r = form.querySelector(`input[name="${name}"][value="${value}"]`); if (r) r.checked = true; }
@@ -47,10 +47,15 @@ function loadText() {
   $('#text-body').value = t.body || '';
   $('#text-title').placeholder = base.title || '';
   $('#text-body').placeholder = base.body || '';
+  $('#text-otitle').value = t.oTitle || '';
+  $('#text-obody').value = t.oBody || '';
+  $('#text-otitle').placeholder = base.oTitle || '';
+  $('#text-obody').placeholder = base.oBody || '';
 }
 function saveText() {
   const title = $('#text-title').value.trim(), body = $('#text-body').value.trim();
-  if (title || body) cfg.texts[textLang] = { ...(title ? { title } : {}), ...(body ? { body } : {}) };
+  const oTitle = $('#text-otitle').value.trim(), oBody = $('#text-obody').value.trim();
+  if (title || body || oTitle || oBody) cfg.texts[textLang] = { ...(title ? { title } : {}), ...(body ? { body } : {}), ...(oTitle ? { oTitle } : {}), ...(oBody ? { oBody } : {}) };
   else delete cfg.texts[textLang];
 }
 
@@ -77,7 +82,7 @@ siteReady.then((d) => {
 form.addEventListener('input', (e) => {
   if (e.target.id === 'accent-picker') form.elements.accent.value = e.target.value.toUpperCase();
   if (e.target.id === 'accent' && /^#[0-9a-fA-F]{6}$/.test(e.target.value)) $('#accent-picker').value = e.target.value;
-  if (e.target.id === 'text-title' || e.target.id === 'text-body') saveText();
+  if (/^text-(title|body|otitle|obody)$/.test(e.target.id)) saveText();
   if (e.target.id === 'text-lang') { textLang = e.target.value; loadText(); if (cfg.lang === 'auto') $('#preview-lang').value = textLang; }
   preview();
 });
