@@ -12,7 +12,7 @@ const MODE_HINTS = {
   auto: 'Opt-in for visitors in Europe (EU, UK, Switzerland) and Brazil, by time zone; the opt-out notice for everyone else, with Global Privacy Control honoured.',
 };
 
-function setRadio(name, value) { const r = form.querySelector(`input[name="${name}"][value="${value}"]`); if (r) r.checked = true; }
+function setRadio(name, value) { const r = document.querySelector(`input[name="${name}"][value="${value}"]`); if (r) r.checked = true; }
 
 function fill(c) {
   for (const k of ['mode', 'layout', 'position', 'theme']) setRadio(k, c[k]);
@@ -70,7 +70,53 @@ function preview() {
   window.GladnodPreview.render(stage, { ...cfg, badge }, { lang, mode: cfg.mode === 'auto' ? 'optin' : cfg.mode, view, onChoice: () => {} });
 }
 
+/* The owner's own home page behind the banner (a screenshot taken by the server), else the placeholder page. */
+const shotImg = $('#site-shot');
+let domain = '';
+function showShot(shot) {
+  if (shot?.url) {
+    shotImg.onload = () => { shotImg.hidden = false; stage.classList.add('has-shot'); };
+    shotImg.onerror = () => { shotImg.hidden = true; stage.classList.remove('has-shot'); };
+    shotImg.src = shot.url;
+  }
+}
+function shotNote(text, retake) {
+  $('#shot-line').hidden = !text;
+  $('#shot-status').textContent = text;
+  $('#shot-retake').hidden = !retake;
+  $('#shot-retake').textContent = retake || '';
+}
+const NOTES = {
+  failed: (d) => [`We couldn’t open ${d}, so this is a sample page.`, 'Try again'],
+  wait: () => ['Give it a few minutes before trying again.', ''],
+  busy: () => ['That’s enough pictures for today. Try again tomorrow.', ''],
+  cap: () => ['Pictures of your site are paused until next month.', ''],
+};
+async function loadShot(auto) {
+  const btn = $('#shot-retake');
+  btn.disabled = true;
+  stage.classList.add('shot-loading');
+  if (!auto || !stage.classList.contains('has-shot')) shotNote(`Loading a picture of ${domain}…`, '');
+  try {
+    const r = await api(`/api/sites/${siteId}/shot`, { method: 'POST', body: { auto } });
+    if (r.reason === 'off') return shotNote('', '');
+    showShot(r.shot);
+    if (r.ok) shotNote(`Your home page, as of ${fmtDateTime(r.shot.at)}.`, 'Retake');
+    else if (r.shot?.url) shotNote(`${NOTES[r.reason]?.(domain)[0] || ''} Showing the picture from ${fmtDateTime(r.shot.at)}.`, '');
+    else shotNote(...(NOTES[r.reason] || NOTES.failed)(domain));
+  } catch {
+    shotNote('', '');
+  } finally {
+    btn.disabled = false;
+    stage.classList.remove('shot-loading');
+  }
+}
+$('#shot-retake').addEventListener('click', () => loadShot(false));
+
 siteReady.then((d) => {
+  domain = d.site.domain;
+  $('#stage-host').textContent = domain;
+  loadShot(true);
   cfg = d.config;
   badge = d.badge;
   fill(cfg);

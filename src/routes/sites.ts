@@ -9,6 +9,7 @@ import { isValidCookieName } from '../lib/vendors';
 import { DAY, clampStr, dayKey, normalizeDomain, now, publicKey, randomId } from '../lib/util';
 import { deleteSiteFiles } from './auth';
 import { accountOverview, breakdown, summarise, tipsFor } from '../lib/insights';
+import { deleteShot, loadShot, shotFresh, shotMeta, shotsReady, takeShot } from '../lib/shot';
 import { LOGO_MAX_BYTES, checkUpload, decodeBase64, loadLogo, logoUrl } from '../lib/logo';
 
 const sites = new Hono<AppEnv>();
@@ -123,6 +124,7 @@ sites.put('/:id/settings', async (c) => {
   if (domain !== s.domain) { // new domain, new favicon
     await c.env.DB.prepare('UPDATE sites SET icon_at = NULL, icon_ok = 0 WHERE id = ?').bind(s.id).run();
     await c.env.FILES.delete(`logos/${s.id}/auto`);
+    await deleteShot(c.env, s.id);
   }
   await audit(c.env, s.user_id, 'site.settings', domain);
   return c.json({ ok: true });
@@ -164,6 +166,32 @@ sites.delete('/:id/logo', async (c) => {
   await c.env.DB.prepare('UPDATE sites SET logo_at = NULL WHERE id = ?').bind(s.id).run();
   await audit(c.env, s.user_id, 'site.logo_removed', s.domain);
   return c.json({ ok: true, logo: logoUrl({ ...s, logo_at: null }) });
+});
+
+/* Screenshot of the owner's home page behind the banner preview (lib/shot.ts). */
+
+sites.get('/:id/shot', async (c) => {
+  const s = await ownSite(c);
+  if (!s) return notFound(c);
+  const o = await loadShot(c.env, s.id);
+  if (!o) return c.body(null, 204, { 'Cache-Control': 'no-store' });
+  return new Response(o.body, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=2592000, immutable' } });
+});
+
+/** { auto: true } from the designer on load: returns the stored shot, taking one only when there is none. { auto: false } = "Retake". */
+sites.post('/:id/shot', async (c) => {
+  const s = await ownSite(c);
+  if (!s) return notFound(c);
+  const b = await c.req.json<any>().catch(() => ({}));
+  const auto = b.auto !== false;
+  if (!shotsReady(c.env)) return c.json({ ok: false, reason: 'off' });
+  const m = await shotMeta(c.env, s);
+  if (auto && m && shotFresh(m, s.domain)) return c.json({ ok: true, shot: { url: m.url, at: m.at } });
+  const r = await takeShot(c.env, s, auto);
+  if (r.ok) return c.json({ ok: true, shot: { url: r.shot.url, at: r.shot.at } });
+  // A failed retake keeps the earlier picture on screen.
+  const keep = m && m.url && m.domain === s.domain ? { url: m.url, at: m.at } : null;
+  return c.json({ ok: false, reason: r.reason, shot: keep });
 });
 
 sites.delete('/:id', async (c) => {

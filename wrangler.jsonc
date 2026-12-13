@@ -28,6 +28,9 @@
     // Per customer site (all visitors together): above it answers are only counted, not logged in full.
     { "name": "RL_SITE", "namespace_id": "2004", "simple": { "limit": 600, "period": 60 } }
   ],
+  // Cloudflare Browser Run: screenshots of a customer's home page behind the banner preview.
+  // Workers Paid includes 10 browser hours a month; src/lib/shot.ts caps use far below that.
+  "browser": { "binding": "BROWSER" },
   "triggers": { "crons": ["17 3 * * *"] },
   // Settings you change in the Cloudflare dashboard (Worker → Settings → Variables and Secrets)
   // are kept on every deploy. Optional settings: APP_URL, CDN_URL, MAIL_FROM, TURNSTILE_SITE_KEY,

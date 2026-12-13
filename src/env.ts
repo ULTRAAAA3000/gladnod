@@ -4,6 +4,8 @@ export interface Env {
   /** Optional separate bucket for public banner scripts (s/<key>.js). Use it when CDN_URL is a public R2 domain, so consent logs never sit in a public bucket. */
   SCRIPTS?: R2Bucket;
   ASSETS: Fetcher;
+  /** Cloudflare Browser Run, for screenshots of customer sites behind the banner preview. Optional. */
+  BROWSER?: Fetcher;
   EMAIL?: { send(msg: { to: string; from: string; subject: string; html?: string; text?: string }): Promise<unknown> };
   RL_STRICT?: RateLimit;
   RL_API?: RateLimit;
