@@ -73,6 +73,14 @@ app.use('*', async (c, next) => {
   }
   return next();
 });
+app.use('*', async (c, next) => {
+  const url = new URL(c.req.url);
+  const main = c.env.APP_URL ? new URL(c.env.APP_URL) : null;
+  if (main && url.hostname === `www.${main.hostname}` && (c.req.method === 'GET' || c.req.method === 'HEAD')) {
+    return c.redirect(`${main.origin}${url.pathname}${url.search}`, 301);
+  }
+  return next();
+});
 // One URL per page for search engines: drop a trailing slash, and keep copies on other hosts
 // (preview workers.dev versions, the CDN host) out of search results.
 app.use('*', async (c, next) => {

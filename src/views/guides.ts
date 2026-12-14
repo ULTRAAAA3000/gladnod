@@ -155,7 +155,7 @@ ${g.body}
 <h2>Other platforms</h2>
 <p>${Object.entries(GUIDES).filter(([k]) => k !== slug).map(([k, o], i) => html`${i ? ' · ' : ''}<a href="/docs/${k}">${o.name}</a>`)}</p>`, g.description, undefined, {
     path,
-    fullTitle: g.title.length <= 32 ? `${g.title}: GDPR consent in minutes | ${env.APP_NAME}` : `${g.title} | ${env.APP_NAME}`,
+    fullTitle: g.title.length <= 32 ? `${g.title}: GDPR and Consent Mode v2 | ${env.APP_NAME}` : `${g.title} | ${env.APP_NAME}`,
     ogTitle: `${g.title} | ${env.APP_NAME}`,
     jsonLd: [breadcrumbs(env, [['Home', '/'], ['Install guide', '/docs'], [g.name, path]]), article(env, path, g.title, g.description, CONTENT_UPDATED)],
   });

@@ -79,7 +79,7 @@ export function landing(env: Env, user: SessionUser | null) {
   const description = beta ? 'GDPR cookie consent banner with Google Consent Mode v2, GPC, cookie scanner and consent log. Free during the public beta. Plugins for WordPress, Joomla, Drupal.'
     : 'GDPR cookie consent banner with Google Consent Mode v2, GPC, cookie scanner and consent log. €2 per site a month, no pageview limits.';
   return page({
-    env, title: `${env.APP_NAME}: GDPR cookie consent banner with Consent Mode v2`,
+    env, title: `${env.APP_NAME}: GDPR cookie banner with Consent Mode v2, flat price`,
     ogTitle: `${env.APP_NAME}: the cookie banner that takes no for an answer`,
     description, path: '/',
     jsonLd: [organization(env), website(env), softwareApp(env, description), faqPage(FAQ)],
