@@ -71,7 +71,7 @@ const RIVALS: Rival[] = [
 function rivalTopic(r: Rival): Topic {
   return {
     h1: `A ${r.name} alternative with a flat price per site`,
-    title: `${r.name} alternative: flat-price cookie banner`,
+    title: `${r.name} alternative: flat price, no pageview limits`,
     description: `Looking for a ${r.name} alternative? Gladnod is a GDPR cookie consent banner with Google Consent Mode v2, GPC and a consent log, priced per site with no pageview limits.`,
     crumb: r.name, parent: ['Alternatives', '/alternatives'],
     body: (env) => html`
