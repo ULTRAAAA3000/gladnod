@@ -5,7 +5,7 @@ import { isSuperadmin, turnstileEnabled } from '../lib/security';
 import { billingOn } from '../lib/plans';
 
 export type H = HtmlEscapedString | Promise<HtmlEscapedString>;
-export const ASSET_VERSION = '14';
+export const ASSET_VERSION = '15';
 
 /** The Nod: Gladnod's face. Same drawing as the one inside the banner. */
 export const FACE_SVG = `<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="18" fill="#FFD23F" stroke="currentColor" stroke-width="2.5"/><path d="M11.5 17.5q3 -3.4 6 0M22.5 17.5q3 -3.4 6 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M14 24.5q6 5.5 12 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>`;
@@ -115,6 +115,7 @@ export function poweredBy() {
 
 export function siteFooter(env: Env) {
   const col = (title: string, links: [string, string][]) => html`<nav class="foot-col" aria-label="${title}"><h2>${title}</h2>${links.map(([h, l]) => html`<a href="${h}">${l}</a>`)}</nav>`;
+  const social = html`<nav class="foot-col" aria-label="Social"><h2>Social</h2>${([['https://t.me/vanenews', 'Telegram'], ['https://mastodon.social/@gladnod', 'Mastodon'], ['https://bsky.app/profile/gladnod.bsky.social', 'Bluesky']] as [string, string][]).map(([h, l]) => html`<a href="${h}" target="_blank" rel="me noopener noreferrer">${l}</a>`)}</nav>`;
   return html`<footer class="site-foot"><div class="wrap">
   <div class="foot-brand">
     ${brand(env)}
@@ -125,6 +126,7 @@ export function siteFooter(env: Env) {
   ${col('Guides', [['/docs', 'Install guide'], ['/gdpr-cookie-banner', 'GDPR cookie banner'], ['/google-consent-mode-v2', 'Consent Mode v2'], ['/ccpa-cookie-banner', 'CCPA and GPC'], ['/alternatives', 'Alternatives'], ['/faq', 'FAQ']])}
   ${col('Platforms', [['/docs/wordpress', 'WordPress'], ['/docs/shopify', 'Shopify'], ['/docs/webflow', 'Webflow'], ['/docs/wix', 'Wix'], ['/docs/gtm', 'Google Tag Manager'], ['/integrations', 'All platforms']])}
   ${col('Company', [['/about', 'About'], ['/contact', 'Contact'], ['/legal/privacy', 'Privacy'], ['/legal/terms', 'Terms'], ['/legal/dpa', 'DPA']])}
+  ${social}
   <div class="foot-base"><span>© ${new Date().getUTCFullYear()} AKERR-SHY s.r.o.</span>${poweredBy()}</div>
 </div></footer>`;
 }

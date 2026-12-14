@@ -640,7 +640,7 @@ table.data select { padding: 6px 10px; font-size: .88rem; border-radius: 10px; w
 .menu-panel .btn { margin-top: 8px; }
 
 .site-foot { padding: 56px 0 30px; }
-.site-foot .wrap { grid-template-columns: 1.5fr repeat(4, 1fr); gap: 32px 28px; }
+.site-foot .wrap { grid-template-columns: 1.5fr repeat(5, 1fr); gap: 32px 28px; }
 .site-foot .foot-brand p { margin: 14px 0 18px; color: var(--ink-2); max-width: 32ch; }
 .site-foot .foot-brand .brand { font-size: 1.4rem; }
 .site-foot .foot-brand .brand .nod-face { width: 30px; height: 30px; }
