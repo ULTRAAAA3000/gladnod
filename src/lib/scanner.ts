@@ -45,7 +45,7 @@ function safeTarget(u: URL, domain: string) {
     && hostMatches(u.hostname, domain) && !/^\d+\.\d+\.\d+\.\d+$/.test(u.hostname) && !u.hostname.includes(':');
 }
 
-export interface Page { url: URL; html: string; setCookies: string[]; csp: string; status: number; type: string }
+export interface Page { url: URL; html: string; setCookies: string[]; csp: string; status: number; type: string; headers: Headers }
 
 /** Fetch a page of the customer's site, following redirects only within that site. `ua` overrides the scanner's User-Agent. */
 export async function fetchPage(url: URL, domain: string, ua = UA, keepErrors = false): Promise<Page | null> {
@@ -69,7 +69,7 @@ export async function fetchPage(url: URL, domain: string, ua = UA, keepErrors = 
     const csp = res.headers.get('Content-Security-Policy') || '';
     const status = res.status;
     // keepErrors: also read HTML error pages, so the install check can recognise bot protection (403/429/503 challenge pages).
-    if ((!res.ok && !keepErrors) || !type.includes('html')) { await res.body?.cancel(); return { url: current, html: '', setCookies, csp, status, type }; }
+    if ((!res.ok && !keepErrors) || !type.includes('html')) { await res.body?.cancel(); return { url: current, html: '', setCookies, csp, status, type, headers: res.headers }; }
     const reader = res.body!.getReader();
     const chunks: Uint8Array[] = [];
     let size = 0;
@@ -82,7 +82,7 @@ export async function fetchPage(url: URL, domain: string, ua = UA, keepErrors = 
     const buf = new Uint8Array(Math.min(size, MAX_BYTES));
     let off = 0;
     for (const c of chunks) { const take = Math.min(c.length, buf.length - off); buf.set(c.subarray(0, take), off); off += take; if (off >= buf.length) break; }
-    return { url: current, html: new TextDecoder().decode(buf), setCookies, csp, status, type };
+    return { url: current, html: new TextDecoder().decode(buf), setCookies, csp, status, type, headers: res.headers };
   }
   return null;
 }
