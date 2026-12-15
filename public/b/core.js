@@ -54,7 +54,7 @@
     '.modal{inset:0;display:grid;place-items:center;background:rgba(23,22,43,.45);padding:16px}.modal .panel{width:min(520px,100%)}',
     '.head{display:flex;gap:12px;align-items:center;margin:0 0 6px}',
     '.face{width:36px;height:36px;flex:none;color:#1D1A5C;transform-origin:50% 85%}.face svg{width:100%;height:100%;display:block}',
-    '.nod .face{animation:gn-nod .7s ease-in-out}',
+    '.nod .face,.face:hover{animation:gn-nod .7s ease-in-out}',
     'h2{font:700 17px/1.3 inherit;margin:0;letter-spacing:-.01em}',
     'p{margin:0;color:var(--mu);font-size:14px}',
     'a{color:inherit;text-underline-offset:2px}',
@@ -80,11 +80,14 @@
     '.foot{margin-top:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--mu)}',
     '.foot a{color:var(--mu)}',
     '.reopen{position:fixed;bottom:16px;z-index:2147482999;width:46px;height:46px;padding:5px;border-radius:50%;background:#fff;border:2px solid #1D1A5C;color:#1D1A5C;box-shadow:3px 3px 0 #1D1A5C;display:grid;place-items:center}',
-    '.reopen.left{left:16px}.reopen.right{right:16px}.reopen svg{width:32px;height:32px}.reopen:hover svg{animation:gn-nod .7s ease-in-out}',
+    '.reopen.left{left:16px}.reopen.right{right:16px}.reopen svg{width:32px;height:32px;transform-origin:50% 85%;animation:gn-nod-idle 8s ease-in-out 3s infinite}',
+    '.reopen:hover svg,.reopen:focus-visible svg{animation:gn-nod .7s ease-in-out}',
     '@keyframes gn-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}',
     '@keyframes gn-nod{0%,100%{transform:none}30%{transform:translateY(3px) rotate(-6deg) scaleY(.9)}60%{transform:translateY(-1px) rotate(3deg)}}',
+    // The collapsed face nods once every 8s: the nod takes the first 0.7s, then it rests.
+    '@keyframes gn-nod-idle{0%,9%,100%{transform:none}3%{transform:translateY(3px) rotate(-6deg) scaleY(.9)}6%{transform:translateY(-1px) rotate(3deg)}}',
     '@media (max-width:640px){.bar .main{display:block}.bar .btns{margin-top:14px}.btns button{flex:1 1 auto}.box{left:8px!important;right:8px!important;bottom:8px;width:auto}}',
-    '@media (prefers-reduced-motion:reduce){.panel,.nod .face,.reopen:hover svg{animation:none}button{transition:none}}'
+    '@media (prefers-reduced-motion:reduce){.panel,.nod .face,.face:hover,.reopen svg,.reopen:hover svg,.reopen:focus-visible svg{animation:none}button{transition:none}}'
   ].join('\n');
 
   /* ---------- helpers ---------- */
