@@ -3,7 +3,7 @@ import { BROWSER_UA, blockerName, fetchPage, isBlockPage } from './scanner';
 import { scriptBase, scriptsBucket } from './banner';
 import { hostMatches, now } from './util';
 import { build, greetName, mailReady, sendMail } from './mail';
-import { PLUGIN_PLATFORMS, detectFromPage, platformOf, probePlatform, type Platform } from './platform';
+import { PLUGIN_PLATFORMS, detectFromPage, platformOf, type Platform } from './platform';
 
 /**
  * "Test install": does the banner really load on the customer's site?
@@ -250,7 +250,6 @@ export async function checkInstall(env: Env, site: { key: string; domain: string
   // Could not see the page, and nothing else is wrong: say so instead of claiming the banner is missing.
   unsure = unsure && !ok && !failed.length;
   const summary = ok ? 'The banner loads on your site.' : unsure ? (steps.find((x) => x.id === 'page')?.title || 'We could not read your page') : failed[0].title;
-  if (!seen && !platformOf(site)) seen = await probePlatform(site.domain);
   // Snippet missing, cached away or delayed on a WordPress/Joomla/Drupal site that doesn't use our plugin yet:
   // that is exactly what the plugin avoids, so the result recommends it.
   const pf = platformOf({ platform: site.platform, detected_pf: seen || site.detected_pf });
