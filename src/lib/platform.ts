@@ -61,6 +61,8 @@ export const detectFromPage = (p: Page) => detectPlatform(p.html) || detectFromH
 const PROBES: [string, Platform, (p: Page) => boolean][] = [
   ['/wp-json/', 'wordpress', (p) => p.status === 200 && p.type.includes('json')],
   ['/wp-includes/js/wp-embed.min.js', 'wordpress', (p) => p.status === 200 && p.type.includes('javascript')],
+  // Security plugins often close /wp-json/; the login page still loads WordPress's own assets.
+  ['/wp-login.php', 'wordpress', (p) => p.status === 200 && detectPlatform(p.html) === 'wordpress'],
   ['/administrator/', 'joomla', (p) => p.status === 200 && detectPlatform(p.html) === 'joomla'],
   ['/core/misc/drupal.js', 'drupal', (p) => p.status === 200 && p.type.includes('javascript')],
 ];

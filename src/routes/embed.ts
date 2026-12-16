@@ -2,7 +2,7 @@ import { Hono, type Context } from 'hono';
 import type { AppEnv, Env } from '../env';
 import { limited } from '../lib/security';
 import { classifyCookie, isValidCookieName } from '../lib/vendors';
-import { LANGS, scriptCacheKey, scriptsBucket } from '../lib/banner';
+import { LANGS, scriptCacheKey, scriptsBucket, coreVersion, publishSite } from '../lib/banner';
 import { limitsFor } from '../lib/plans';
 import { DAY, dayKey, hostMatches, now } from '../lib/util';
 import { selfBannerScript } from '../lib/selfbanner';
@@ -21,7 +21,20 @@ embed.get('/s/:file', async (c) => {
   const cacheKey = scriptCacheKey(c.env, m[1]);
   const hit = await cache.match(cacheKey);
   if (hit) return new Response(hit.body, hit);
-  const obj = await scriptsBucket(c.env).get(`s/${m[1]}.js`);
+  let obj = await scriptsBucket(c.env).get(`s/${m[1]}.js`);
+  // Built by an older deploy: rebuild now, so banner fixes reach every site without anyone pressing Republish.
+  if (obj && obj.customMetadata?.core !== await coreVersion()) {
+    try {
+      const site = await c.env.DB.prepare('SELECT id, key, user_id, config, revision, domain FROM sites WHERE key = ?').bind(m[1]).first<any>();
+      if (site) {
+        await publishSite(c.env, site);
+        obj = await scriptsBucket(c.env).get(`s/${m[1]}.js`);
+      }
+    } catch (e: any) {
+      console.error('rebuild script', m[1], e?.message); // the older script still works
+      obj = await scriptsBucket(c.env).get(`s/${m[1]}.js`);
+    }
+  }
   if (!obj) return c.text('/* Gladnod: unknown site key. Check the snippet in your dashboard. */', 404, {
     'Content-Type': 'application/javascript', 'Cache-Control': 'public, max-age=60' });
   const res = new Response(obj.body, {

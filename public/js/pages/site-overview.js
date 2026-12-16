@@ -28,7 +28,17 @@ function showPluginTip(d) {
   const live = d.site.lastSeenAt && d.site.lastSeenAt > Date.now() - 7 * 864e5;
   const tip = $('#plugin-tip'), note = $('#manual-note');
   // A working install is never second-guessed, and a site already on our plugin needs no advice.
-  if (!p || live || d.site.via === pf) { tip.hidden = true; note.hidden = true; return; }
+  if (live || (pf && (!p || d.site.via === pf))) { tip.hidden = true; note.hidden = true; return; }
+  // We could not tell what the site runs on: offer the plugins anyway and let the owner pick.
+  if (!pf) {
+    tip.replaceChildren(
+      h('h3', {}, 'On WordPress, Joomla or Drupal? Use our plugin.'),
+      h('p', {}, 'We couldn’t tell what your site runs on. If it is one of these, the plugin is the smoothest way to add the banner.'),
+      h('div', { class: 'row-actions' }, ...Object.entries(PLUGINS).map(([k, x]) => h('a', { class: 'btn btn-small', href: `/docs/${k}` }, x.name))));
+    tip.hidden = false;
+    note.hidden = true;
+    return;
+  }
   tip.replaceChildren(
     h('h3', {}, `Your site runs on ${p.name}. Use our ${p.kind}, it’s the smoothest way.`),
     h('p', {}, `The Gladnod ${p.kind} puts the banner first in <head> on every page, for every visitor, and keeps it there when caching or optimizing kicks in. Install it, then paste the snippet below into `, h('b', {}, p.where), '.'),
@@ -101,7 +111,9 @@ siteReady.then((d) => {
   // A failed test is only stale once answers arrive after it.
   showCheck(d.check && !(d.check.ok === false && d.site.lastSeenAt > d.check.at) ? d.check : null, live);
   // Coming from a "Banner not showing" link, or never live and never tested: run the test straight away.
-  if (location.hash === '#check' || (!d.site.lastSeenAt && !d.check)) runCheck($('#run-check'));
+  // An unknown platform is worth another look once the last test is an hour old.
+  const retry = !d.check || (!d.site.platform && Date.now() - d.check.at > 36e5);
+  if (location.hash === '#check' || (!d.site.lastSeenAt && retry)) runCheck($('#run-check'));
   showPluginTip(d);
   $('#snippet').textContent = d.snippet;
   $('#copy-snippet').addEventListener('click', (e) => copyText(d.snippet, e.target));
