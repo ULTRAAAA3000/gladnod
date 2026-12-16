@@ -3,7 +3,7 @@ import { BROWSER_UA, blockerName, fetchPage, isBlockPage } from './scanner';
 import { scriptBase, scriptsBucket } from './banner';
 import { hostMatches, now } from './util';
 import { build, greetName, mailReady, sendMail } from './mail';
-import { PLUGIN_PLATFORMS, detectPlatform, platformOf, type Platform } from './platform';
+import { PLUGIN_PLATFORMS, detectFromPage, platformOf, type Platform } from './platform';
 
 /**
  * "Test install": does the banner really load on the customer's site?
@@ -171,7 +171,7 @@ export async function checkInstall(env: Env, site: { key: string; domain: string
   let seen: Platform | null = null;
   let delayedBy = false;
   if (readable && page) {
-    seen = detectPlatform(page.html);
+    seen = detectFromPage(page);
     let { tags, metaCsp, raw } = await scriptsOf(page.html, page.url, site.key, hosts);
     let mine = tags.filter((t) => t.key === site.key && (hosts.has(t.url.hostname) || hostMatches(t.url.hostname, site.domain)));
     let stale = false;
