@@ -22,3 +22,20 @@ if ($('#nav-unread')) {
     }
   }).catch(() => {});
 }
+
+// On a phone each table row turns into a card (app.css), so every cell carries its column's name.
+const main = $('.app-main');
+if (main) {
+  const label = () => {
+    for (const table of main.querySelectorAll('.table-wrap > table.data')) {
+      const names = [...table.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+      if (!names.length) continue;
+      table.classList.add('stack');
+      for (const row of table.querySelectorAll('tbody tr')) {
+        [...row.children].forEach((td, i) => { if (names[i] && !td.hasAttribute('data-label')) td.setAttribute('data-label', names[i]); });
+      }
+    }
+  };
+  label();
+  new MutationObserver(label).observe(main, { childList: true, subtree: true });
+}
