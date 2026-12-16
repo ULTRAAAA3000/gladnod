@@ -17,14 +17,24 @@ const PLUGINS = {
   drupal: { name: 'Drupal', file: '/downloads/gladnod-drupal.zip', kind: 'module', where: 'Configuration → System → Gladnod Cookie Consent', speed: 'caching and JavaScript aggregation settings' },
 };
 
-const pluginLinks = (p, pf) => [
-  h('a', { class: 'btn btn-small btn-ink', href: p.file, download: '' }, `Download the ${p.kind} (.zip)`),
+// The page in the site's own admin where the .zip is installed. Our plugins are not in the CMS directories yet,
+// so there is nothing to search for there: the owner downloads the file and uploads it.
+const ADMIN = {
+  wordpress: { path: '/wp-admin/plugin-install.php?tab=upload', steps: 'choose the .zip, press Install Now, then Activate' },
+  joomla: { path: '/administrator/index.php?option=com_installer&view=install', steps: 'upload the .zip, then enable it under System → Plugins' },
+  drupal: { path: '/admin/modules', steps: 'add the module from the .zip, then enable it' },
+};
+
+const pluginLinks = (p, pf, domain) => [
+  h('a', { class: 'btn btn-small btn-ink', href: p.file, download: '' }, `1. Download the ${p.kind} (.zip)`),
+  h('a', { class: 'btn btn-small btn-ink', href: `https://${domain}${ADMIN[pf].path}`, target: '_blank', rel: 'noopener' }, `2. Open your ${p.name} admin`),
   h('a', { class: 'btn btn-small', href: `/docs/${pf}` }, 'Step-by-step guide'),
 ];
 
 /** On a WordPress/Joomla/Drupal site that isn't live through our plugin yet: recommend the plugin before the manual snippet. */
 function showPluginTip(d) {
   const pf = d.site.platform, p = PLUGINS[pf];
+  if (p) $('#site-domain').textContent = `${[d.site.domain, ...d.site.extraDomains].join(', ')} · ${p.name}`;
   const live = d.site.lastSeenAt && d.site.lastSeenAt > Date.now() - 7 * 864e5;
   const tip = $('#plugin-tip'), note = $('#manual-note');
   // A working install is never second-guessed, and a site already on our plugin needs no advice.
@@ -41,8 +51,8 @@ function showPluginTip(d) {
   }
   tip.replaceChildren(
     h('h3', {}, `Your site runs on ${p.name}. Use our ${p.kind}, it’s the smoothest way.`),
-    h('p', {}, `The Gladnod ${p.kind} puts the banner first in <head> on every page, for every visitor, and keeps it there when caching or optimizing kicks in. Install it, then paste the snippet below into `, h('b', {}, p.where), '.'),
-    h('div', { class: 'row-actions' }, ...pluginLinks(p, pf)));
+    h('p', {}, `The Gladnod ${p.kind} puts the banner first in <head> on every page, for every visitor, and keeps it there when caching or optimizing kicks in. Download it, open your admin and ${ADMIN[pf].steps}. Then paste the snippet below into `, h('b', {}, p.where), '.'),
+    h('div', { class: 'row-actions' }, ...pluginLinks(p, pf, d.site.domain)));
   tip.hidden = false;
   $('#install-sub').replaceChildren('Your snippet. Paste it into the ', p.kind, ' settings, or, if you prefer to add it by hand, as the first line inside ', h('code', {}, '<head>'), ' on every page.');
   note.textContent = `About adding it by hand on ${p.name}: it works, but ${p.speed} can cache, move or delay the snippet, and then visitors may not see the banner even though you do. We can’t control those from our side, so if the banner goes missing, switch to the ${p.kind}.`;
