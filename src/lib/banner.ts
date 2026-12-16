@@ -92,7 +92,7 @@ export const snippet = (env: Env, key: string) => `<script src="${scriptUrl(env,
 /** JSON that is safe to place inside a <script> or JS file. */
 const jsJson = (o: unknown) => JSON.stringify(o).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 
-interface SiteRow { id: string; key: string; user_id: string; config: string; revision: number; domain: string }
+export interface SiteRow { id: string; key: string; user_id: string; config: string; revision: number; domain: string }
 
 /** Build the per-site script (config + banner core) and store it in R2. */
 export async function publishSite(env: Env, site: SiteRow) {

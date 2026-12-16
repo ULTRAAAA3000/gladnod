@@ -3,6 +3,8 @@ import { BROWSER_UA, blockerName, fetchPage, isBlockPage } from './scanner';
 import { scriptBase, scriptsBucket } from './banner';
 import { hostMatches, now } from './util';
 import { build, greetName, mailReady, sendMail } from './mail';
+import { addNotice, unsubscribeHeaders, unsubscribeUrl } from './notify';
+import { dayKey } from './util';
 import { PLUGIN_PLATFORMS, detectFromPage, platformOf, type Platform } from './platform';
 
 /**
@@ -273,7 +275,7 @@ export async function saveCheck(env: Env, siteId: string, r: CheckResult) {
  */
 export async function checkQuietSites(env: Env, max = 40) {
   const t = now();
-  const rows = await env.DB.prepare(`SELECT s.id, s.key, s.name, s.domain, s.last_seen_at, s.via, s.platform, s.detected_pf, s.check_ok, u.email, u.name AS owner, u.email_verified, u.weekly_email
+  const rows = await env.DB.prepare(`SELECT s.id, s.key, s.name, s.domain, s.last_seen_at, s.via, s.platform, s.detected_pf, s.check_ok, u.id AS uid, u.email, u.name AS owner, u.email_verified, u.notify_alerts
     FROM sites s JOIN users u ON u.id = s.user_id
     WHERE u.disabled = 0 AND s.created_at < ? AND (s.last_seen_at IS NULL OR s.last_seen_at < ?) AND (s.check_at IS NULL OR s.check_at < ?)
     ORDER BY COALESCE(s.check_at, 0) LIMIT ?`).bind(t - 3600_000, t - 2 * 86_400_000, t - 20 * 3600_000, max).all<any>();
@@ -285,7 +287,9 @@ export async function checkQuietSites(env: Env, max = 40) {
       if (r.ok || r.unsure) continue;
       bad++;
       // Tell the owner once when a site goes from working (or untested) to broken, not every day.
-      if (s.check_ok !== 0 && s.email_verified && s.weekly_email && mailReady(env)) await sendMail(env, s.email, brokenMail(env, s, r));
+      if (s.check_ok === 0) continue;
+      const fresh = await addNotice(env, { userId: s.uid, siteId: s.id, kind: 'banner', ref: `${s.id}:${dayKey(t)}`, title: `The banner isn’t showing on ${s.domain}`, body: `${r.summary}. Visitors are not being asked for consent.`, href: `/app/sites/${s.id}#check` });
+      if (fresh && s.email_verified && s.notify_alerts && mailReady(env)) await sendMail(env, s.email, await brokenMail(env, s, r));
     } catch (e: any) { console.error('install check', s.domain, e?.message); }
   }
   if (rows.results.length) console.log(`install checks: ${rows.results.length} sites, ${bad} failing`);
@@ -294,15 +298,18 @@ export async function checkQuietSites(env: Env, max = 40) {
 
 const PLUGIN_NAMES: Record<string, string> = { wordpress: 'WordPress', joomla: 'Joomla', drupal: 'Drupal' };
 
-export function brokenMail(env: Env, s: { id: string; name?: string; domain: string; owner?: string }, r: CheckResult) {
+export async function brokenMail(env: Env, s: { id: string; uid: string; name?: string; domain: string; owner?: string }, r: CheckResult) {
   const failed = r.steps.filter((x) => x.ok === false);
   const base = env.APP_URL.replace(/\/$/, '');
-  return build(env, `Your cookie banner isn’t showing on ${s.domain}`, `${r.summary}. Visitors on ${s.domain} see no banner.`, {
+  const mail = build(env, `Your cookie banner isn’t showing on ${s.domain}`, `${r.summary}. Visitors on ${s.domain} see no banner.`, {
+    kicker: 'Banner problem',
     heading: `Hi ${greetName(s.owner || '', 'there')}, your banner isn’t showing`,
     intro: `We tested ${s.domain} and the Gladnod banner does not load, so visitors are not asked for consent.`,
     after: [...failed.slice(0, 3).map((x) => `• ${x.title}. ${x.detail}`),
       ...(r.plugin ? [`Your site runs on ${PLUGIN_NAMES[r.plugin] || r.plugin}. Our free plugin adds the banner for every visitor and keeps working with cache and speed plugins: ${base}/docs/${r.plugin}`] : [])],
     button: { url: `${base}/app/sites/${s.id}#check`, label: 'See how to fix it' },
     small: 'We test sites that have stopped sending answers. You get this once when a test starts failing.',
+    smallLink: { url: await unsubscribeUrl(env, 'alerts', s.uid), label: 'Turn off alert emails' },
   });
+  return { ...mail, headers: await unsubscribeHeaders(env, 'alerts', s.uid) };
 }

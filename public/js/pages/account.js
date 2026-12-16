@@ -19,16 +19,18 @@ del.addEventListener('submit', async (e) => {
   } catch (err) { showFormError(del, err, $('#delete-error')); } finally { setBusy(btn, false); }
 });
 
-// Weekly summary email on/off.
-const weekly = $('#weekly-email');
+// Email notifications on/off, one switch per kind.
+const MAILS = [[$('#weekly-email'), 'weeklyEmail', 'Weekly summary'], [$('#alerts-email'), 'alerts', 'Alerts'], [$('#tips-email'), 'tips', 'Setup tips']];
 api('/api/auth/prefs').then((p) => {
-  weekly.checked = p.weeklyEmail;
+  for (const [box, key] of MAILS) box.checked = p[key];
   if (!p.mail) $('#weekly-note').prepend('Email isn’t set up on this server yet, so nothing is sent. ');
 }).catch(() => {});
-weekly.addEventListener('change', async () => {
-  weekly.disabled = true;
-  try {
-    await api('/api/auth/prefs', { method: 'POST', body: { weeklyEmail: weekly.checked } });
-    toast(weekly.checked ? 'Weekly summary turned on.' : 'Weekly summary turned off.');
-  } catch (e) { weekly.checked = !weekly.checked; toast(e.message); } finally { weekly.disabled = false; }
-});
+for (const [box, key, label] of MAILS) {
+  box.addEventListener('change', async () => {
+    box.disabled = true;
+    try {
+      await api('/api/auth/prefs', { method: 'POST', body: { [key]: box.checked } });
+      toast(`${label} emails ${box.checked ? 'turned on' : 'turned off'}.`);
+    } catch (e) { box.checked = !box.checked; toast(e.message); } finally { box.disabled = false; }
+  });
+}

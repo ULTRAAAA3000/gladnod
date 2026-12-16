@@ -14,6 +14,7 @@ export const signupPage = (env: Env) => authShell(env, 'Create your account', ht
   <div class="field"><label for="password">Password <span class="hint">At least 10 characters. A short sentence works well.</span></label>
     <input id="password" name="password" type="password" autocomplete="new-password" required minlength="10" maxlength="200">${err('password')}</div>
   <div class="field"><label class="check"><input type="checkbox" id="terms" name="terms"> <span>I accept the <a href="/legal/terms" target="_blank">terms</a> and the <a href="/legal/dpa" target="_blank">data processing agreement</a>.</span></label>${err('terms')}</div>
+  <div class="field"><label class="check"><input type="checkbox" id="notify" name="notify"> <span>Email me a weekly summary, alerts about new trackers and short setup tips. <span class="hint">Optional. You can turn it off any time in Account.</span></span></label></div>
   ${botTraps()}
   ${turnstileWidget(env)}
   <button class="btn btn-primary" type="submit">Create account</button>
