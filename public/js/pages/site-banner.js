@@ -22,7 +22,7 @@ function fill(c) {
   form.elements.lang.value = c.lang;
   form.elements.policyUrl.value = c.policyUrl;
   form.elements.expiryDays.value = String(c.expiryDays);
-  for (const k of ['gcm', 'gpc', 'reopen', 'icon']) form.elements[k].checked = c[k];
+  for (const k of ['gcm', 'gpc', 'block', 'reopen', 'icon']) form.elements[k].checked = c[k];
   for (const k of ['preferences', 'analytics', 'marketing']) form.elements[`cat-${k}`].checked = c.categories[k];
   loadText();
 }
@@ -34,7 +34,7 @@ function read() {
     mode: d.mode, layout: d.layout, position: d.position, theme: d.theme,
     accent: /^#[0-9a-fA-F]{6}$/.test(d.accent) ? d.accent.toUpperCase() : cfg.accent,
     radius: Number(d.radius), lang: d.lang, policyUrl: d.policyUrl.trim(), expiryDays: Number(d.expiryDays),
-    gcm: d.gcm, gpc: d.gpc, reopen: d.reopen, icon: d.icon,
+    gcm: d.gcm, gpc: d.gpc, block: d.block, reopen: d.reopen, icon: d.icon,
     categories: { preferences: d['cat-preferences'], analytics: d['cat-analytics'], marketing: d['cat-marketing'] },
     texts: cfg.texts,
   };

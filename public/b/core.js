@@ -329,25 +329,104 @@
       gtag('set', 'ads_data_redaction', true);
     }
 
+    /* Optional: hold back known trackers (cfg.bl lists their script addresses by category) until the visitor
+       allows the category. A held script is marked like one the site marked itself (type text/plain, data-gn),
+       and activate() starts it later. Only external scripts are held: the stubs that the vendors' snippets
+       define (fbq, hj, clarity...) keep running and queue their calls for when the real script arrives.
+       Whatever goes wrong, the script is let through. */
+    function holdBack() {
+      var P = w.HTMLScriptElement && w.HTMLScriptElement.prototype, nativeSet = w.Element && w.Element.prototype.setAttribute;
+      if (gtm || !cfg.bl || !cfg.bl.length || !P || !nativeSet || !w.MutationObserver || !w.URL) return;
+      var sd = Object.getOwnPropertyDescriptor(P, 'src'), td = Object.getOwnPropertyDescriptor(P, 'type');
+      if (!sd || !sd.set || !td || !td.set) return;
+      var groups = cfg.bl.map(function (g) {
+        return [g[0], g[1].map(function (p) { return new RegExp('^' + p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^?#]*') + '$'); })];
+      });
+      function category(src) {
+        try {
+          var c = current || (stored ? fromStored(stored) : defaults());
+          var u = new URL(String(src), d.baseURI);
+          if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+          var key = u.hostname.toLowerCase() + u.pathname;
+          for (var i = 0; i < groups.length; i++) {
+            if (c[groups[i][0]]) continue;
+            for (var j = 0; j < groups[i][1].length; j++) if (groups[i][1][j].test(key)) return groups[i][0];
+          }
+        } catch (e) { /* let it run */ }
+        return null;
+      }
+      function skip(n) { return n.hasAttribute('data-gn') || n.hasAttribute('data-gn-allow'); }
+      function mark(n, cat) {
+        var t = n.getAttribute('type');
+        if (t) nativeSet.call(n, 'data-gn-type', t);
+        nativeSet.call(n, 'data-gn-auto', '1');
+        nativeSet.call(n, 'data-gn', cat);
+        nativeSet.call(n, 'type', 'text/plain');
+      }
+      function check(n) {
+        if (!n.src || skip(n)) return;
+        var cat = category(n.src);
+        if (cat) mark(n, cat);
+      }
+      function scan(n) {
+        if (n.nodeType !== 1) return;
+        if (n.tagName === 'SCRIPT') return check(n);
+        if (n.firstElementChild) { var ss = n.getElementsByTagName('script'); for (var i = 0; i < ss.length; i++) check(ss[i]); }
+      }
+      /* Scripts that the site's own code creates: decide before the browser reads the type, which happens when they are inserted. */
+      Object.defineProperty(P, 'src', { configurable: true, enumerable: sd.enumerable, get: sd.get, set: function (v) {
+        try { if (!skip(this)) { var cat = category(v); if (cat) mark(this, cat); } } catch (e) { /* let it run */ }
+        sd.set.call(this, v);
+      } });
+      Object.defineProperty(P, 'type', { configurable: true, enumerable: td.enumerable, get: td.get, set: function (v) {
+        try { if (this.getAttribute('data-gn-auto')) { nativeSet.call(this, 'data-gn-type', String(v)); return; } } catch (e) { /* let it run */ }
+        td.set.call(this, v);
+      } });
+      Object.defineProperty(P, 'setAttribute', { configurable: true, writable: true, value: function (k, v) {
+        try {
+          var name = String(k).toLowerCase();
+          if (name === 'src') { if (!skip(this)) { var cat = category(v); if (cat) mark(this, cat); } }
+          else if (name === 'type' && this.getAttribute('data-gn-auto')) { nativeSet.call(this, 'data-gn-type', String(v)); return; }
+        } catch (e) { /* let it run */ }
+        return nativeSet.apply(this, arguments);
+      } });
+      /* Scripts written in the page's HTML. */
+      new MutationObserver(function (ms) {
+        try { for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) scan(ms[i].addedNodes[j]); } catch (e) { /* let it run */ }
+      }).observe(d.documentElement, { childList: true, subtree: true });
+      d.addEventListener('beforescriptexecute', function (e) {
+        try { var n = e.target; if (n && n.src && !skip(n)) { var cat = category(n.src); if (cat) { mark(n, cat); e.preventDefault(); } } } catch (x) { /* let it run */ }
+      }, true);
+      try {
+        if ((me && (me.async || me.defer)) || d.readyState !== 'loading') {
+          console.warn('Gladnod: trackers are held back only if they load after this script. Put the Gladnod snippet first in <head>, without async or defer.');
+        }
+      } catch (e) { /* no console */ }
+    }
+    try { holdBack(); } catch (e) { /* never break the host page */ }
+
     /* Activate scripts and iframes that the site marked with data-gn="<category>". */
     function activate(c) {
       var nodes = d.querySelectorAll('script[type="text/plain"][data-gn],iframe[data-gn-src][data-gn],img[data-gn-src][data-gn]');
       for (var i = 0; i < nodes.length; i++) {
         var n = nodes[i], cat = n.getAttribute('data-gn');
         if (cat !== 'necessary' && !c[cat]) continue;
-        if (n.tagName === 'SCRIPT') {
-          var s = d.createElement('script');
-          for (var j = 0; j < n.attributes.length; j++) {
-            var a = n.attributes[j];
-            if (a.name === 'type' || a.name === 'data-gn') continue;
-            s.setAttribute(a.name === 'data-gn-type' ? 'type' : a.name, a.value);
+        try {
+          if (n.tagName === 'SCRIPT') {
+            var s = d.createElement('script');
+            for (var j = 0; j < n.attributes.length; j++) {
+              var a = n.attributes[j];
+              if (a.name === 'type' || a.name === 'data-gn' || a.name === 'data-gn-auto') continue;
+              s.setAttribute(a.name === 'data-gn-type' ? 'type' : a.name, a.value);
+            }
+            if (n.nonce) s.nonce = n.nonce;
+            if (!n.src) s.text = n.text;
+            n.parentNode.replaceChild(s, n);
+          } else {
+            n.setAttribute('src', n.getAttribute('data-gn-src'));
+            n.removeAttribute('data-gn-src');
           }
-          if (!n.src) s.text = n.text;
-          n.parentNode.replaceChild(s, n);
-        } else {
-          n.setAttribute('src', n.getAttribute('data-gn-src'));
-          n.removeAttribute('data-gn-src');
-        }
+        } catch (e) { /* one tag that cannot start must not stop the others */ }
       }
     }
 

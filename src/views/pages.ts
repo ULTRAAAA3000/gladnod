@@ -362,6 +362,14 @@ ${ctaBand()}`);
 /** Newest first. Add an entry when a user-visible change ships. */
 export const CHANGELOG: { date: string; iso: string; title: string; items: string[] }[] = [
   {
+    date: '16 December 2026', iso: '2026-12-16', title: 'Hold back trackers until consent (beta)',
+    items: [
+      'New switch in the banner designer: “Hold back known trackers until consent”. Meta Pixel, Hotjar, Microsoft Clarity, Bing, LinkedIn, TikTok, Pinterest and X scripts wait until the visitor allows them, with no changes to your pages.',
+      'It is off by default. Logins, maps, video, chat, payments and your own files are never touched, and Google tags keep following Consent Mode.',
+      'Tested in Chrome. Put the Gladnod snippet first in <head>, without async or defer. A held tracker file may still be downloaded, but it does not run or set cookies. Add data-gn-allow to any script you want to let through.',
+    ],
+  },
+  {
     date: '13 December 2026', iso: '2026-12-13', title: 'The right install for WordPress and Joomla',
     items: [
       'When you add a site, we look at its home page and recognise WordPress, Joomla, Drupal, Shopify, Webflow, Framer, Wix and Squarespace. If your site hides behind bot protection, we say nothing rather than guess.',

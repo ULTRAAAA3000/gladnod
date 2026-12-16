@@ -2,6 +2,7 @@ import type { Env } from '../env';
 import core from '../../public/b/core.js';
 import { HEX_RE, clampStr, now, sha256 } from './util';
 import { limitsFor } from './plans';
+import { HOLD_LIST } from './vendors';
 
 export const LANGS = ['en', 'de', 'fr', 'es', 'it', 'nl', 'pl', 'cs', 'pt', 'sv', 'da', 'uk', 'ru'] as const;
 export type Lang = (typeof LANGS)[number];
@@ -19,6 +20,7 @@ export interface BannerConfig {
   policyUrl: string;
   gcm: boolean;
   gpc: boolean;
+  block: boolean;
   reopen: boolean;
   icon: boolean;
   expiryDays: number;
@@ -26,7 +28,7 @@ export interface BannerConfig {
 
 export const DEFAULT_CONFIG: BannerConfig = {
   mode: 'optin', layout: 'box', position: 'left', theme: 'light', accent: '#1D1A5C', radius: 16, lang: 'auto', texts: {},
-  categories: { preferences: true, analytics: true, marketing: true }, policyUrl: '', gcm: true, gpc: true, reopen: true, icon: true, expiryDays: 182,
+  categories: { preferences: true, analytics: true, marketing: true }, policyUrl: '', gcm: true, gpc: true, block: false, reopen: true, icon: true, expiryDays: 182,
 };
 
 const pick = <T extends string>(v: unknown, allowed: readonly T[], d: T): T => (allowed.includes(v as T) ? (v as T) : d);
@@ -64,6 +66,7 @@ export function sanitizeConfig(input: any): BannerConfig {
     policyUrl,
     gcm: bool(i.gcm, d.gcm),
     gpc: bool(i.gpc, d.gpc),
+    block: bool(i.block, d.block),
     reopen: bool(i.reopen, d.reopen),
     icon: bool(i.icon, d.icon),
     expiryDays: Number.isFinite(Number(i.expiryDays)) ? Math.max(30, Math.min(395, Math.round(Number(i.expiryDays)))) : d.expiryDays,
@@ -110,6 +113,7 @@ export async function publishSite(env: Env, site: SiteRow) {
     rev: site.revision,
     hash,
     badge: limitsFor(env, owner?.plan || 'free').badge,
+    ...(cfg.block ? { bl: HOLD_LIST } : {}),
     cookies: cookies.results.map((c) => [c.name, c.category, c.vendor || '', c.purpose || '', c.duration || '']),
   };
   const body = `/*! Gladnod cookie banner | ${site.key} | ${new Date().toISOString()} */\nwindow.__gn_cfg=${jsJson(built)};\n${core}`;
