@@ -28,7 +28,7 @@ async function checkout(priceId, quantity) {
 }
 
 const qty = $('#qty');
-const total = () => { $('#qty-total').textContent = `€${(Math.max(1, Number(qty.value) || 1) * 2).toFixed(0)} a month before VAT.`; };
+const total = () => { const n = Math.max(1, Number(qty.value) || 1); $('#qty-total').textContent = `€${n * 2} (≈ $${(n * 2.5).toFixed(2)}) a month before VAT.`; };
 qty.addEventListener('input', total);
 
 api('/api/billing').then((d) => {

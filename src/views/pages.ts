@@ -153,7 +153,7 @@ ${beta ? betaSection(false) : pricingSection(false)}
   <div class="table-scroll"><table class="compare-table">
     <thead><tr><th scope="col"></th><th scope="col">Free</th><th scope="col">Per site</th><th scope="col">Agency</th></tr></thead>
     <tbody>
-      <tr><th scope="row">Price</th><td>€0</td><td>€2 per site</td><td>€19 for up to 50 sites</td></tr>
+      <tr><th scope="row">Price</th><td>€0 / $0</td><td>€2 (≈ $2.50) per site</td><td>€19 (≈ $22) for up to 50 sites</td></tr>
       <tr><th scope="row">Sites</th><td>${f.sites}</td><td>1 to ${s.sites}</td><td>Up to ${a.sites}</td></tr>
       <tr><th scope="row">Consent log kept for</th><td>${months(f.retentionDays)}</td><td>${months(s.retentionDays)}</td><td>${months(a.retentionDays)}</td></tr>
       <tr><th scope="row">Logged answers a month</th><td>${f.monthlyLog.toLocaleString('en')} per site</td><td>No limit</td><td>No limit</td></tr>
@@ -503,7 +503,7 @@ export const SITE_PAGES: Record<string, SitePage> = {
   },
   '/pricing': {
     title: 'Pricing: free beta, then a flat price per site', crumb: 'Pricing', priority: '0.9', render: pricingPage,
-    description: 'Gladnod is free during the public beta. Planned after it: a free plan for one site, €2 a month per site, €19 for up to 50 sites. No pageview limits.',
+    description: 'Gladnod is free during the public beta. Planned after it: a free plan for one site, €2 (about $2.50) a month per site, €19 (about $22) for up to 50 sites. No pageview limits.',
     jsonLd: () => [faqPage(PRICE_FAQ)],
   },
   '/integrations': {

@@ -67,6 +67,7 @@ code { background: var(--butter); padding: .1em .35em; border-radius: 6px; }
 .brand:hover { text-decoration: none; }
 .brand .nod-face { width: 36px; height: 36px; }
 .brand:hover .nod-face { animation: nod .7s ease-in-out; }
+.stage-face:hover .nod-face, .cta-band .nod-face:hover, .site-foot .no-banner .nod-face:hover, .empty .nod-face:hover { animation: nod .7s ease-in-out; }
 
 /* Site header & footer */
 .site-head { padding: 18px 0; }
@@ -156,6 +157,7 @@ code { background: var(--butter); padding: .1em .35em; border-radius: 6px; }
 .plan.featured { background: var(--butter); }
 .plan h3 { font-size: 1.15rem; }
 .plan .price { font: 400 3.4rem/1 var(--display); margin: 14px 0 4px; }
+.plan .price .usd { font-size: 1.4rem; color: var(--ink-2); margin-left: 6px; white-space: nowrap; }
 .plan .per { color: var(--ink-2); font-size: .95rem; min-height: 3em; }
 .plan ul { padding-left: 20px; margin: 16px 0 24px; flex: 1; }
 .plan li { margin: 6px 0; }
