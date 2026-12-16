@@ -362,6 +362,16 @@ ${ctaBand()}`);
 /** Newest first. Add an entry when a user-visible change ships. */
 export const CHANGELOG: { date: string; iso: string; title: string; items: string[] }[] = [
   {
+    date: '16 December 2026', iso: '2026-12-16', title: 'Notifications, setup reminders and a cookie policy page',
+    items: [
+      'New Notifications page in the dashboard: your weekly summary, new-tracker alerts, banner problems and setup reminders in one place, with a count of what you have not read.',
+      'Email copies are your choice. Sign-up now asks, and Account has a switch for the weekly summary, for alerts and for setup tips. Every email has a one-click unsubscribe.',
+      'Setup reminders: up to three short emails after sign-up (add a site, get the banner live, add a cookie policy page), at least two days apart, never for a step you have done.',
+      'New-tracker alerts: live sites are scanned once a week, and you hear when a tracking service shows up that was not there before. The scan only reports; it never changes your banner.',
+      'Cookie policy page: one switch on the Cookies tab publishes a page for your visitors, built from your cookie list and last scan, and one button links it from your banner.',
+    ],
+  },
+  {
     date: '16 December 2026', iso: '2026-12-16', title: 'Hold back trackers until consent (beta)',
     items: [
       'New switch in the banner designer: “Hold back known trackers until consent”. Meta Pixel, Hotjar, Microsoft Clarity, Bing, LinkedIn, TikTok, Pinterest and X scripts wait until the visitor allows them, with no changes to your pages.',

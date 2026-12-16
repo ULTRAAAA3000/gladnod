@@ -1,4 +1,4 @@
-import { $, api, fmtDateTime, formJSON, h, onSubmit, toast } from '../lib.js';
+import { $, api, copyText, fmtDateTime, formJSON, h, onSubmit, toast } from '../lib.js';
 import { siteId } from './site-common.js';
 
 const CATS = ['necessary', 'preferences', 'analytics', 'marketing', 'unknown'];
@@ -72,3 +72,31 @@ onSubmit(addForm, async () => {
   load();
 });
 load();
+
+const policyForm = $('#policy-form');
+const policyApi = `/api/sites/${siteId}/policy`;
+function showPolicy(p) {
+  policyForm.elements.on.checked = p.on;
+  policyForm.elements.company.value = p.company;
+  policyForm.elements.email.value = p.email;
+  $('#policy-view').href = p.url;
+  $('#policy-view').hidden = !p.on;
+  $('#policy-copy').hidden = !p.on;
+  $('#policy-copy').onclick = (e) => copyText(p.url, e.target);
+  $('#policy-link').hidden = !p.on || p.linked;
+  $('#policy-note').textContent = !p.on ? 'The page is off. Visitors who open its link see “not found”.' : p.linked ? 'Your banner links to this page.' : p.url;
+}
+onSubmit(policyForm, async () => {
+  const f = formJSON(policyForm);
+  showPolicy(await api(policyApi, { method: 'PUT', body: { on: f.on, company: f.company.trim(), email: f.email.trim() } }));
+  toast('Saved.');
+});
+$('#policy-link').addEventListener('click', async (e) => {
+  e.target.disabled = true;
+  try {
+    const f = formJSON(policyForm);
+    showPolicy(await api(policyApi, { method: 'PUT', body: { on: true, company: f.company.trim(), email: f.email.trim(), linkBanner: true } }));
+    toast('Linked. The banner now points to this page.');
+  } catch (err) { toast(err.message); } finally { e.target.disabled = false; }
+});
+api(policyApi).then(showPolicy).catch(() => {});

@@ -3,6 +3,8 @@ import { PLANS, limitsFor } from './plans';
 import { DAY, dayKey, now } from './util';
 import { sendWeeklySummaries } from './weekly';
 import { checkQuietSites } from './installcheck';
+import { sendOnboarding } from './onboarding';
+import { rescanSites } from './scans';
 
 const HOT_DAYS = 25; // consent records stay in D1 this long, then move to R2 as gzipped NDJSON per site and day
 
@@ -56,10 +58,13 @@ export async function dailyMaintenance(env: Env) {
     env.DB.prepare('DELETE FROM consent_daily WHERE day < ?').bind(dayKey(t - 2 * 365 * DAY)),
     env.DB.prepare('DELETE FROM consent_dims WHERE day < ?').bind(dayKey(t - 400 * DAY)),
     env.DB.prepare('DELETE FROM scans WHERE started_at < ?').bind(t - 90 * DAY),
+    env.DB.prepare('DELETE FROM notices WHERE created_at < ?').bind(t - 120 * DAY),
   ]);
   await archiveConsents(env);
   await applyRetention(env);
+  await rescanSites(env).catch((e) => console.error('rescans', e?.message));
   // Before the weekly email, so a broken banner shows up in it.
   await checkQuietSites(env).catch((e) => console.error('install checks', e?.message));
   await sendWeeklySummaries(env).catch((e) => console.error('weekly summaries', e?.message));
+  await sendOnboarding(env).catch((e) => console.error('onboarding', e?.message));
 }

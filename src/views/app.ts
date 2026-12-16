@@ -22,6 +22,7 @@ ${verifyNotice(user)}
 <div class="page-head"><div><h1>Your sites</h1><p class="sub" id="quota-line">&nbsp;</p></div>
   <a class="btn btn-small" id="report-all" href="/app/report" hidden>PDF report</a></div>
 ${billingOn(env) ? '' : html`<div class="notice beta-note" id="beta-note"><p><b>Public beta: everything is free.</b> <span id="founder-line">Thanks for trying Gladnod early.</span></p></div>`}
+<a class="news-bar" id="news-bar" href="/app/notifications" hidden></a>
 <section class="overview" id="overview" aria-label="All sites at a glance" hidden>
   <div class="ov-figs">
     <div class="ov-fig hi"><span class="l">Consent rate <span class="hint">last 7 days</span></span><span class="n" id="ov-rate">–</span><span class="d" id="ov-rate-d">&nbsp;</span></div>
@@ -136,6 +137,20 @@ export function siteCookiesPage(env: Env, user: SessionUser, siteId: string) {
   <div class="row-actions"><button class="btn btn-primary" type="button" id="scan">Scan now</button><span class="small muted" id="scan-when"></span></div>
   <div id="scan-result"></div>
 </section>
+<section class="panel" aria-labelledby="policy-h" id="policy">
+  <h2 id="policy-h">Cookie policy page</h2>
+  <p class="sub">A page for your visitors, built from the cookies above and your last scan. It updates itself when your cookies change. It is a template: read it before you link it, and add anything that is specific to your business.</p>
+  <form id="policy-form" novalidate>
+    <label class="check"><input type="checkbox" name="on" id="policy-on"> Publish the page</label>
+    <div class="grid-2 field">
+      <div class="field"><label for="policy-company">Company or owner name</label><input id="policy-company" name="company" maxlength="120" placeholder="Shop LLC"></div>
+      <div class="field"><label for="policy-email">Contact email</label><input id="policy-email" name="email" type="email" maxlength="120" placeholder="privacy@shop.com">${err('email')}</div>
+    </div>
+    <div class="row-actions"><button class="btn btn-primary" type="submit">Save</button><a class="btn" id="policy-view" href="#" target="_blank" rel="noopener" hidden>View the page</a>
+      <button class="btn" type="button" id="policy-copy" hidden>Copy link</button><button class="btn" type="button" id="policy-link" hidden>Link it from my banner</button></div>
+    <p class="small muted field" id="policy-note"></p>
+  </form>
+</section>
 <section class="panel" aria-labelledby="ck-h">
   <div class="toolbar"><div><h2 id="ck-h">Cookies</h2><p class="small muted">The banner lists these in its settings and in your cookie table. Set a category for any marked “Unknown”.</p></div></div>
   <div class="table-wrap"><table class="data"><thead><tr><th>Name</th><th>Category</th><th>Provider</th><th>Purpose</th><th>Duration</th><th>Found by</th><th><span class="sr">Actions</span></th></tr></thead>
@@ -227,6 +242,15 @@ export function billingPage(env: Env, user: SessionUser) {
 <p class="price-note muted">Payments, invoices and VAT are handled by Paddle. To cancel or change your card, use the link in your Paddle receipt email.</p>`, ['/js/pages/billing.js']);
 }
 
+export function notificationsPage(env: Env, user: SessionUser) {
+  return appShell(env, user, 'notifications', 'Notifications', html`
+<div class="page-head"><div><h1>Notifications</h1><p class="sub">Your weekly summary and anything worth a look on your sites. <a href="/app/account">Choose which ones also reach your inbox</a>.</p></div></div>
+<div id="feed" class="feed" aria-live="polite"></div>
+<div id="feed-empty" class="empty" hidden>
+  ${face()}<h2>All quiet.</h2><p class="muted">Your weekly summary shows up here once a week, along with news about new trackers and reminders while you set up.</p>
+</div>`, ['/js/pages/notifications.js']);
+}
+
 export function accountPage(env: Env, user: SessionUser) {
   return appShell(env, user, 'account', 'Account', html`
 <div class="page-head"><div><h1>Account</h1><p class="sub">${user.email}</p></div></div>
@@ -239,9 +263,12 @@ ${verifyNotice(user)}
   <button class="btn btn-primary" type="submit">Change password</button>
 </form>
 <section class="panel" aria-labelledby="mail-h">
-  <h2 id="mail-h">Emails</h2>
-  <label class="check"><input type="checkbox" id="weekly-email"> Weekly summary: answers, consent rate and anything that needs a look on your sites</label>
-  <p class="small muted field" id="weekly-note">Sent once a week when your sites had answers. <a href="/app/account/weekly-preview" target="_blank" rel="noopener">See this week’s summary</a></p>
+  <h2 id="mail-h">Email notifications</h2>
+  <p class="sub">Everything below always shows in your dashboard under <a href="/app/notifications">Notifications</a>. Tick a box to get a copy by email too.</p>
+  <label class="check"><input type="checkbox" id="weekly-email"> Weekly summary: answers, consent rate and anything that needs a look</label>
+  <label class="check"><input type="checkbox" id="alerts-email"> Alerts: a new tracker found on your site, or a banner that stopped showing</label>
+  <label class="check"><input type="checkbox" id="tips-email"> Setup tips: a few short reminders while you get your first site running</label>
+  <p class="small muted field" id="weekly-note">Every email has a one-click unsubscribe. <a href="/app/account/weekly-preview" target="_blank" rel="noopener">See this week’s summary</a></p>
 </section>
 <form id="delete-form" class="panel" novalidate>
   <h2>Delete account</h2>

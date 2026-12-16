@@ -194,7 +194,8 @@ const [{ id: strangerSite }] = sql(`SELECT id FROM sites WHERE user_id != '${use
 assert((await call(`/app/report?site=${strangerSite}`)).status === 404, 'someone else\'s site report is 404');
 ok('report page, PDF export, other accounts\' sites refused');
 
-// 8. Weekly email: preview, prefs, unsubscribe.
+// 8. Weekly email: preview, prefs, unsubscribe. New accounts start with it off (sign-up box), so this one opts in first.
+sql(`UPDATE users SET weekly_email = 1 WHERE id = '${userId}'`);
 await p.goto(`${BASE}/app/account`);
 await p.waitForFunction(() => document.querySelector('#weekly-email').checked);
 await p.click('#weekly-email');

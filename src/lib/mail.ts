@@ -54,6 +54,10 @@ interface Block {
   /** Rows of a simple table: first cell bold. */
   rows?: [string, string][];
   rowsTitle?: string;
+  /** Small label above the heading, e.g. "New tracker". */
+  kicker?: string;
+  /** Steps with a tick: label, done. */
+  checklist?: [string, boolean][];
   /** Link at the very end of the small print, e.g. unsubscribe. */
   smallLink?: { url: string; label: string };
 }
@@ -81,6 +85,10 @@ function layout(env: Env, preheader: string, b: Block): string {
         <td style="padding:9px 0;border-bottom:1px solid ${LINE};font:700 15px/1.4 ${FONT};color:${INK}">${e(k)}</td>
         <td style="padding:9px 0;border-bottom:1px solid ${LINE};font:15px/1.4 ${FONT};color:${INK};text-align:right">${e(v)}</td></tr>`).join('')}</table>
     </td></tr>` : '';
+  const checklist = b.checklist?.length ? `<tr><td style="padding:14px 40px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${b.checklist.map(([label, done]) => `<tr>
+        <td width="34" valign="middle" style="padding:6px 0"><div style="width:24px;height:24px;border:2px solid ${INK};border-radius:999px;background:${done ? YOLK : '#FFFFFF'};text-align:center;font:800 14px/22px ${FONT};color:${INK}">${done ? '&#10003;' : ''}</div></td>
+        <td valign="middle" style="padding:6px 0;font:${done ? '' : '700 '}16px/1.4 ${FONT};color:${done ? MUTED : INK}${done ? ';text-decoration:line-through' : ''}">${e(label)}</td></tr>`).join('')}</table></td></tr>` : '';
+  const kicker = b.kicker ? `<span style="display:inline-block;margin:0 0 14px;background:${YOLK};border:2px solid ${INK};border-radius:999px;padding:5px 12px;font:800 12px/1 ${FONT};letter-spacing:.6px;text-transform:uppercase;color:${INK}">${e(b.kicker)}</span>` : '';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>${e(b.heading)}</title></head>
 <body style="margin:0;padding:0;background:#FFF8DB">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${e(preheader)}</div>
@@ -93,10 +101,10 @@ function layout(env: Env, preheader: string, b: Block): string {
       </tr></table>
     </td></tr>
     <tr><td style="padding:32px 40px 8px">
-      <h1 style="margin:0 0 12px;font:800 26px/1.2 ${FONT};color:${INK}">${e(b.heading)}</h1>
+      ${kicker}<h1 style="margin:0 0 12px;font:800 26px/1.2 ${FONT};color:${INK}">${e(b.heading)}</h1>
       <p style="margin:0 0 8px;font:16px/1.6 ${FONT};color:${INK}">${e(b.intro)}</p>
     </td></tr>
-    ${code}${figures}${rows}
+    ${code}${figures}${rows}${checklist}
     <tr><td style="padding:18px 40px 8px">${after}</td></tr>
     ${btn}
     ${b.small ? `<tr><td style="padding:0 40px 28px"><p style="margin:0;padding-top:16px;border-top:1px solid ${LINE};font:13px/1.6 ${FONT};color:${MUTED}">${e(b.small)}${b.smallLink ? ` <a href="${e(b.smallLink.url)}" style="color:${MUTED}">${e(b.smallLink.label)}</a>` : ''}</p></td></tr>` : ''}
@@ -107,8 +115,9 @@ function layout(env: Env, preheader: string, b: Block): string {
 }
 
 function plain(env: Env, b: Block): string {
-  return [b.heading, '', b.intro, b.code ? `\n    ${b.code}\n` : '',
+  return [...(b.kicker ? [b.kicker.toUpperCase()] : []), b.heading, '', b.intro, b.code ? `\n    ${b.code}\n` : '',
     ...(b.figures || []).map(([l, v, n]) => `${l}: ${v} (${n})`), b.figures ? '' : '',
+    ...(b.checklist || []).map(([l, d]) => `[${d ? 'x' : ' '}] ${l}`), b.checklist ? '' : '',
     ...(b.rowsTitle ? [b.rowsTitle] : []), ...(b.rows || []).map(([k, v]) => `- ${k}: ${v}`), b.rows ? '' : '',
     ...(b.after || []), '', b.button ? `${b.button.label}: ${b.button.url}\n` : '', b.small || '', b.smallLink ? `${b.smallLink.label}: ${b.smallLink.url}` : '', '', `${env.APP_NAME} · ${env.APP_URL}`]
     .filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\n');

@@ -2,6 +2,8 @@ import { Hono, type Context } from 'hono';
 import type { AppEnv } from '../env';
 import { DEFAULT_CONFIG, publishSite, sanitizeConfig, scriptUrl, snippet } from '../lib/banner';
 import { scanSite } from '../lib/scanner';
+import { alertNewTrackers, saveScan } from '../lib/scans';
+import { policyUrl, validPolicyEmail } from '../lib/policy';
 import { audit, rateLimit, requireUser } from '../lib/security';
 import { mailReady } from '../lib/mail';
 import { FOUNDING_SEATS, betaMaxSites, billingOn, limitsFor, planOf, siteQuota } from '../lib/plans';
@@ -307,21 +309,48 @@ sites.post('/:id/scan', rateLimit('RL_STRICT', 'scan'), async (c) => {
   if (!s) return notFound(c);
   const last = await c.env.DB.prepare('SELECT started_at FROM scans WHERE site_id = ? ORDER BY started_at DESC LIMIT 1').bind(s.id).first<{ started_at: number }>();
   if (last && last.started_at > now() - 2 * 60_000) return c.json({ error: 'A scan ran less than 2 minutes ago. Wait a moment and try again.' }, 429);
-  const id = randomId();
-  const t = now();
   let result, error: string | null = null;
   try { result = await scanSite(s.domain, s.key, !!s.last_seen_at && s.last_seen_at > now() - 7 * 86_400_000); } catch (e: any) { error = 'The scan could not finish. Check that the site is online and try again.'; console.error('scan', e?.message); }
-  const stmts = [c.env.DB.prepare('INSERT INTO scans (id, site_id, started_at, finished_at, status, pages, result, error) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(id, s.id, t, now(), result ? 'done' : 'failed', result?.pages.length ?? 0, result ? JSON.stringify(result) : null, error)];
-  for (const ck of result?.cookies ?? []) {
-    stmts.push(c.env.DB.prepare(`INSERT INTO cookies (site_id, name, category, vendor, purpose, duration, source, first_seen, last_seen) VALUES (?, ?, ?, ?, ?, ?, 'scan', ?, ?)
-      ON CONFLICT(site_id, name) DO UPDATE SET last_seen = excluded.last_seen`)
-      .bind(s.id, ck.name, ck.category, ck.vendor ?? null, ck.purpose ?? null, ck.duration ?? null, t, t));
-  }
-  await c.env.DB.batch(stmts);
-  if (result?.cookies.length) await publishSite(c.env, s);
+  const id = await saveScan(c.env, s, result, error, { cookies: true });
+  if (result) await alertNewTrackers(c.env, s, result, id).catch((e) => console.error('tracker alert', e?.message));
   await audit(c.env, s.user_id, 'site.scan', s.domain);
   return c.json({ ok: !error, error, result });
+});
+
+/** The site's cookie policy page: on or off, who runs the site, who to write to, and a link from the banner. */
+const policyState = (env: any, s: any) => {
+  const url = policyUrl(env, s.key);
+  return { on: Boolean(s.policy_on), company: s.policy_company || '', email: s.policy_email || '', url, linked: sanitizeConfig(JSON.parse(s.config)).policyUrl === url };
+};
+
+sites.get('/:id/policy', async (c) => {
+  const s = await ownSite(c);
+  if (!s) return notFound(c);
+  return c.json(policyState(c.env, s));
+});
+
+sites.put('/:id/policy', async (c) => {
+  const s = await ownSite(c);
+  if (!s) return notFound(c);
+  const b = await c.req.json<any>().catch(() => ({}));
+  const company = clampStr(b.company, 120);
+  const email = clampStr(b.email, 120);
+  if (email && !validPolicyEmail(email)) return c.json({ error: 'Enter a valid email address, or leave it empty.', fields: { email: 'Invalid email address.' } }, 400);
+  s.policy_on = b.on === true ? 1 : 0;
+  s.policy_company = company || null;
+  s.policy_email = email || null;
+  await c.env.DB.prepare('UPDATE sites SET policy_on = ?, policy_company = ?, policy_email = ? WHERE id = ?').bind(s.policy_on, s.policy_company, s.policy_email, s.id).run();
+  // The banner links to the page only when the owner asks, and stops linking to a page that is switched off.
+  const url = policyUrl(c.env, s.key);
+  const cfg = sanitizeConfig(JSON.parse(s.config));
+  if ((b.linkBanner === true && s.policy_on) || (!s.policy_on && cfg.policyUrl === url)) {
+    cfg.policyUrl = s.policy_on ? url : '';
+    s.config = JSON.stringify(cfg);
+    await c.env.DB.prepare('UPDATE sites SET config = ? WHERE id = ?').bind(s.config, s.id).run();
+    await publishSite(c.env, s);
+  }
+  await audit(c.env, s.user_id, s.policy_on ? 'site.policy_on' : 'site.policy_off', s.domain);
+  return c.json(policyState(c.env, s));
 });
 
 sites.put('/:id/cookies', async (c) => {

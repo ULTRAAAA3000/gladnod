@@ -5,7 +5,7 @@ import { isSuperadmin, turnstileEnabled } from '../lib/security';
 import { billingOn } from '../lib/plans';
 
 export type H = HtmlEscapedString | Promise<HtmlEscapedString>;
-export const ASSET_VERSION = '15';
+export const ASSET_VERSION = '17';
 
 /** The Nod: Gladnod's face. Same drawing as the one inside the banner. */
 export const FACE_SVG = `<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="18" fill="#FFD23F" stroke="currentColor" stroke-width="2.5"/><path d="M11.5 17.5q3 -3.4 6 0M22.5 17.5q3 -3.4 6 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M14 24.5q6 5.5 12 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>`;
@@ -148,6 +148,7 @@ export function authShell(env: Env, title: string, content: H, opts: { quote?: s
 export function appShell(env: Env, user: SessionUser, current: string, title: string, content: H, scripts: string[] = []) {
   const nav: [string, string, string][] = [
     ['sites', '/app', 'Sites'],
+    ['notifications', '/app/notifications', 'Notifications'],
     ...(billingOn(env) ? [['billing', '/app/billing', 'Billing'] as [string, string, string]] : []),
     ['account', '/app/account', 'Account'],
   ];
@@ -157,7 +158,7 @@ export function appShell(env: Env, user: SessionUser, current: string, title: st
     body: html`<div class="app">
   <nav class="app-nav" aria-label="App">
     ${brand(env, '/app')}
-    ${nav.map(([k, href, label]) => html`<a class="nav" href="${href}" ${k === current ? raw('aria-current="page"') : ''}>${label}</a>`)}
+    ${nav.map(([k, href, label]) => html`<a class="nav" href="${href}" ${k === current ? raw('aria-current="page"') : ''}>${label}${k === 'notifications' ? html`<span class="badge" id="nav-unread" hidden></span>` : ''}</a>`)}
     <a class="nav" href="/docs">Docs</a>
     <div class="who"><b>${user.name}</b>${user.email}<br><button class="btn btn-quiet btn-small" type="button" id="logout">Sign out</button></div>
   </nav>

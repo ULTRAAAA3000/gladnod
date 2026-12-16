@@ -6,6 +6,7 @@ import { billingOn } from './lib/plans';
 import { ensureSchema } from './lib/schema';
 import authApi from './routes/auth';
 import sitesApi from './routes/sites';
+import noticesApi from './routes/notices';
 import billingApi from './routes/billing';
 import adminApi from './routes/admin';
 import embed from './routes/embed';
@@ -21,11 +22,13 @@ import { CONTENT_UPDATED } from './lib/seo';
 import { forgotPage, loginPage, resetPage, signupPage, verifyEmailPage, verifyPage } from './views/auth';
 import { mailReady } from './lib/mail';
 import {
-  accountPage, adminPage, billingPage, siteBannerPage, siteCookiesPage, siteLogPage, siteOverviewPage, siteSettingsPage, sitesPage,
+  accountPage, adminPage, billingPage, notificationsPage, siteBannerPage, siteCookiesPage, siteLogPage, siteOverviewPage, siteSettingsPage, sitesPage,
 } from './views/app';
 import { privacyPolicy } from './legal/privacy';
 import { reportPage } from './views/report';
-import { checkUnsubscribe, weeklyMail } from './lib/weekly';
+import { policyPage } from './lib/policy';
+import { weeklyMail } from './lib/weekly';
+import { MAIL_KINDS, MAIL_LABEL, checkUnsubscribe, isMailKind, type MailKind } from './lib/notify';
 import { html } from 'hono/html';
 import { termsOfService } from './legal/terms';
 import { dpa } from './legal/dpa';
@@ -133,6 +136,7 @@ app.use('*', loadSession);
 app.route('/', webflowApp);
 app.route('/api/auth', authApi);
 app.route('/api/sites', sitesApi);
+app.route('/api/notices', noticesApi);
 app.route('/api/billing', billingApi);
 app.route('/api/admin', adminApi);
 app.get('/api/me', requireUser, (c) => c.json({ user: c.get('user'), superadmin: isSuperadmin(c.env, c.get('user')) }));
@@ -179,6 +183,7 @@ app.get('/app/sites/:id/cookies', (c) => c.html(siteCookiesPage(c.env, c.get('us
 app.get('/app/sites/:id/log', (c) => c.html(siteLogPage(c.env, c.get('user')!, sid(c))));
 app.get('/app/sites/:id/settings', (c) => c.html(siteSettingsPage(c.env, c.get('user')!, sid(c))));
 app.get('/app/billing', (c) => (billingOn(c.env) ? c.html(billingPage(c.env, c.get('user')!)) : c.redirect('/app')));
+app.get('/app/notifications', (c) => c.html(notificationsPage(c.env, c.get('user')!)));
 app.get('/app/account', (c) => c.html(accountPage(c.env, c.get('user')!)));
 app.get('/app/report', async (c) => {
   const days = [7, 30, 90].includes(Number(c.req.query('days'))) ? Number(c.req.query('days')) : 30;
@@ -191,20 +196,28 @@ app.get('/app/account/weekly-preview', async (c) => {
   const mail = await weeklyMail(c.env, c.get('user')!);
   return c.html(mail?.html ?? '<!doctype html><meta charset="utf-8"><title>Weekly summary</title><p style="font:16px system-ui;padding:40px">No answers on your sites in the last two weeks, so there is no summary to send yet.</p>');
 });
-// Weekly summary opt-out: signed link from the email. GET asks, POST (also one-click from mail apps) turns it off.
+// Email opt-out: signed link from an email. GET asks, POST (also one-click from mail apps) turns that kind of email off. k is weekly (no k), alerts or tips.
+const unsubKind = (v: unknown): MailKind | null => (v === undefined || v === '' ? 'weekly' : isMailKind(v) ? v : null);
 app.get('/email/unsubscribe', async (c) => {
-  const u = c.req.query('u') || '', t = c.req.query('t') || '';
-  if (!(await checkUnsubscribe(c.env, u, t))) return c.html(notFound(c.env), 404);
-  return c.html(proseShell(c.env, null, 'Weekly summary', html`<h1>Turn off weekly summaries?</h1>
-    <p>You’ll stop getting the weekly email about your sites’ cookie answers. Your banners and dashboard stay as they are.</p>
-    <form method="post" action="/email/unsubscribe?u=${u}&t=${t}"><button class="btn btn-primary" type="submit">Turn off weekly summaries</button></form>`, undefined, [], { noindex: true }));
+  const u = c.req.query('u') || '', t = c.req.query('t') || '', k = unsubKind(c.req.query('k'));
+  if (!k || !(await checkUnsubscribe(c.env, k, u, t))) return c.html(notFound(c.env), 404);
+  const what = MAIL_LABEL[k];
+  return c.html(proseShell(c.env, null, 'Emails', html`<h1>Turn off ${what}?</h1>
+    <p>You’ll stop getting this email. Your banners and dashboard stay as they are, and the same news still shows in your dashboard.</p>
+    <form method="post" action="/email/unsubscribe?u=${u}&t=${t}${k === 'weekly' ? '' : `&k=${k}`}"><button class="btn btn-primary" type="submit">Turn off ${what}</button></form>`, undefined, [], { noindex: true }));
 });
 app.post('/email/unsubscribe', async (c) => {
-  const u = c.req.query('u') || '', t = c.req.query('t') || '';
-  if (!(await checkUnsubscribe(c.env, u, t))) return c.json({ error: 'Invalid link.' }, 404);
-  await c.env.DB.prepare('UPDATE users SET weekly_email = 0 WHERE id = ?').bind(u).run();
-  return c.html(proseShell(c.env, null, 'Weekly summary', html`<h1>Done.</h1>
-    <p>You won’t get weekly summaries any more. To turn them back on, open <a href="/app/account">Account</a> in your dashboard.</p>`, undefined, [], { noindex: true }));
+  const u = c.req.query('u') || '', t = c.req.query('t') || '', k = unsubKind(c.req.query('k'));
+  if (!k || !(await checkUnsubscribe(c.env, k, u, t))) return c.json({ error: 'Invalid link.' }, 404);
+  await c.env.DB.prepare(`UPDATE users SET ${MAIL_KINDS[k]} = 0 WHERE id = ?`).bind(u).run();
+  return c.html(proseShell(c.env, null, 'Emails', html`<h1>Done.</h1>
+    <p>You won’t get ${MAIL_LABEL[k]} any more. To turn them back on, open <a href="/app/account">Account</a> in your dashboard.</p>`, undefined, [], { noindex: true }));
+});
+app.get('/policy/:key', async (c) => {
+  const out = await policyPage(c.env, c.req.param('key'));
+  if (!out) return c.html(notFound(c.env), 404);
+  c.header('Cache-Control', 'public, max-age=300');
+  return c.html(out);
 });
 app.get('/admin', (c) => (isSuperadmin(c.env, c.get('user')) ? c.html(adminPage(c.env, c.get('user')!)) : c.html(notFound(c.env), 404)));
 

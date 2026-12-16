@@ -98,8 +98,10 @@ auth.post('/signup', strict, async (c) => {
   const id = randomId();
   const salt = randomId();
   const src = typeof b.src === 'string' ? b.src.toLowerCase().replace(/[^a-z0-9._:-]/g, '').slice(0, 60) || null : null;
-  await c.env.DB.prepare('INSERT INTO users (id, email, name, pw_hash, pw_salt, signup_src, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .bind(id, email, name, await hashPassword(b.password, salt, c.env.PEPPER), salt, src, now()).run();
+  // Emails beyond the sign-in code and password reset only go to people who ticked the box.
+  const mailOk = b.notify === true ? 1 : 0;
+  await c.env.DB.prepare('INSERT INTO users (id, email, name, pw_hash, pw_salt, signup_src, weekly_email, notify_alerts, notify_tips, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(id, email, name, await hashPassword(b.password, salt, c.env.PEPPER), salt, src, mailOk, mailOk, mailOk, now()).run();
   await audit(c.env, id, 'user.signup');
   await createSession(c, id);
   c.executionCtx.waitUntil(sendVerifyCode(c.env, id, email, name));
@@ -246,16 +248,21 @@ auth.post('/password', requireUser, strict, async (c) => {
   return c.json({ ok: true });
 });
 
-/** Email preferences: weekly summary on or off. */
+/** Email preferences: weekly summary, alerts and getting-started tips, each on or off. */
 auth.get('/prefs', requireUser, async (c) => {
-  const r = await c.env.DB.prepare('SELECT weekly_email, weekly_sent_at FROM users WHERE id = ?').bind(c.get('user')!.id).first<any>();
-  return c.json({ weeklyEmail: Boolean(r?.weekly_email), weeklySentAt: r?.weekly_sent_at ?? null, mail: mailReady(c.env) });
+  const r = await c.env.DB.prepare('SELECT weekly_email, notify_alerts, notify_tips, weekly_sent_at FROM users WHERE id = ?').bind(c.get('user')!.id).first<any>();
+  return c.json({ weeklyEmail: Boolean(r?.weekly_email), alerts: Boolean(r?.notify_alerts), tips: Boolean(r?.notify_tips), weeklySentAt: r?.weekly_sent_at ?? null, mail: mailReady(c.env) });
 });
 auth.post('/prefs', requireUser, async (c) => {
   const b = await c.req.json<any>().catch(() => ({}));
-  if (typeof b.weeklyEmail !== 'boolean') return c.json({ error: 'Nothing to change.' }, 400);
-  await c.env.DB.prepare('UPDATE users SET weekly_email = ? WHERE id = ?').bind(b.weeklyEmail ? 1 : 0, c.get('user')!.id).run();
-  await audit(c.env, c.get('user')!.id, b.weeklyEmail ? 'weekly.on' : 'weekly.off');
+  const set: [string, string, boolean][] = [];
+  if (typeof b.weeklyEmail === 'boolean') set.push(['weekly_email', 'weekly', b.weeklyEmail]);
+  if (typeof b.alerts === 'boolean') set.push(['notify_alerts', 'alerts', b.alerts]);
+  if (typeof b.tips === 'boolean') set.push(['notify_tips', 'tips', b.tips]);
+  if (!set.length) return c.json({ error: 'Nothing to change.' }, 400);
+  const id = c.get('user')!.id;
+  await c.env.DB.batch(set.map(([col, , on]) => c.env.DB.prepare(`UPDATE users SET ${col} = ? WHERE id = ?`).bind(on ? 1 : 0, id)));
+  for (const [, name, on] of set) await audit(c.env, id, `${name}.${on ? 'on' : 'off'}`);
   return c.json({ ok: true });
 });
 
