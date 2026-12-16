@@ -5,7 +5,7 @@ import { hostMatches, now } from './util';
 import { build, greetName, mailReady, sendMail } from './mail';
 import { addNotice, unsubscribeHeaders, unsubscribeUrl } from './notify';
 import { dayKey } from './util';
-import { PLUGIN_PLATFORMS, detectFromPage, platformOf, type Platform } from './platform';
+import { PLUGIN_PLATFORMS, detectFromPage, platformOf, probePlatform, type Platform } from './platform';
 
 /**
  * "Test install": does the banner really load on the customer's site?
@@ -245,6 +245,9 @@ export async function checkInstall(env: Env, site: { key: string; domain: string
       fix = ourHost && u.origin !== appOrigin ? 'snippet' : fix || (ourHost ? 'republish' : 'snippet');
     }
   }
+
+  // The home page gave nothing away (hidden behind bot protection, or a theme with no markers): try CMS-only addresses.
+  if (!seen && !answered && !platformOf(site)) seen = await probePlatform(site.domain);
 
   if (answered) add('answers', true, 'Your site sends answers', `The last visitor answer came ${ago}, so the banner works for visitors.`);
   const failed = steps.filter((s) => s.ok === false);

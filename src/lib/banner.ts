@@ -94,6 +94,10 @@ const jsJson = (o: unknown) => JSON.stringify(o).replace(/</g, '\\u003c').replac
 
 export interface SiteRow { id: string; key: string; user_id: string; config: string; revision: number; domain: string }
 
+let coreTag: Promise<string> | null = null;
+/** Fingerprint of the banner core in this deploy, stored with each script so an older build can be spotted. */
+export const coreVersion = () => (coreTag ||= sha256(core).then((h) => h.slice(0, 12)));
+
 /** Build the per-site script (config + banner core) and store it in R2. */
 export async function publishSite(env: Env, site: SiteRow) {
   const cfg = sanitizeConfig(JSON.parse(site.config));
@@ -119,6 +123,7 @@ export async function publishSite(env: Env, site: SiteRow) {
   const body = `/*! Gladnod cookie banner | ${site.key} | ${new Date().toISOString()} */\nwindow.__gn_cfg=${jsJson(built)};\n${core}`;
   await scriptsBucket(env).put(`s/${site.key}.js`, body, {
     httpMetadata: { contentType: 'application/javascript; charset=utf-8', cacheControl: 'public, max-age=300' },
+    customMetadata: { core: await coreVersion() },
   });
   // Purge this data centre's copy at once; other locations refresh within 5 minutes (max-age=300).
   try { await caches.default.delete(scriptCacheKey(env, site.key)); } catch { /* cache not available */ }
