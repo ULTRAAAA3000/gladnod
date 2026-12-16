@@ -13,6 +13,8 @@ export interface Vendor {
   urls: string[];
   /** Substrings searched in inline <script> code. */
   inline?: string[];
+  /** host/path patterns (* = any characters) of this service's own tracking script. Only these may be held back until consent. */
+  hold?: string[];
   /** Cookie name patterns (* = wildcard), purpose, typical lifetime. */
   cookies: [string, string, string][];
   note?: string;
@@ -25,19 +27,19 @@ export const VENDORS: Vendor[] = [
     note: 'Loads other tags. Turn on Google Consent Mode so the tags inside it wait for consent.' },
   { id: 'gads', name: 'Google Ads', category: 'marketing', urls: ['googleadservices.com', 'googlesyndication.com', 'doubleclick.net', 'google.com/pagead'],
     inline: ["'AW-", '"AW-'], cookies: [['_gcl_au', 'Measures ad conversions', '3 months'], ['_gcl_aw', 'Stores the ad click', '3 months'], ['IDE', 'Shows relevant ads', '13 months'], ['test_cookie', 'Checks if cookies work', '15 minutes']] },
-  { id: 'meta', name: 'Meta Pixel', category: 'marketing', urls: ['connect.facebook.net', 'facebook.com/tr'], inline: ['fbq('],
+  { id: 'meta', name: 'Meta Pixel', category: 'marketing', urls: ['connect.facebook.net', 'facebook.com/tr'], inline: ['fbq('], hold: ['connect.facebook.net/*/fbevents.js', 'connect.facebook.net/signals/*'],
     cookies: [['_fbp', 'Tracks visits for Facebook and Instagram ads', '3 months'], ['_fbc', 'Stores the ad click', '3 months'], ['fr', 'Shows relevant ads', '3 months']] },
-  { id: 'hotjar', name: 'Hotjar', category: 'analytics', urls: ['static.hotjar.com', 'script.hotjar.com'], inline: ['hotjar'],
+  { id: 'hotjar', name: 'Hotjar', category: 'analytics', urls: ['static.hotjar.com', 'script.hotjar.com'], inline: ['hotjar'], hold: ['static.hotjar.com/c/hotjar-*', 'script.hotjar.com/modules.*'],
     cookies: [['_hjSessionUser_*', 'Recognises returning visitors', '1 year'], ['_hjSession_*', 'Keeps session data', '30 minutes'], ['_hjTLDTest', 'Finds the cookie domain', 'Session']] },
-  { id: 'clarity', name: 'Microsoft Clarity', category: 'analytics', urls: ['clarity.ms'], inline: ['clarity.ms/tag'],
+  { id: 'clarity', name: 'Microsoft Clarity', category: 'analytics', urls: ['clarity.ms'], inline: ['clarity.ms/tag'], hold: ['www.clarity.ms/tag/*', 'scripts.clarity.ms/*'],
     cookies: [['_clck', 'Recognises returning visitors', '1 year'], ['_clsk', 'Joins page views into a session', '1 day'], ['CLID', 'Recognises visitors across Clarity sites', '1 year']] },
-  { id: 'bing', name: 'Microsoft Advertising', category: 'marketing', urls: ['bat.bing.com'], inline: ['bat.bing.com'],
+  { id: 'bing', name: 'Microsoft Advertising', category: 'marketing', urls: ['bat.bing.com'], inline: ['bat.bing.com'], hold: ['bat.bing.com/bat.js'],
     cookies: [['_uetsid', 'Tracks visits for Bing ads', '1 day'], ['_uetvid', 'Tracks visits for Bing ads', '13 months'], ['MUID', 'Identifies the browser for Microsoft', '13 months']] },
-  { id: 'linkedin', name: 'LinkedIn Insight Tag', category: 'marketing', urls: ['snap.licdn.com', 'px.ads.linkedin.com'], inline: ['_linkedin_partner_id'],
+  { id: 'linkedin', name: 'LinkedIn Insight Tag', category: 'marketing', urls: ['snap.licdn.com', 'px.ads.linkedin.com'], inline: ['_linkedin_partner_id'], hold: ['snap.licdn.com/li.lms-analytics/*'],
     cookies: [['li_sugr', 'Identifies the browser', '3 months'], ['bcookie', 'Identifies the browser', '1 year'], ['lidc', 'Routes data', '1 day'], ['UserMatchHistory', 'Syncs LinkedIn ad IDs', '30 days'], ['AnalyticsSyncHistory', 'Syncs LinkedIn ad IDs', '30 days']] },
-  { id: 'tiktok', name: 'TikTok Pixel', category: 'marketing', urls: ['analytics.tiktok.com'], inline: ['ttq.load'], cookies: [['_ttp', 'Measures TikTok ads', '13 months'], ['_tt_enable_cookie', 'Checks if cookies work', '13 months']] },
-  { id: 'pinterest', name: 'Pinterest Tag', category: 'marketing', urls: ['s.pinimg.com/ct', 'ct.pinterest.com'], inline: ['pintrk('], cookies: [['_pin_unauth', 'Measures Pinterest ads', '1 year'], ['_pinterest_ct_ua', 'Measures Pinterest ads', '1 year']] },
-  { id: 'x', name: 'X (Twitter) Pixel', category: 'marketing', urls: ['static.ads-twitter.com', 'analytics.twitter.com'], inline: ['twq('], cookies: [['muc_ads', 'Measures X ads', '13 months'], ['personalization_id', 'Personalises X ads', '13 months'], ['guest_id', 'Identifies the browser for X', '13 months']] },
+  { id: 'tiktok', name: 'TikTok Pixel', category: 'marketing', urls: ['analytics.tiktok.com'], inline: ['ttq.load'], hold: ['analytics.tiktok.com/i18n/pixel/*'], cookies: [['_ttp', 'Measures TikTok ads', '13 months'], ['_tt_enable_cookie', 'Checks if cookies work', '13 months']] },
+  { id: 'pinterest', name: 'Pinterest Tag', category: 'marketing', urls: ['s.pinimg.com/ct', 'ct.pinterest.com'], inline: ['pintrk('], hold: ['s.pinimg.com/ct/*'], cookies: [['_pin_unauth', 'Measures Pinterest ads', '1 year'], ['_pinterest_ct_ua', 'Measures Pinterest ads', '1 year']] },
+  { id: 'x', name: 'X (Twitter) Pixel', category: 'marketing', urls: ['static.ads-twitter.com', 'analytics.twitter.com'], inline: ['twq('], hold: ['static.ads-twitter.com/*'], cookies: [['muc_ads', 'Measures X ads', '13 months'], ['personalization_id', 'Personalises X ads', '13 months'], ['guest_id', 'Identifies the browser for X', '13 months']] },
   { id: 'snap', name: 'Snap Pixel', category: 'marketing', urls: ['sc-static.net/scevent'], inline: ['snaptr('], cookies: [['_scid', 'Measures Snapchat ads', '13 months']] },
   { id: 'reddit', name: 'Reddit Pixel', category: 'marketing', urls: ['redditstatic.com/ads'], inline: ['rdt('], cookies: [['_rdt_uuid', 'Measures Reddit ads', '3 months']] },
   { id: 'criteo', name: 'Criteo', category: 'marketing', urls: ['static.criteo.net', 'criteo.com/js'], cookies: [['cto_bundle', 'Retargeting ads', '13 months']] },
@@ -91,3 +93,5 @@ export function classifyCookie(name: string): { category: Category | 'unknown'; 
 }
 
 export const isValidCookieName = (n: unknown): n is string => typeof n === 'string' && /^[\x21-\x7E]{1,80}$/.test(n) && !/[;,=\s"]/.test(n);
+
+export const HOLD_LIST: [Category, string[]][] = VENDORS.filter((v) => v.hold?.length && (v.category === 'analytics' || v.category === 'marketing')).map((v) => [v.category, v.hold!]);
