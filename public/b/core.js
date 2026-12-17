@@ -308,9 +308,12 @@
   }
 
   function readCookie() {
-    var m = d.cookie.match(/(?:^|;\s*)gn_consent=([^;]+)/);
-    if (!m) return null;
-    try { var v = JSON.parse(decodeURIComponent(m[1])); return v && v.i ? v : null; } catch (e) { return null; }
+    // A host-only and a domain cookie can both exist (older versions, a changed site domain): the newest answer wins.
+    var re = /(?:^|;\s*)gn_consent=([^;]+)/g, m, best = null;
+    while ((m = re.exec(d.cookie))) {
+      try { var v = JSON.parse(decodeURIComponent(m[1])); if (v && v.i && (!best || (+v.t || 0) > (+best.t || 0))) best = v; } catch (e) { /* skip */ }
+    }
+    return best;
   }
 
   function live(cfg) {
@@ -409,6 +412,22 @@
         } catch (e) { /* let it run */ }
         return nativeSet.apply(this, arguments);
       } });
+      var nativeSetNS = w.Element.prototype.setAttributeNS;
+      if (nativeSetNS) Object.defineProperty(P, 'setAttributeNS', { configurable: true, writable: true, value: function (ns, k, v) {
+        try {
+          var name = String(k).toLowerCase();
+          if (name === 'src' && !skip(this)) { var cat = category(v); if (cat) mark(this, cat); }
+          else if (name === 'type' && this.getAttribute('data-gn-auto')) { nativeSet.call(this, 'data-gn-type', String(v)); return; }
+        } catch (e) { /* let it run */ }
+        return nativeSetNS.apply(this, arguments);
+      } });
+      /* HTML fragments (Range.createContextualFragment) run their scripts when inserted, before an observer could see them. */
+      var R = w.Range && w.Range.prototype, ccf = R && R.createContextualFragment;
+      if (ccf) Object.defineProperty(R, 'createContextualFragment', { configurable: true, writable: true, value: function () {
+        var f = ccf.apply(this, arguments);
+        try { var ss = f.querySelectorAll('script'); for (var i = 0; i < ss.length; i++) check(ss[i]); } catch (e) { /* let it run */ }
+        return f;
+      } });
       /* Scripts written in the page's HTML. */
       new MutationObserver(function (ms) {
         try { for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) scan(ms[i].addedNodes[j]); } catch (e) { /* let it run */ }
@@ -424,12 +443,21 @@
     }
     try { holdBack(); } catch (e) { /* never break the host page */ }
 
-    /* Activate scripts and iframes that the site marked with data-gn="<category>". */
+    /* Activate scripts and iframes that the site marked with data-gn="<category>".
+       Scripts start in page order: after an external script without async, the rest waits until it has loaded
+       (or failed), so an inline script that uses a held library never runs before it. */
+    var waiting = null;
+    function allowed(cat, c) { return cat === 'necessary' || (CATS.indexOf(cat) >= 0 && c[cat] === true); }
+    /* Only web addresses are loaded into a held embed: never javascript: or data:, which would run in the page's own origin. */
+    function webUrl(v) {
+      try { var u = new URL(String(v), d.baseURI); return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : null; } catch (e) { return null; }
+    }
     function activate(c) {
+      if (waiting) { waiting.c = c; return; }
       var nodes = d.querySelectorAll('script[type="text/plain"][data-gn],iframe[data-gn-src][data-gn],img[data-gn-src][data-gn]');
       for (var i = 0; i < nodes.length; i++) {
         var n = nodes[i], cat = n.getAttribute('data-gn');
-        if (cat !== 'necessary' && !c[cat]) continue;
+        if (!allowed(cat, c)) continue;
         try {
           if (n.tagName === 'SCRIPT') {
             var s = d.createElement('script');
@@ -440,10 +468,21 @@
             }
             if (n.nonce) s.nonce = n.nonce;
             if (!n.src) s.text = n.text;
+            var ordered = n.src && !n.hasAttribute('async');
+            if (ordered) {
+              // Scripts added from code are async unless told otherwise; a tag from the page's HTML is not.
+              s.async = false;
+              var wt = waiting = { c: c };
+              var go = function () { if (waiting !== wt) return; waiting = null; activate(wt.c); };
+              s.addEventListener('load', go); s.addEventListener('error', go); setTimeout(go, 5000);
+            }
             n.parentNode.replaceChild(s, n);
+            if (ordered) return;
           } else {
+            var src = webUrl(n.getAttribute('data-gn-src'));
+            if (!src) continue;
             if (n.__gnPh) { if (n.__gnPh.parentNode) n.__gnPh.parentNode.removeChild(n.__gnPh); n.style.display = n.__gnDisp || ''; n.__gnPh = null; }
-            n.setAttribute('src', n.getAttribute('data-gn-src'));
+            n.setAttribute('src', src);
             n.removeAttribute('data-gn-src');
           }
         } catch (e) { /* one tag that cannot start must not stop the others */ }
@@ -464,9 +503,11 @@
       var s = strings(cfg, pickLang(cfg));
       for (var i = 0; i < frames.length; i++) (function (n) {
         var cat = n.getAttribute('data-gn');
-        if (n.__gnPh || cat === 'necessary' || c[cat] || !s[cat] || !n.parentNode) return;
+        if (n.__gnPh || CATS.indexOf(cat) < 0 || allowed(cat, c) || !n.parentNode) return;
         var host = '';
-        try { host = new URL(n.getAttribute('data-gn-src'), d.baseURI).hostname.replace(/^www\./, ''); } catch (e) { return; }
+        var src = webUrl(n.getAttribute('data-gn-src'));
+        if (!src) return;
+        host = new URL(src).hostname.replace(/^www\./, '');
         var wd = n.offsetWidth || parseInt(n.getAttribute('width'), 10) || 0, ht = n.offsetHeight || parseInt(n.getAttribute('height'), 10) || 0;
         var box = d.createElement('div');
         box.className = 'gladnod-embed';
@@ -477,8 +518,8 @@
         var st = d.createElement('style'); st.textContent = PH_CSS; sh.appendChild(st);
         var label = pickLang(cfg) === 'de' ? s[cat] : s[cat].toLowerCase();
         var ph = el('div', { 'class': 'ph' }, [
-          el('p', { text: s.embed.replace('%h', host) }),
-          el('button', { type: 'button', text: s.embedBtn.replace('%c', label), onclick: function () {
+          el('p', { text: s.embed.replace('%h', function () { return host; }) }),
+          el('button', { type: 'button', text: s.embedBtn.replace('%c', function () { return label; }), onclick: function () {
             var next = {}; CATS.forEach(function (k) { next[k] = !!(current && current[k]); });
             next[cat] = true;
             save(next); apply(next, true); if (ui) { var r = ui.root; ui = null; if (r.parentNode) r.parentNode.removeChild(r); showReopen(); }
@@ -529,12 +570,19 @@
     }
     function clearCookiesFor(lost) {
       var dom = rootDomain();
+      var have = d.cookie.split(';').map(function (x) { return x.split('=')[0].trim(); }), gone = {};
       (cfg.cookies || []).forEach(function (ck) {
-        if (lost.indexOf(ck[1]) < 0 || ck[0].indexOf('*') >= 0) return;
-        var base = ck[0] + '=; Max-Age=0; path=/';
+        if (lost.indexOf(ck[1]) < 0) return;
+        if (ck[0].indexOf('*') < 0) { gone[ck[0]] = 1; return; }
+        // Patterns such as _ga_* clear every cookie of that shape the browser holds.
+        var re = new RegExp('^' + ck[0].replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$');
+        have.forEach(function (n) { if (re.test(n)) gone[n] = 1; });
+      });
+      for (var name in gone) {
+        var base = name + '=; Max-Age=0; path=/';
         d.cookie = base;
         if (dom) d.cookie = base + '; domain=.' + dom;
-      });
+      }
     }
 
     /* Shopify stores: pass the visitor's choice to Shopify's Customer Privacy API, so Shopify's own
@@ -580,6 +628,7 @@
       var short = {}; CATS.forEach(function (k) { short[SHORT[k]] = c[k] ? 1 : 0; });
       stored = { i: id, r: cfg.rev, c: short, t: Date.now() };
       var dom = rootDomain();
+      if (dom) d.cookie = COOKIE + '=; Max-Age=0; path=/'; // an older host-only copy would hide this answer
       d.cookie = COOKIE + '=' + encodeURIComponent(JSON.stringify(stored)) + '; Max-Age=' + (cfg.expiryDays * 86400) + '; path=/; SameSite=Lax' +
         (location.protocol === 'https:' ? '; Secure' : '') + (dom ? '; domain=' + dom : '');
       var lang = ui ? ui.lang : pickLang(cfg);
@@ -669,7 +718,7 @@
       get: function () { return current ? { necessary: true, preferences: current.preferences, analytics: current.analytics, marketing: current.marketing } : null; },
       on: function (fn) { listeners.push(fn); if (stored && current) try { fn({ id: stored.i, categories: w.Gladnod.get() }); } catch (e) { /* listener error */ } },
       consentId: function () { return stored ? stored.i : null; },
-      reset: function () { d.cookie = COOKIE + '=; Max-Age=0; path=/' + (rootDomain() ? '; domain=' + rootDomain() : ''); stored = null; show('main'); }
+      reset: function () { d.cookie = COOKIE + '=; Max-Age=0; path=/'; if (rootDomain()) d.cookie = COOKIE + '=; Max-Age=0; path=/; domain=' + rootDomain(); stored = null; show('main'); }
     };
     if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start); else start();
     // Scripts added later (single-page apps) are activated too.

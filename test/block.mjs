@@ -269,6 +269,75 @@ for (let i = 0; i < 6; i++) {
   check(a.errs.length === 0 && b.errs.length === 0, 'a page without trackers: no errors either way', `${a.errs.join()} ${b.errs.join()}`);
 }
 
+console.log('\nReview 2026-12-17: edge cases');
+
+{
+  const v = await visit({ head: `<script>document.head.appendChild(document.createRange().createContextualFragment('<script src="${HELD.meta}"><\\/script>'));</script>` });
+  check(!(await v.ran()).includes('meta'), 'tag added as an HTML fragment (createContextualFragment): tracker held', (await v.ran()).join());
+  await v.click('accept');
+  check(count(await v.ran(), 'meta') === 1, 'tag added as an HTML fragment: runs once after accept');
+  await v.close();
+}
+
+{
+  const v = await visit({ head: `<script>var s=document.createElement('script');s.setAttributeNS(null,'src','${HELD.x}');document.head.appendChild(s);</script>` });
+  check(!(await v.ran()).includes('x'), 'src set with setAttributeNS: tracker held', (await v.ran()).join());
+  await v.close();
+}
+
+{
+  // The WordPress plugin holds a library and its inline "after" script together; they must start in page order.
+  const body = `<script type="text/plain" data-gn="marketing" src="${HELD.x}"></script><script type="text/plain" data-gn="marketing">window.__ran.push('after:'+(window.__ran.indexOf('x')>=0))</script>`;
+  const v = await visit({ body });
+  await v.click('accept');
+  const ran = await v.ran();
+  check(same(ran, ['x', 'after:true']), 'held library and its inline script start in page order after accept', ran.join());
+  await v.close();
+}
+
+{
+  const v = await visit({ body: `<script type="text/plain" data-gn="constructor">window.__ran.push('proto')</script><script type="text/plain" data-gn="toString">window.__ran.push('proto2')</script>` });
+  check((await v.ran()).length === 0, 'unknown category names (constructor, toString) never start without consent', (await v.ran()).join());
+  await v.close();
+}
+
+{
+  const v = await visit({ body: `<iframe id="f" data-gn="marketing" data-gn-src="javascript:parent.__ran.push('xss')" width="300" height="150"></iframe>` });
+  await v.click('accept');
+  await v.page.waitForTimeout(200);
+  const ran = await v.ran();
+  const src = await v.page.evaluate(() => document.getElementById('f').getAttribute('src'));
+  check(!ran.includes('xss') && !/^javascript:/i.test(src || ''), 'embed with a javascript: address is never loaded', `${ran.join()} src=${src}`);
+  await v.close();
+}
+
+{
+  const v = await visit({ body: `<div id="app"></div>` });
+  await v.click('reject');
+  await v.page.evaluate(() => { const f = document.createElement('iframe'); f.setAttribute('data-gn', 'marketing'); f.setAttribute('data-gn-src', 'https://www.youtube.com/embed/abc'); f.width = 320; f.height = 180; document.getElementById('app').appendChild(f); });
+  await v.page.waitForTimeout(300);
+  const st = await v.page.evaluate(() => ({ ph: document.querySelectorAll('.gladnod-embed').length, src: document.querySelector('iframe').getAttribute('src') }));
+  check(st.ph === 1 && !st.src, 'single-page app, after reject: a new embed gets a placeholder and does not load', JSON.stringify(st));
+  await v.page.locator('.gladnod-embed button').click();
+  await v.page.waitForTimeout(300);
+  const st2 = await v.page.evaluate(() => ({ ph: document.querySelectorAll('.gladnod-embed').length, src: document.querySelector('iframe').getAttribute('src'), m: window.Gladnod.get().marketing }));
+  check(st2.ph === 0 && st2.src === 'https://www.youtube.com/embed/abc' && st2.m === true, 'placeholder button: allows marketing and loads the embed', JSON.stringify(st2));
+  await v.close();
+}
+
+{
+  const v = await visit({ head: `<script>${FB_STUB}</script>`, cookie: { i: 'abc', r: 1, c: { p: 1, a: 1, m: 1 }, t: Date.now() } });
+  check(count(await v.ran(), 'meta') === 1, 'withdrawal: tracker runs for a visitor who allowed it');
+  await v.page.evaluate(() => window.Gladnod.open());
+  await v.page.waitForTimeout(200);
+  await v.page.locator('#gladnod input[data-gn-cat="marketing"]').evaluate((e) => e.click());
+  await Promise.all([v.page.waitForNavigation({ timeout: 3000 }).catch(() => null), v.click('save')]);
+  await v.page.waitForTimeout(400);
+  const ran = await v.ran();
+  check(!ran.includes('meta'), 'withdrawal: after the visitor turns marketing off, the page reloads and the tracker stays held', ran.join());
+  await v.close();
+}
+
 await browser.close();
 fs.rmSync(tmp, { recursive: true, force: true });
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
