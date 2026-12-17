@@ -26,7 +26,9 @@
     { "name": "RL_API", "namespace_id": "2002", "simple": { "limit": 120, "period": 60 } },
     { "name": "RL_CONSENT", "namespace_id": "2003", "simple": { "limit": 30, "period": 60 } },
     // Per customer site (all visitors together): above it answers are only counted, not logged in full.
-    { "name": "RL_SITE", "namespace_id": "2004", "simple": { "limit": 600, "period": 60 } }
+    { "name": "RL_SITE", "namespace_id": "2004", "simple": { "limit": 600, "period": 60 } },
+    // Per customer site: answers whose domain only the page itself vouches for (no Origin or Referer).
+    { "name": "RL_UNVERIFIED", "namespace_id": "2005", "simple": { "limit": 20, "period": 60 } }
   ],
   // Cloudflare Browser Run: screenshots of a customer's home page behind the banner preview.
   // Workers Paid includes 10 browser hours a month; src/lib/shot.ts caps use far below that.

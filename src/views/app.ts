@@ -170,6 +170,12 @@ export function siteCookiesPage(env: Env, user: SessionUser, siteId: string) {
       <button class="btn" type="button" id="policy-copy" hidden>Copy link</button><button class="btn" type="button" id="policy-link" hidden>Link it from my banner</button></div>
     <p class="small muted field" id="policy-note"></p>
   </form>
+  <div id="policy-embed" class="field" hidden>
+    <h3>Show it on your own page</h3>
+    <p class="small">Paste this where your cookie policy should be, for example on <code>/cookie-policy</code>. The same text then appears inside your page, in your fonts, and updates itself. On WordPress use the shortcode <code>[gladnod_cookie_policy]</code>. <a href="/cookie-policy-embed">How it works</a></p>
+    <pre class="snippet snippet-multi"><code id="policy-embed-code"></code></pre>
+    <button class="btn" type="button" id="policy-embed-copy">Copy code</button>
+  </div>
 </section>
 <section class="panel" aria-labelledby="ck-h">
   <div class="toolbar"><div><h2 id="ck-h">Cookies</h2><p class="small muted">The banner lists these in its settings and in your cookie table. Set a category for any marked “Unknown”.</p></div></div>

@@ -143,6 +143,8 @@ code { background: var(--butter); padding: .1em .35em; border-radius: 6px; }
 .steps h3 { font-size: 1.2rem; margin-bottom: 6px; }
 .steps p { color: var(--ink-2); }
 .snippet { display: block; margin-top: 10px; background: var(--ink); color: #FFF4C2; padding: 12px 14px; border-radius: var(--r-s); font: 13px/1.5 var(--mono); overflow-x: auto; white-space: nowrap; }
+.snippet-multi { white-space: pre; }
+.snippet code { background: none; color: inherit; padding: 0; font-size: inherit; }
 
 .checklist { list-style: none; padding: 0; margin: 40px 0 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 56px; }
 .checklist li { display: grid; grid-template-columns: 34px 1fr; gap: 14px; padding: 18px 0; border-top: 2px solid var(--ink); }
@@ -924,3 +926,11 @@ fieldset.field legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
 .brand-preview img { max-width: 240px; max-height: 48px; width: auto; }
 .r-brand-logo { max-height: 36px; max-width: 160px; width: auto; height: auto; }
 .panel h3 { margin-top: 22px; }
+/* Switching guides (/migrate): steps and the markup converter. */
+.prose .steps-list > li { margin-bottom: 14px; }
+.prose .steps-list h3 { margin: .2em 0 .3em; font-size: 1.1em; }
+.prose .migrate-tool { border: 2px solid var(--ink); border-radius: 18px; padding: 20px 22px; margin: 32px 0; background: #FFFDF3; }
+.prose .migrate-tool h2 { margin-top: 0; }
+.prose .migrate-tool textarea { width: 100%; font: 13px/1.5 var(--mono); }
+.prose .migrate-tool #conv-warn:empty { display: none; }
+.prose td code { word-break: break-word; }

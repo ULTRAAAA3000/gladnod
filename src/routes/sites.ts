@@ -3,7 +3,7 @@ import type { AppEnv } from '../env';
 import { DEFAULT_CONFIG, publishSite, sanitizeConfig, scriptUrl, snippet } from '../lib/banner';
 import { scanSite } from '../lib/scanner';
 import { alertNewTrackers, saveScan } from '../lib/scans';
-import { policyUrl, validPolicyEmail } from '../lib/policy';
+import { policyEmbedSnippet, policyUrl, validPolicyEmail } from '../lib/policy';
 import { audit, rateLimit, requireUser } from '../lib/security';
 import { type Need, type Role, ID_RE, accessibleSites, allows, roleIn, siteAccess } from '../lib/access';
 import { mailReady } from '../lib/mail';
@@ -436,7 +436,7 @@ sites.post('/:id/scan', rateLimit('RL_STRICT', 'scan'), async (c) => {
 /** The site's cookie policy page: on or off, who runs the site, who to write to, and a link from the banner. */
 const policyState = (env: any, s: any) => {
   const url = policyUrl(env, s.key);
-  return { on: Boolean(s.policy_on), company: s.policy_company || '', email: s.policy_email || '', url, linked: sanitizeConfig(JSON.parse(s.config)).policyUrl === url };
+  return { on: Boolean(s.policy_on), company: s.policy_company || '', email: s.policy_email || '', url, embed: policyEmbedSnippet(env, s.key), linked: sanitizeConfig(JSON.parse(s.config)).policyUrl === url };
 };
 
 sites.get('/:id/policy', async (c) => {

@@ -241,6 +241,7 @@ export function docsPage(env: Env, user: SessionUser | null) {
 <h2 id="declaration">5. Cookie list for your cookie policy</h2>
 <p>Put this element on your cookie policy page. Gladnod fills it with a table of the cookies from your dashboard, by category, in the visitor’s language.</p>
 <pre><code>&lt;div id="gladnod-declaration"&gt;&lt;/div&gt;</code></pre>
+<p>Want the whole cookie policy, not only the table? Turn on the cookie policy page on the <b>Cookies</b> tab and paste its embed code into your page (WordPress: <code>[gladnod_cookie_policy]</code>). It brings the categories, how consent works on your site, a button to the settings, the services found and your contact details. <a href="/cookie-policy-embed">Cookie policy embed</a>.</p>
 
 <h2 id="api">6. JavaScript API</h2>
 <pre><code>Gladnod.get()        // { necessary: true, preferences: false, analytics: true, marketing: false } or null

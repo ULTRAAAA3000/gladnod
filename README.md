@@ -55,7 +55,17 @@ No external LLM APIs, no paid third-party services except Paddle (takes a cut of
   (auth 10/min, app 120/min, consent beacon 30/min per IP). Rate-limit keys are
   a daily-rotating HMAC of the IP; IPs are never stored.
 - Consent beacon only accepted from the site's own domain (and listed extra
-  domains). Stores no IP, no cookie values, no full user agent.
+  domains), taken from the browser's `Origin`, else `Referer` (`Origin: null`
+  falls through to `Referer`). Only when a page sends neither (strict
+  `Referrer-Policy: no-referrer`) does the page's own hostname (`hn`) count,
+  and then in a limited mode: the answer is counted and logged under a
+  per-site cap (`RL_UNVERIFIED`, 20/min), but never adds cookie names (cookie
+  list, public policy page), never changes the install method, and a refused
+  `hn` never shows up in the dashboard's "add this domain" hint. Browsers can't
+  fake `Origin`, so this stops other sites from making their visitors' browsers
+  report for yours; a script outside a browser can still forge headers, which
+  the per-IP and per-site limits cap. Stores no IP, no cookie values, no full
+  user agent.
 - Agency mode (`src/lib/access.ts`): every site request checks the caller's role (owner, manager, client) on the server; unknown and forbidden sites both answer 404. Clients are read only and never get consent records, settings or install details. Invites are single-use hashed tokens, valid 7 days, only for the invited address, 20 a day per account; memberships count only while the owner's plan includes a team. `npm run test:agency` covers it.
 - Every dashboard query is scoped to the signed-in user. CSV export escapes
   spreadsheet formulas. Scanner only fetches the site's own domain (manual

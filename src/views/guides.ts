@@ -19,7 +19,7 @@ export const GUIDES: Record<string, Guide> = {
   <li><a href="/downloads/gladnod-cookie-consent.zip">Download the plugin</a>. In WordPress go to <b>Plugins → Add New → Upload Plugin</b>, choose the file, <b>Install Now</b>, <b>Activate</b>. Once it is listed on WordPress.org you can search for “Gladnod” instead.</li>
   <li>Go to <b>Settings → Gladnod</b>, paste the snippet from your dashboard and save.</li>
 </ol>
-<p>The plugin puts the banner first in <code>&lt;head&gt;</code>, holds back trackers that other plugins add (Meta Pixel, LinkedIn, TikTok, Hotjar, Clarity and more) until the visitor allows them, and passes the choice to the WP Consent API, so WooCommerce and Site Kit follow it. Add <code>[gladnod_settings]</code> for a “Cookie settings” link and <code>[gladnod_cookie_list]</code> on your cookie policy page.</p>`,
+<p>The plugin puts the banner first in <code>&lt;head&gt;</code>, holds back trackers that other plugins add (Meta Pixel, LinkedIn, TikTok, Hotjar, Clarity and more) until the visitor allows them, and passes the choice to the WP Consent API, so WooCommerce and Site Kit follow it. Add <code>[gladnod_settings]</code> for a “Cookie settings” link and <code>[gladnod_cookie_list]</code> for a cookie table, or <code>[gladnod_cookie_policy]</code> for the <a href="/cookie-policy-embed">whole cookie policy</a> inside your page.</p>`,
   },
   gtm: {
     name: 'Google Tag Manager', title: 'Cookie banner with Google Tag Manager (Consent Mode v2)',

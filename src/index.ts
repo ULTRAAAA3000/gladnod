@@ -21,6 +21,7 @@ import { licensePage } from './views/license';
 import { GUIDES, guidePage } from './views/guides';
 import { TOPICS, topicPage } from './views/topics';
 import { TOOLS, toolPage, toolsIndex } from './views/tools';
+import { MIGRATE_PATHS, migratePage } from './views/migrate';
 import { DIRECTORY_PATHS, cookieDirectory, cookiePage, servicePage } from './views/cookies';
 import { SITE_PAGES, securityTxt, sitePage } from './views/pages';
 import { abs } from './views/layout';
@@ -116,6 +117,7 @@ app.get('/sitemap.xml', (c) => {
     ...Object.keys(TOPICS).map((p) => [p, p.startsWith('/alternatives/') ? '0.7' : '0.8'] as [string, string]),
     ...Object.keys(GUIDES).map((k) => [`/docs/${k}`, '0.7'] as [string, string]),
     ['/tools', '0.7'], ...Object.keys(TOOLS).map((p) => [p, '0.9'] as [string, string]),
+    ...MIGRATE_PATHS.map((p) => [p, '0.7'] as [string, string]),
     ...DIRECTORY_PATHS.map((p) => [p, p === '/cookies' ? '0.8' : '0.5'] as [string, string]),
     ['/legal', '0.3'], ...LEGAL_DOCS.map((d) => [d.path, '0.3'] as [string, string]),
   ];
@@ -175,6 +177,7 @@ app.get('/alternatives/:name', (c) => {
   const p = topicPage(c.env, c.get('user'), `/alternatives/${c.req.param('name')}`);
   return p ? c.html(p) : c.html(notFound(c.env), 404);
 });
+for (const path of MIGRATE_PATHS) app.get(path, (c) => c.html(migratePage(c.env, c.get('user'), path)!));
 for (const path of Object.keys(TOPICS).filter((p) => !p.startsWith('/alternatives'))) {
   app.get(path, (c) => c.html(topicPage(c.env, c.get('user'), path)!));
 }

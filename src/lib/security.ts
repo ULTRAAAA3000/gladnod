@@ -102,7 +102,7 @@ export async function clientKey(c: Context<AppEnv>, scope: string): Promise<stri
   return `${scope}:${b64url(await hmac(c.env.PEPPER, `${day}:${ip}`)).slice(0, 22)}`;
 }
 
-type RL = 'RL_STRICT' | 'RL_API' | 'RL_CONSENT' | 'RL_SITE';
+type RL = 'RL_STRICT' | 'RL_API' | 'RL_CONSENT' | 'RL_SITE' | 'RL_UNVERIFIED';
 export async function limited(c: Context<AppEnv>, binding: RL, scope: string, key?: string): Promise<boolean> {
   const rl = c.env[binding];
   if (!rl) return false;

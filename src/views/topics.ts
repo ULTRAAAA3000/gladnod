@@ -4,6 +4,7 @@ import type { H } from './layout';
 import { proseShell } from './marketing';
 import { CONTENT_UPDATED, article, breadcrumbs, faqPage } from '../lib/seo';
 import { billingOn } from '../lib/plans';
+import { MIGRATE_SOURCES } from './migrate';
 
 /**
  * Search landing pages: one topic or one competitor each. Plain, checkable statements only;
@@ -36,7 +37,7 @@ const gladnodColumn = (env: Env): [string, string][] => [
   ['Global Privacy Control', 'Yes, honoured and logged'],
   ['Consent log', 'Yes, CSV export, no IP addresses'],
   ['Cookie scanner', 'Yes, with weekly rescans and new-tracker alerts'],
-  ['Cookie policy page from the scan', 'Yes, updates itself'],
+  ['Cookie policy page from the scan', 'Yes, updates itself, hosted or inside your own page'],
   ['Blocks trackers before consent', 'Yes: marked scripts, known trackers (beta), embeds with placeholders'],
   ['Rules by region', 'Yes: EU/UK/Brazil opt-in, US opt-out, optional no banner elsewhere'],
   ['Custom CSS', 'Yes'],
@@ -123,6 +124,7 @@ ${gladnodColumn(env).map(([k, v], i) => html`<tr><td>${k}</td><td>${v}</td><td>$
   <li>Replace the ${r.name} script with the Gladnod snippet as the first tag in <code>&lt;head&gt;</code>. Scripts you blocked with ${r.name} switch to <code>type="text/plain" data-gn="analytics"</code> (or the right category).</li>
   <li>Keep your ${r.name} consent records for as long as your retention policy says: they prove the answers given before the switch.</li>
 </ol>
+${MIGRATE_SOURCES.some((m) => m.slug === r.slug) ? html`<p>The full walk-through, with a converter for your blocked tags: <a href="/migrate/${r.slug}">how to switch from ${r.name} to Gladnod</a>.</p>` : ''}
 ${cta(env, 'Try Gladnod free')}
 <h2>Other alternatives</h2>
 <p>${RIVALS.filter((o) => o.slug !== r.slug).map((o, i) => html`${i ? ' · ' : ''}<a href="/alternatives/${o.slug}">${o.name} alternative</a>`)}</p>`,
@@ -322,6 +324,54 @@ ${cta(env)}
     faq: [
       ['What is Global Privacy Control?', html`<p>GPC is a signal a browser or extension sends with every request to say “don’t sell or share my data”. California and several other states treat it as a valid opt-out request.</p>`],
       ['Do US sites need opt-in consent?', html`<p>For most cookies, no: US state laws mostly ask for notice and an opt-out. Sensitive data and some states’ rules are stricter. EU visitors still need opt-in.</p>`],
+    ],
+  },
+  '/cookie-policy-embed': {
+    h1: 'Put your cookie policy inside your own page',
+    title: 'Embed an auto-updating cookie policy on your site',
+    description: 'Show the cookie policy Gladnod builds from your scan inside your own page: two lines of HTML or a WordPress shortcode, the visitor’s language, updates itself.',
+    crumb: 'Cookie policy embed',
+    body: (env) => html`
+<p class="lede">Gladnod writes a cookie policy from your site’s real cookies and keeps it current with weekly rescans. You can link to it on gladnod.cc, or show the same text inside a page of your own site, in your fonts and under your own address.</p>
+<h2>How to add it</h2>
+<ol>
+  <li>In your dashboard open your site, then <b>Cookies</b>, and turn on <b>Cookie policy page</b>. Add the company name and contact email it should show.</li>
+  <li>Copy the embed code under it. It looks like this:
+<pre><code>&lt;div data-gn-policy="YOUR-KEY"&gt;&lt;a href="https://gladnod.cc/policy/YOUR-KEY"&gt;Cookie policy&lt;/a&gt;&lt;/div&gt;
+&lt;script src="https://gladnod.cc/b/policy.js" async&gt;&lt;/script&gt;</code></pre></li>
+  <li>Paste it where the policy should be, for example on <code>/cookie-policy</code> or under your privacy policy. Keep your own page title above it.</li>
+</ol>
+<p><b>WordPress:</b> with the <a href="/docs/wordpress">Gladnod plugin</a> (0.3.0 or later) add the shortcode <code>[gladnod_cookie_policy]</code> to any page instead. Other builders: paste the code into an HTML or embed block (<a href="/docs">install guides</a>).</p>
+<h2>What it shows</h2>
+<ul>
+  <li>Every cookie from your list by category, with provider, purpose and duration, and the outside services the scan found, with links to their privacy policies.</li>
+  <li>How consent works on your site (opt-in, US opt-out notice or automatic), how long the choice is kept, and Global Privacy Control if you honour it.</li>
+  <li>A button that opens your banner’s cookie settings right there.</li>
+  <li>Who runs the site and how to reach you.</li>
+</ul>
+<p>The text comes in your page’s language when it is one of the banner’s 13 languages (from <code>&lt;html lang&gt;</code>), otherwise in your banner’s language. Cookie purposes stay as written in your cookie list.</p>
+<h2>Options</h2>
+<table><thead><tr><th>Attribute on the div</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>data-gn-lang="de"</code></td><td>Always this language.</td></tr>
+<tr><td><code>data-gn-heading="3"</code></td><td>Section headings as h3 instead of h2, for pages where the policy sits under another h2.</td></tr>
+<tr><td><code>data-gn-links="accent"</code></td><td>Links in your banner colour instead of your site’s link colour.</td></tr>
+</tbody></table>
+<p>The text inherits your page’s font, size and colours; tables become cards on phones. Style it further with the <code>.gnp</code> class. When it has drawn, the element fires a <code>gladnod:policy</code> event.</p>
+<h2>Safe on any page</h2>
+<ul>
+  <li>Text is inserted as text, never as HTML, and only https and email links are drawn, so nothing in a cookie list can run as code on your page.</li>
+  <li>No cookies are read or set, and the request carries no visitor data beyond what any web request does.</li>
+  <li>Works with a Content-Security-Policy: allow <code>https://gladnod.cc</code> in <code>script-src</code> and <code>connect-src</code>. Styles come as a constructed stylesheet, which needs no <code>'unsafe-inline'</code>; in older browsers that lack it, the script passes on its own <code>nonce</code>.</li>
+  <li>If JavaScript is off or the request fails, the link inside the element stays, and leads to the same policy on gladnod.cc.</li>
+</ul>
+<h2>Why on your own page</h2>
+<p>Visitors stay on your site, and the policy reads as part of it. The hosted copy on gladnod.cc is marked <i>noindex</i>, so search engines don’t see two versions. Search engines that run JavaScript, such as Google, read the embedded text as part of your page.</p>
+${cta(env)}
+<p class="muted">The policy is a template built from facts about your site. Read it before you publish it and add what is specific to your business. Gladnod is a tool, not legal advice.</p>`,
+    faq: [
+      ['Does the embedded policy update itself?', html`<p>Yes. It is drawn from your cookie list each time the page opens (cached for up to 5 minutes), so a rescan or a change in your dashboard shows up without touching your site.</p>`],
+      ['Can I use it without the banner?', html`<p>Yes, the embed works on its own. The “open cookie settings” button shows only when your banner is published.</p>`],
+      ['Is there a Gladnod link in it?', html`<p>On the free plan a small “Cookie banner and this page by Gladnod” line sits at the end, as in the banner. Paid plans have no credit.</p>`],
     ],
   },
   '/alternatives': {
