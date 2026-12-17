@@ -2,7 +2,7 @@
 //   npx wrangler dev --port 8790 --var APP_URL:http://localhost:8790 --var CDN_URL:http://127.0.0.1:8790 \
 //     --var BILLING:on --var PADDLE_PRICE_SITE:pri_site --var PADDLE_PRICE_AGENCY:pri_agency --var PADDLE_CLIENT_TOKEN:test_tok
 // then: node test/security.mjs   (BASE_URL / CDN_BASE to override)
-// Covers: open redirect, CDN host limited to embed paths, lockout per account + network,
+// Covers: parallel-request quotas, body size caps, daily record ceiling, open redirect, CDN host limited to embed paths, lockout per account + network,
 // verification-code guessing and send caps, single-use reset links, reset mail cooldown,
 // Paddle events out of order, greeting names in mails, consent beacons whose domain only the page vouches for.
 import { execFileSync } from 'child_process';
@@ -223,6 +223,56 @@ async function signup(name = 'Sam Tester') {
   r = await send({ Origin: `https://${domain}` });
   assert(r.status === 204, `attested answer still accepted after the cap: ${r.status}`);
   ok('consent beacon: hn-only answers logged under a per-site cap, never change cookies, install method or the refused-domain hint');
+}
+
+// 9. Pen test 2026-12-17: limits can't be beaten by sending requests at the same moment.
+{
+  // Quota: billing is on in this run, so an account has one site. Twelve parallel requests must make one.
+  const { cl, id } = await signup();
+  const rs = await Promise.all(Array.from({ length: 12 }, (_, i) => post(cl, '/api/sites', { domain: `race-${stamp}-${i}.example.com` })));
+  const [{ n }] = sql(`SELECT COUNT(*) AS n FROM sites WHERE user_id = '${id}'`);
+  assert(n === 1, `parallel site creation stays inside the quota, got ${n} (${rs.map((r) => r.status)})`);
+  // Same domain twice at once.
+  sql(`UPDATE users SET plan = 'agency', site_quota = 50 WHERE id = '${id}'`);
+  await Promise.all(Array.from({ length: 6 }, () => post(cl, '/api/sites', { domain: `dup-${stamp}.example.com` })));
+  const [{ d }] = sql(`SELECT COUNT(*) AS d FROM sites WHERE user_id = '${id}' AND domain = 'dup-${stamp}.example.com'`);
+  assert(d === 1, `one site per domain under a race, got ${d}`);
+  // Team: the plan allows 25 people, the daily invite cap is 20. Parallel invites must stop at the cap.
+  const inv = await Promise.all(Array.from({ length: 40 }, (_, i) => post(cl, '/api/team/invites', { email: `inv-${stamp}-${i}@example.com`, role: 'manager', sites: [] })));
+  const made = inv.filter((r) => r.status === 200).length;
+  assert(made <= 20, `parallel invites stop at 20 a day, got ${made}`);
+  ok('quotas hold under parallel requests: sites, duplicate domains, invites');
+}
+
+// 10. Request bodies are capped before they are read (a huge POST would be pulled into memory).
+{
+  const { cl } = await signup();
+  const big = 'x'.repeat(300 * 1024);
+  let r = await cl.call('/api/sites', { method: 'POST', body: JSON.stringify({ domain: 'big.example.com', name: big }) });
+  assert(r.status === 413, `300 KB JSON refused: ${r.status}`);
+  r = await fetch(`${BASE}/api/v1/consent`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: 'y'.repeat(50_000) });
+  assert(r.status === 413, `50 KB beacon refused before it is read: ${r.status}`);
+  r = await cl.call('/api/auth/login', { method: 'POST', body: JSON.stringify({ email: 'a@b.cc', password: 'z'.repeat(130 * 1024) }) });
+  assert(r.status === 413, `130 KB login body refused: ${r.status}`);
+  ok('oversized request bodies answer 413');
+}
+
+// 11. A site key is public, so anyone can send beacons with a forged Origin. Above the daily ceiling answers are counted, not stored.
+{
+  const { cl, id } = await signup();
+  const domain = `ceil-${stamp}.example.com`;
+  await post(cl, '/api/sites', { domain });
+  const [{ key, sid }] = sql(`SELECT key, id AS sid FROM sites WHERE user_id = '${id}'`);
+  const day = new Date().toISOString().slice(0, 10);
+  const send = (cid) => fetch(`${BASE}/api/v1/consent`, { method: 'POST', headers: { 'Content-Type': 'text/plain', Origin: `https://${domain}`, 'CF-Connecting-IP': freshIp() },
+    body: JSON.stringify({ k: key, id: cid.padEnd(20, 'a'), c: { a: 1, m: 1, p: 1 }, lang: 'en', mode: 'optin', u: 'https://x/y', r: 1 }) });
+  assert((await send('first')).status === 204, 'answer accepted');
+  sql(`UPDATE consent_daily SET accept_all = 60000 WHERE site_id = '${sid}' AND day = '${day}'`);
+  assert((await send('second')).status === 204, 'answer above the ceiling still accepted');
+  const [{ n }] = sql(`SELECT COUNT(*) AS n FROM consents WHERE site_id = '${sid}'`);
+  const [{ a }] = sql(`SELECT accept_all AS a FROM consent_daily WHERE site_id = '${sid}' AND day = '${day}'`);
+  assert(n === 1 && a === 60001, `no full record above the daily ceiling, but counted: rows ${n}, total ${a}`);
+  ok('daily ceiling on full consent records per site, whatever the plan');
 }
 
 console.log(`\nAll ${step} security checks passed.`);

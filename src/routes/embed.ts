@@ -80,6 +80,8 @@ const bit = (v: unknown) => (v === 1 || v === true ? 1 : 0);
 
 /** Cookie names learned from visitors' browsers, per site. Stops anonymous callers from filling the database. */
 const MAX_BROWSER_COOKIES = 300;
+/** Full consent records kept per site per day, whatever the plan (a very busy real site stays far below this). */
+export const DAILY_LOG_CEILING = 60_000;
 
 /**
  * Data minimisation: page paths can hold personal data (an email, an order or
@@ -237,6 +239,13 @@ async function saveConsent(c: Context<AppEnv>, raw: string): Promise<Response> {
     const month = await db.prepare('SELECT COALESCE(SUM(accept_all + reject_all + custom), 0) AS n FROM consent_daily WHERE site_id = ? AND day >= ?')
       .bind(site.id, day.slice(0, 8) + '01').first<{ n: number }>();
     logIt = (month?.n ?? 0) < cap;
+  }
+  // Safety ceiling for every plan: anyone can copy a site key and send beacons with a forged Origin, so a
+  // paid site (no monthly cap) must not be able to be filled with millions of fake records, which would also
+  // be too big for the nightly archive. Above the ceiling answers are still counted in the daily totals.
+  if (logIt) {
+    const today = await db.prepare('SELECT accept_all + reject_all + custom AS n FROM consent_daily WHERE site_id = ? AND day = ?').bind(site.id, day).first<{ n: number }>();
+    logIt = (today?.n ?? 0) < DAILY_LOG_CEILING;
   }
   if (logIt) {
     stmts.push(db.prepare(`INSERT INTO consents (site_id, consent_id, choice, analytics, marketing, preferences, gpc, mode, lang, config_hash, revision, url, country, browser, created_at)
