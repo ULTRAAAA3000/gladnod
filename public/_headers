@@ -18,3 +18,6 @@
   Cache-Control: public, max-age=3600
   Access-Control-Allow-Origin: *
   Cross-Origin-Resource-Policy: cross-origin
+
+/img/*
+  Cache-Control: public, max-age=86400

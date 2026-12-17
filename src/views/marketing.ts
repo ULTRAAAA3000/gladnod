@@ -3,18 +3,24 @@ import { html, raw } from 'hono/html';
 import type { Env, SessionUser } from '../env';
 import { botTraps, face, page, siteFooter, siteHeader, type H } from './layout';
 import { BETA, FOUNDING_SEATS, billingOn } from '../lib/plans';
+import { VENDORS } from '../lib/vendors';
+import { LEGAL } from '../legal/config';
 import { CONTENT_UPDATED, article, breadcrumbs, faqPage, organization, softwareApp, website } from '../lib/seo';
 
 export const TICK = raw(`<svg class="tick" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#FFFFFF" stroke="#1D1A5C" stroke-width="2.5"/><path d="M9 15.5l4 4 8-9" fill="none" stroke="#1D1A5C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
 
 export const FEATURES: [string, string][] = [
   ['Trackers wait for a yes', 'Scripts and iframes you mark with data-gn stay switched off until the visitor allows their category.'],
+  ['Known trackers held back for you (beta)', 'One switch holds back Meta Pixel, Hotjar, Clarity, LinkedIn, TikTok and more until consent, with no code changes.'],
   ['Google Consent Mode v2', 'Sends the four consent signals Google Ads and Analytics need in the EU, before any tag fires.'],
   ['Global Privacy Control', 'Honours the GPC browser signal that 12 US states now require, and records that it did.'],
   ['A consent log you can show', 'Every answer with time, categories, banner version and page. No IP addresses. Export to CSV.'],
-  ['Cookie scanner and policy page', 'Finds 40+ known services on your pages, rescans every week, and writes a cookie policy page with every cookie, its purpose and duration.'],
+  ['Cookie scanner with weekly rescans', 'Finds 40+ known services on your pages, rescans every week and tells you when a new tracker shows up.'],
+  ['A cookie policy that writes itself', 'Every cookie with its purpose and duration, in the visitor’s language. Hosted by us or shown inside your own page.'],
+  ['Videos and maps behind a placeholder', 'YouTube, Vimeo and map embeds show a placeholder until the visitor allows them, with a button to load them.'],
   ['13 languages', 'English, German, French, Spanish, Italian, Dutch, Polish, Czech, Portuguese, Swedish, Danish, Ukrainian and Russian, picked per visitor.'],
   ['Rules by region', 'Opt-in for Europe and Brazil, an opt-out notice for the US, or automatic by the visitor’s time zone, with the option of no banner elsewhere.'],
+  ['Consent rate and PDF reports', 'See who accepts by day, country and device, get a weekly summary and print a report for your boss or client.'],
   ['Small and sealed off', 'One script from Cloudflare’s network, drawn in its own shadow DOM so your CSS can’t break it. Add your own CSS to restyle it.'],
 ];
 
@@ -75,15 +81,69 @@ export const betaSection = (heading = true) => html`<section class="section" id=
   <p class="price-note muted">Nothing is charged during the beta and we don’t ask for payment details.</p>
 </div></section>`;
 
+/** Product tour on the home page: real dashboard screenshots (public/img/tour, 1280×800 WebP, demo data). */
+const TOUR: { id: string; tab: string; title: string; text: string; points: string[]; img: string; alt: string }[] = [
+  { id: 'sites', tab: 'All your sites', title: 'Every site at a glance', img: 'sites',
+    text: 'One overview for all your sites: the consent rate, answers per day and which sites need a look.',
+    points: ['Consent rate with the change from last week', 'Warnings when a site stops answering or a new cookie has no category', 'Search, filter and sort when the list gets long'],
+    alt: 'Gladnod dashboard: consent rate of 57%, 11,616 answers in 30 days and a chart of answers per day for all sites' },
+  { id: 'designer', tab: 'Banner designer', title: 'Design the banner with a live preview', img: 'banner',
+    text: 'Pick the rules, the look and the words, and see the banner on a preview of your own page before you publish.',
+    points: ['Opt-in, US opt-out notice or automatic by region', 'Corner box, bottom bar or centred popup, light, yolk or dark, your colour and your CSS', 'Google Consent Mode v2, GPC and automatic tracker blocking are switches'],
+    alt: 'Gladnod banner designer with rules, categories and Consent Mode switches on the left and a live banner preview on the right' },
+  { id: 'scanner', tab: 'Cookie scanner', title: 'Know what your site loads', img: 'scanner',
+    text: 'The scanner opens your pages, finds known services and their cookies, and tells you what still runs before consent.',
+    points: [`Spots ${VENDORS.filter((v) => v.id !== 'server' && v.id !== 'gladnod').length}+ known services such as Google Analytics, Meta Pixel and Hotjar`, 'Rescans every week and tells you when a new tracker appears', 'Cookies seen in real visitors’ browsers are added too'],
+    alt: 'Gladnod cookie scanner: five services found, with a warning that Meta Pixel loads before consent' },
+  { id: 'policy', tab: 'Cookie policy', title: 'A cookie policy that writes itself', img: 'policy',
+    text: 'Turn on the cookie policy page and Gladnod builds it from your cookie list: every cookie, its provider, purpose and duration.',
+    points: ['In the visitor’s language, in 13 languages', 'Hosted by us, or shown inside your own page with two lines of HTML', 'Updates itself when your cookies change'],
+    alt: 'A cookie policy page made by Gladnod for a café, with cookie counts per category and a button to change the choice' },
+  { id: 'log', tab: 'Consent log', title: 'Proof of every answer', img: 'log',
+    text: 'If a regulator or a customer asks, look up what a visitor chose, when, and which banner they saw.',
+    points: ['Time, choice, mode, language, page, country and browser', 'No IP addresses: a random consent ID that lives in the visitor’s cookie', 'Search by consent ID and export to CSV'],
+    alt: 'Gladnod consent log: a table of answers with time, consent ID, choice, allowed categories, language, page, country and browser' },
+  { id: 'report', tab: 'PDF reports', title: 'Reports you can hand over', img: 'report',
+    text: 'A printable consent report for one site, one client or all of them, plus a short summary by email every week.',
+    points: ['Consent rate, answers per day, countries and devices', '7, 30 or 90 days, saved as PDF from your browser', 'Agencies can put their own name and logo on it'],
+    alt: 'Gladnod consent report for seven sites: consent rate, answers per day, countries and devices' },
+  { id: 'team', tab: 'Team and clients', title: 'Built for agencies, too', img: 'team',
+    text: 'Invite managers who edit every site with you, and clients who only see the reports of their own sites.',
+    points: ['Roles checked on the server for every request', 'Banner templates, copies and bulk changes for up to 50 sites at once', 'Your agency’s brand on reports and client invitations'],
+    alt: 'Gladnod team page: invite a client or a manager, choose which sites a client sees, and set up white-label' },
+];
+
+/** More questions for the home page only (the shared FAQ above also feeds /faq). */
+const HOME_FAQ: [string, H][] = [
+  ['How long does setup take?', html`<p>Usually about five minutes: add your site, paste one line into the page head (or install the plugin), publish. Marking tracking scripts so they wait for consent takes a few minutes more, or turn on the switch that holds back known trackers for you. See the <a href="/docs">install guide</a>.</p>`],
+  ['Will the banner slow my site down?', html`<p>The banner is one script of about 21 KB compressed, served from Cloudflare’s network and cached in the browser. It draws itself in its own shadow DOM and doesn’t wait for our database.</p>`],
+  ['Where is the data stored?', html`<p>Accounts and consent logs are stored in the EU on Cloudflare. Gladnod is run by a company registered in the Czech Republic. Details on the <a href="/security">security page</a> and in the <a href="/legal/dpa">Data Processing Agreement</a>.</p>`],
+  ['Can I switch from Cookiebot, CookieYes, Complianz or iubenda?', html`<p>Yes. The scanner rebuilds your cookie list and a free converter rewrites your blocked tags for Gladnod. Export your old consent records first: they stay with the old tool. <a href="/migrate">Switching guides</a>.</p>`],
+];
+
+const AUDIENCES: { title: string; text: string; points: H[]; link: [string, string] }[] = [
+  { title: 'Online shops', text: 'Keep ads and analytics measurable without breaking the rules.', link: ['/docs/shopify', 'Shopify guide'],
+    points: [html`Consent Mode v2 keeps Google Ads conversion modelling working`, html`Meta Pixel, TikTok and Pinterest wait for a yes`, html`A step-by-step Shopify guide today; a Shopify app is on the way. WooCommerce works through the WordPress plugin`] },
+  { title: 'WordPress sites', text: 'A plugin that puts the banner first and catches what other plugins add.', link: ['/docs/wordpress', 'WordPress guide'],
+    points: [html`Holds back trackers from other plugins until consent`, html`Passes the choice to the WP Consent API, so WooCommerce and Site Kit follow it`, html`Shortcodes for a settings link, cookie table and the whole cookie policy`] },
+  { title: 'Agencies and freelancers', text: 'Run banners for many clients from one dashboard.', link: ['/features#agencies', 'Agency features'],
+    points: [html`Managers and read-only client access`, html`Templates and bulk changes across sites`, html`Client reports with your own brand`] },
+];
+
+const PLATFORMS: [string, string][] = [
+  ['WordPress', 'wordpress'], ['Shopify', 'shopify'], ['Webflow', 'webflow'], ['Wix', 'wix'], ['Squarespace', 'squarespace'], ['Framer', 'framer'],
+  ['Joomla', 'joomla'], ['Drupal', 'drupal'], ['Ghost', 'ghost'], ['Google Tag Manager', 'gtm'], ['React and Next.js', 'react'], ['Any website', 'html'],
+];
+
 export function landing(env: Env, user: SessionUser | null) {
   const beta = !billingOn(env);
-  const description = beta ? 'GDPR cookie consent banner with Google Consent Mode v2, GPC, cookie scanner and consent log. Free during the public beta. Plugins for WordPress, Joomla, Drupal.'
-    : 'GDPR cookie consent banner with Google Consent Mode v2, GPC, cookie scanner and consent log. €4 (about $4.70) per site a month, no pageview limits.';
+  const description = beta ? 'GDPR cookie consent banner with Google Consent Mode v2, GPC, cookie scanner, cookie policy and consent log. Free during the public beta. Plugins for WordPress, Joomla, Drupal.'
+    : 'GDPR cookie consent banner with Google Consent Mode v2, GPC, cookie scanner, cookie policy and consent log. €4 (about $4.70) per site a month, no pageview limits.';
   return page({
     env, title: `${env.APP_NAME}: GDPR cookie banner with Consent Mode v2, flat price`,
     ogTitle: `${env.APP_NAME}: the cookie banner that takes no for an answer`,
     description, path: '/',
-    jsonLd: [organization(env), website(env), softwareApp(env, description), faqPage(FAQ)],
+    jsonLd: [organization(env), website(env), softwareApp(env, description), faqPage([...FAQ, ...HOME_FAQ])],
     scripts: ['/b/core.js', '/js/pages/landing.js'],
     body: html`
 <div class="hero">
@@ -94,7 +154,7 @@ export function landing(env: Env, user: SessionUser | null) {
       <p class="lede">Gladnod asks your visitors, keeps trackers off until they say yes, and logs proof of every answer. One flat price per site. No pageview meter.</p>
       <div class="ctas">
         <a class="btn btn-primary" href="/signup">Add your first site free</a>
-        <a class="btn btn-quiet" href="#pricing">${beta ? 'Free beta' : 'See pricing'}</a>
+        <a class="btn btn-quiet" href="#tour">See the dashboard</a>
       </div>
       <p class="fine">${beta ? `Public beta: free, no card. First ${FOUNDING_SEATS} accounts keep 50% off for life.` : 'Free for one site. Then €4 (about $4.70) a month per site, any traffic.'}</p>
     </div>
@@ -121,12 +181,76 @@ export function landing(env: Env, user: SessionUser | null) {
       </div>
     </div>
   </main>
+  <div class="wrap facts-strip" aria-label="Key facts">
+    <span>Google Consent Mode v2</span><span>Global Privacy Control</span><span>13 languages</span><span>No IP addresses stored</span><span>Data stored in the EU</span><span>No pageview limits</span>
+  </div>
 </div>
+
+<section class="section" aria-labelledby="jobs-h"><div class="wrap">
+  <h2 id="jobs-h">A cookie banner has three jobs. Gladnod does all three.</h2>
+  <p class="intro">In the EU and the UK, analytics and ad cookies need a visitor’s consent first. Several US states ask for an easy way to opt out. That takes more than a box with an OK button.</p>
+  <ol class="jobs">
+    <li><span class="job-n" aria-hidden="true">1</span><h3>Ask fairly</h3><p>A short banner in the visitor’s language, with “Reject all” as easy as “Accept all”. Opt-in in Europe and Brazil, an opt-out notice in the US, or picked automatically.</p></li>
+    <li><span class="job-n" aria-hidden="true">2</span><h3>Wait for a yes</h3><p>Tracking scripts, pixels and embeds stay off until their category is allowed. Google’s tags get Consent Mode v2 signals before they load.</p></li>
+    <li><span class="job-n" aria-hidden="true">3</span><h3>Keep proof</h3><p>Every answer goes into a consent log with the time, the choice and the banner version. Your cookie policy and reports come from the same data.</p></li>
+  </ol>
+</div></section>
+
+<section class="section tour-section" id="tour" aria-labelledby="tour-h"><div class="wrap">
+  <h2 id="tour-h">See the dashboard before you sign up.</h2>
+  <p class="intro">Real screens from Gladnod, with a demo account’s data. Everything here is in every plan.</p>
+  <div class="tour" data-tour>
+    <div class="tour-tabs" role="tablist" aria-label="Parts of the dashboard">
+      ${TOUR.map((t, i) => html`<button type="button" role="tab" id="tt-${t.id}" aria-controls="tp-${t.id}" aria-selected="${i === 0 ? 'true' : 'false'}" tabindex="${i === 0 ? '0' : '-1'}">${t.tab}</button>`)}
+    </div>
+    ${TOUR.map((t, i) => html`<div class="tour-panel" role="tabpanel" id="tp-${t.id}" aria-labelledby="tt-${t.id}"${i ? raw(' hidden') : ''}>
+      <div class="tour-copy">
+        <h3>${t.title}</h3>
+        <p>${t.text}</p>
+        <ul>${t.points.map((pt) => html`<li>${pt}</li>`)}</ul>
+      </div>
+      <figure class="tour-shot"><a href="/img/tour/${t.img}.webp" title="Open full size"><img src="/img/tour/${t.img}.webp" width="1280" height="800" alt="${t.alt}" loading="lazy" decoding="async"></a></figure>
+    </div>`)}
+  </div>
+</div></section>
+
+<section class="section yolk" aria-labelledby="steps-h"><div class="wrap">
+  <h2 id="steps-h">Live in three steps.</h2>
+  <ol class="steps">
+    <li><h3>Add your site</h3><p>Type your domain. Gladnod sets up a banner with sensible EU defaults that you can restyle with a live preview.</p></li>
+    <li><h3>Paste one line</h3><p>Put it first in your page’s <code>&lt;head&gt;</code>, or install the plugin for WordPress, Joomla or Drupal.</p>
+      <code class="snippet">&lt;script src="https://gladnod.cc/s/yoursite.js"&gt;&lt;/script&gt;</code></li>
+    <li><h3>Scan and switch off trackers</h3><p>The scanner lists the services it finds. Mark their scripts, or turn on the switch that holds back known trackers for you (beta).</p></li>
+  </ol>
+  <p class="steps-more"><a class="btn" href="/docs">Read the install guide</a></p>
+</div></section>
+
+<section class="section" aria-labelledby="feat-h"><div class="wrap">
+  <h2 id="feat-h">Everything a banner owes you.</h2>
+  <p class="intro">No add-ons and no “premium” tier for the parts the law asks for.</p>
+  <ul class="checklist">
+    ${FEATURES.map(([t, d]) => html`<li>${TICK}<div><h3>${t}</h3><p>${d}</p></div></li>`)}
+  </ul>
+  <p class="steps-more"><a class="btn" href="/features">All features</a></p>
+</div></section>
+
+<section class="section yolk" aria-labelledby="who-h"><div class="wrap">
+  <h2 id="who-h">Made for the sites that need it most.</h2>
+  <div class="audiences">
+    ${AUDIENCES.map((a) => html`<div class="aud">
+      <h3>${a.title}</h3><p>${a.text}</p>
+      <ul>${a.points.map((pt) => html`<li>${pt}</li>`)}</ul>
+      <a class="aud-go" href="${a.link[0]}">${a.link[1]}</a>
+    </div>`)}
+  </div>
+  <p class="plat-label">Step-by-step guides for your platform:</p>
+  <p class="plat-list">${PLATFORMS.map(([n, slug]) => html`<a class="chip" href="/docs/${slug}">${n}</a>`)}<a class="chip ok" href="/integrations">All integrations</a></p>
+</div></section>
 
 <section class="section" aria-labelledby="meter-h"><div class="wrap">
   <h2 id="meter-h">Pay per site, not per pageview.</h2>
   <p class="intro">Most banners charge more as your traffic grows, and the biggest one just raised its prices by a quarter. A banner costs about the same to run on a quiet blog as on a busy shop, so Gladnod charges the same too.</p>
-  <div class="meter">
+  <div class="price-meter">
     <div>
       <h3>Typical banner pricing</h3>
       <div class="big">$10+ <small>a month, per domain</small></div>
@@ -138,40 +262,69 @@ export function landing(env: Env, user: SessionUser | null) {
       <p class="src">Prices as published by CookieYes and Cookiebot, December 2026.</p>
     </div>
     <div>
-      <h3>Gladnod</h3>
+      <h3>Gladnod${beta ? ', after the beta' : ''}</h3>
       <div class="big">€4 <small>(≈ $4.70) a month, per site</small></div>
       <ul>
         <li>No page or pageview limits.</li>
-        <li>Consent log, scanner and all languages included.</li>
+        <li>Consent log, scanner, cookie policy and all languages included.</li>
         <li>Agencies: up to 50 sites for €39 (about $45) a month.</li>
       </ul>
     </div>
   </div>
+  <h3 class="cmp-title">How Gladnod compares</h3>
+  <div class="table-scroll"><table class="compare-table">
+    <thead><tr><th scope="col"></th><th scope="col">Gladnod</th><th scope="col">Cookiebot</th><th scope="col">CookieYes</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Price is based on</th><td><b>Number of sites only</b></td><td>Number of subpages, per domain</td><td>Monthly pageviews, per domain, plus overage</td></tr>
+      <tr><th scope="row">Google Consent Mode v2</th><td>Yes, on by default</td><td>Yes</td><td>Yes</td></tr>
+      <tr><th scope="row">Cookie scanner and consent log</th><td>Yes, in every plan</td><td>Yes</td><td>Yes</td></tr>
+      <tr><th scope="row">Cookie policy from the scan</th><td>Yes, hosted or inside your page</td><td>Cookie declaration</td><td>Cookie policy generator</td></tr>
+      <tr><th scope="row">IAB TCF v2.2 (for AdSense and ad networks)</th><td>Not yet</td><td>Yes</td><td>Yes</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted small">From their public pricing and feature pages, December 2026. Need TCF for personalised AdSense ads in Europe? Gladnod isn’t the right fit yet. More detail: <a href="/alternatives/cookiebot">Cookiebot alternative</a> · <a href="/alternatives/cookieyes">CookieYes alternative</a> · <a href="/alternatives">all comparisons</a>.</p>
 </div></section>
 
-<section class="section tight-top" aria-labelledby="steps-h"><div class="wrap">
-  <h2 id="steps-h">Live in three steps.</h2>
-  <ol class="steps">
-    <li><h3>Add your site</h3><p>Type your domain. Gladnod sets up a banner with sensible EU defaults that you can restyle with a live preview.</p></li>
-    <li><h3>Paste one line</h3><p>Put it first in your page’s <code>&lt;head&gt;</code>, so Consent Mode is set before any tag loads.</p>
-      <code class="snippet">&lt;script src="https://gladnod.cc/s/yoursite.js"&gt;&lt;/script&gt;</code></li>
-    <li><h3>Scan and switch off trackers</h3><p>The scanner lists the services it finds. Change <code>type</code> on their scripts to <code>text/plain</code> and they wait for consent.</p></li>
-  </ol>
-</div></section>
+${beta ? betaSection() : pricingSection()}
 
-<section class="section yolk" aria-labelledby="feat-h"><div class="wrap">
-  <h2 id="feat-h">Everything a banner owes you.</h2>
-  <p class="intro">No add-ons and no “premium” tier for the parts the law asks for.</p>
-  <ul class="checklist">
-    ${FEATURES.map(([t, d]) => html`<li>${TICK}<div><h3>${t}</h3><p>${d}</p></div></li>`)}
+<section class="section yolk" aria-labelledby="tools-h"><div class="wrap">
+  <h2 id="tools-h">Check your site first. Free, no account.</h2>
+  <p class="intro">Our free tools work on any website, including the one you run now.</p>
+  <ul class="home-tools">
+    <li><a href="/scanner"><h3>Cookie scanner</h3><p>Which trackers and cookies a site loads, and whether a banner is in place.</p></a></li>
+    <li><a href="/consent-mode-checker"><h3>Consent Mode v2 checker</h3><p>Whether Google’s tags get consent signals before they fire.</p></a></li>
+    <li><a href="/cookies"><h3>Cookie directory</h3><p>What _ga, _fbp and other common cookies do, and how long they last.</p></a></li>
+    <li><a href="/migrate"><h3>Switching guides</h3><p>Move from Cookiebot, CookieYes, Complianz or iubenda, with a markup converter.</p></a></li>
   </ul>
 </div></section>
 
-${billingOn(env) ? pricingSection() : betaSection()}
+<section class="section" aria-labelledby="trust-h"><div class="wrap">
+  <h2 id="trust-h">A consent tool should collect less, not more.</h2>
+  <ul class="checklist">
+    <li>${TICK}<div><h3>No IP addresses</h3><p>The consent log keeps a random consent ID, the choice, the time, the country and the browser family. That’s all.</p></div></li>
+    <li>${TICK}<div><h3>Data stored in the EU</h3><p>Accounts and consent logs live in Cloudflare’s EU storage. We act as your processor under our <a href="/legal/dpa">DPA</a>.</p></div></li>
+    <li>${TICK}<div><h3>No tracking on our own site</h3><p>gladnod.cc sets no tracking cookies. The banner you see here is Gladnod itself, running live.</p></div></li>
+    <li>${TICK}<div><h3>Guarded accounts</h3><p>Peppered password hashes, strict session cookies, email confirmation, rate limits and bot traps. <a href="/security">How we secure Gladnod</a>.</p></div></li>
+  </ul>
+</div></section>
 
-<section class="section tight-top" aria-labelledby="faq-h"><div class="wrap">
+<section class="section yolk" aria-labelledby="honest-h"><div class="wrap honest">
+  <div>
+    <h2 id="honest-h">Who’s behind it, and what it doesn’t do yet.</h2>
+    <p>Gladnod is a young, independent product of ${LEGAL.companyName}, a company registered in the Czech Republic. It launched as a public beta in December 2026. Every change goes into the public <a href="/changelog">changelog</a>.</p>
+    <p><a class="btn" href="/about">About Gladnod</a></p>
+  </div>
+  <ul class="plain-list">
+    <li><b>No IAB TCF yet.</b> Sites that show personalised AdSense, Ad Manager or AdMob ads in Europe need a Google-certified banner with TCF. For Google Ads and Analytics, Consent Mode v2 is what counts.</li>
+    <li><b>No privacy policy generator.</b> We write your cookie policy, not your full privacy policy.</li>
+    <li><b>Not legal advice.</b> Gladnod gives you the tools; you choose the categories and texts that fit your site.</li>
+  </ul>
+</div></section>
+
+<section class="section" aria-labelledby="faq-h"><div class="wrap">
   <h2 id="faq-h">Questions people ask.</h2>
-  <div class="faq">${FAQ.map(([q, a]) => html`<details><summary>${q}</summary>${a}</details>`)}</div>
+  <div class="faq">${[...FAQ, ...HOME_FAQ].map(([q, a]) => html`<details><summary>${q}</summary>${a}</details>`)}</div>
+  <p class="more-link">More answers on the <a href="/faq">FAQ page</a>.</p>
 </div></section>
 
 <section class="section yolk cta-band"><div class="wrap">
