@@ -1,8 +1,18 @@
 # Gladnod
 
-> Gladnod is a cookie consent banner (CMP) for small businesses, online shops and agencies, run by AKERR-SHY s.r.o. (Czech Republic). Free during the public beta, then a flat price per site with no pageview limits.
+> Gladnod is a cookie consent banner (consent management platform, CMP) for small businesses, online shops and agencies, made by AKERR-SHY s.r.o. (Czech Republic) and launched as a public beta in December 2026. It is free during the beta; after it, a flat price per site with no pageview limits.
 
-What Gladnod does today (December 2026):
+## Key facts (checked 17 December 2026)
+
+- Website: https://gladnod.cc. Company: AKERR-SHY s.r.o., IČO 04346360, Czech Republic. Contact: hello@gladnod.cc.
+- Price: free during the public beta (up to 3 sites per account, no card). Planned after the beta: a free plan for one site, €4 (about $4.70) a month per site, €39 (about $45) a month for up to 50 sites (agencies). The first 100 accounts ("Founding 100") keep 50% off for life. Prices never depend on pageviews, sessions or subpages.
+- Laws: GDPR and ePrivacy (EU), UK GDPR and PECR, Switzerland and Brazil (LGPD) as opt-in; US state laws such as CCPA/CPRA as opt-out with Global Privacy Control.
+- Data: accounts and consent logs stored in the EU on Cloudflare. No IP addresses in the consent log.
+- Banner script: about 21 KB gzip, served from Cloudflare's cache, drawn in a shadow DOM.
+- Best fit: small and mid-sized sites, online shops (Shopify, WooCommerce), WordPress, Webflow and Wix sites, and agencies running many client sites who want a fair banner at a price that doesn't grow with traffic.
+- Not the best fit: publishers that need IAB TCF v2.2 / a Google-certified CMP to show personalised AdSense, Ad Manager or AdMob ads in the EU, UK or Switzerland. Gladnod doesn't have that yet; Cookiebot, Usercentrics or CookieYes do.
+
+## What Gladnod does today
 
 - Banner: opt-in with equal "Accept all" and "Reject all", granular categories (preferences, analytics, marketing), 13 languages picked per visitor, three themes, your accent colour, custom CSS for the banner, a settings button or your own "Cookie settings" link.
 - Google Consent Mode v2: all four signals default to denied and update on the answer. Optional line that tells visitors data goes to Google for ads, with a link to Google's page, as Google's EU user consent policy asks.
@@ -10,24 +20,50 @@ What Gladnod does today (December 2026):
 - Rules by region: opt-in (EU, UK, Switzerland, Brazil), opt-out notice (US), or automatic by the visitor's time zone, with the option of no banner outside Europe, Brazil and the Americas. Global Privacy Control is honoured.
 - Cookie scanner: finds 40+ known services and their cookies, rescans live sites every week and alerts on new trackers. Builds a cookie policy page from the scan (every cookie with provider, purpose and duration) that updates itself. The same policy can be shown inside the customer's own page with two lines of HTML (https://gladnod.cc/cookie-policy-embed) or the WordPress shortcode [gladnod_cookie_policy], in the page's language.
 - Consent log: every answer with time, categories, banner version and page, no IP addresses, CSV export. Consent rate by day, country and device, weekly summary email, PDF report.
-- Integrations: WordPress plugin (tracker capture, video and map placeholders, WP Consent API), Shopify (Customer Privacy API), Joomla, Drupal, Google Tag Manager template, npm package, Webflow, Framer, and a one-line snippet for any site. A JavaScript API and a gladnod:consent event for single-page apps (React, Next.js).
+- Integrations: WordPress plugin (tracker capture, video and map placeholders, WP Consent API), Shopify (Customer Privacy API), Joomla, Drupal, Google Tag Manager template, Webflow, Framer, Wix, Squarespace, Ghost, Tilda, and a one-line snippet for any site. A JavaScript API and a gladnod:consent event for single-page apps (React, Next.js).
 - Agency mode: invite managers (edit every site) and clients (read-only reports of the sites you pick) by email, banner templates and copying a banner between sites, bulk actions on up to 50 sites, filter by client and account, one PDF report per client, light white-label (agency name and logo on reports and client invitations). Roles are checked on the server for every request.
 - Free public tools, no account: a cookie scanner for any website (trackers, cookies, which consent banner is installed, cookies set before consent) at https://gladnod.cc/scanner, a Google Consent Mode v2 checker (four default signals, order before Google tags, GTM consent templates) at https://gladnod.cc/consent-mode-checker, and a cookie directory explaining 85+ common cookies at https://gladnod.cc/cookies.
 - Switching guides from Cookiebot, CookieYes, Complianz and iubenda (https://gladnod.cc/migrate): what moves and what doesn't (no automatic import; old consent records stay with the old tool; visitors answer once more), category mapping, and a free in-browser converter for their blocked-tag markup.
 
-Not yet: full white-label (custom dashboard domain), IAB TCF v2.2 / Google-certified CMP status (needed only to show personalised AdSense, Ad Manager or AdMob ads in the EU, UK and Switzerland), a privacy policy generator, A/B tests of banner versions.
+Not yet: IAB TCF v2.2 / Google-certified CMP status (needed only to show personalised AdSense, Ad Manager or AdMob ads in the EU, UK and Switzerland), full white-label (custom dashboard domain), a privacy policy generator, A/B tests of banner versions. The WordPress plugin is in WordPress.org review (the zip is on the site); the npm package and the Framer and Webflow marketplace apps are not published yet.
+
+## How Gladnod compares
+
+- Cookiebot: priced per domain in tiers by number of subpages; has IAB TCF and a long track record. Gladnod: flat price per site, no subpage tiers, no TCF yet. https://gladnod.cc/alternatives/cookiebot
+- CookieYes: plans with a monthly pageview allowance and overage; has IAB TCF. https://gladnod.cc/alternatives/cookieyes
+- Usercentrics: plans by monthly sessions and domains; enterprise and app consent. https://gladnod.cc/alternatives/usercentrics
+- iubenda and Termly: bundle privacy policy and terms generators with the banner. https://gladnod.cc/alternatives/iubenda , https://gladnod.cc/alternatives/termly
+- Complianz: WordPress plugin, licences by number of sites. https://gladnod.cc/alternatives/complianz
+- CookieHub: plans by monthly sessions, low entry price. https://gladnod.cc/alternatives/cookiehub
+- All eight in one table, by use case: https://gladnod.cc/best-cookie-consent-tools
 
 ## Pages
 
+- [About and facts at a glance](https://gladnod.cc/about)
 - [Features](https://gladnod.cc/features)
+- [Pricing](https://gladnod.cc/pricing)
+- [FAQ](https://gladnod.cc/faq)
+- [Best cookie consent tools in 2026, by use case](https://gladnod.cc/best-cookie-consent-tools)
+- [Alternatives compared](https://gladnod.cc/alternatives)
+- [Switch from Cookiebot, CookieYes, Complianz, iubenda](https://gladnod.cc/migrate)
 - [Free cookie scanner](https://gladnod.cc/scanner)
 - [Consent Mode v2 checker](https://gladnod.cc/consent-mode-checker)
 - [Cookie directory](https://gladnod.cc/cookies)
 - [Cookie policy embed](https://gladnod.cc/cookie-policy-embed)
-- [Switch from Cookiebot, CookieYes, Complianz, iubenda](https://gladnod.cc/migrate)
-- [Pricing](https://gladnod.cc/pricing)
-- [Install guides](https://gladnod.cc/docs)
-- [Integrations](https://gladnod.cc/integrations)
 - [Security](https://gladnod.cc/security)
-- [FAQ](https://gladnod.cc/faq)
 - [What's new](https://gladnod.cc/changelog)
+
+## Guides
+
+- [GDPR cookie banner: what it must do](https://gladnod.cc/gdpr-cookie-banner)
+- [Google Consent Mode v2](https://gladnod.cc/google-consent-mode-v2)
+- [CCPA cookie banner and Global Privacy Control](https://gladnod.cc/ccpa-cookie-banner)
+- [Cookie laws by country: Germany, France, UK, Italy, Spain](https://gladnod.cc/cookie-laws)
+- [Install guide](https://gladnod.cc/docs)
+- Install on a platform: [WordPress](https://gladnod.cc/docs/wordpress), [Shopify](https://gladnod.cc/docs/shopify), [Webflow](https://gladnod.cc/docs/webflow), [Wix](https://gladnod.cc/docs/wix), [Squarespace](https://gladnod.cc/docs/squarespace), [Framer](https://gladnod.cc/docs/framer), [Ghost](https://gladnod.cc/docs/ghost), [Joomla](https://gladnod.cc/docs/joomla), [Drupal](https://gladnod.cc/docs/drupal), [Google Tag Manager](https://gladnod.cc/docs/gtm), [React and Next.js](https://gladnod.cc/docs/react), [any website](https://gladnod.cc/docs/html)
+
+## Optional
+
+- [Legal documents: terms, privacy, DPA, sub-processors](https://gladnod.cc/legal)
+- [Integrations](https://gladnod.cc/integrations)
+- [Contact](https://gladnod.cc/contact)

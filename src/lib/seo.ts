@@ -10,6 +10,11 @@ export const organization = (env: Env) => ({
   name: env.APP_NAME,
   url: abs(env, '/'),
   logo: abs(env, '/logo-512.png'),
+  description: 'Gladnod makes a cookie consent banner (CMP) with a flat price per site, run by AKERR-SHY s.r.o. in the Czech Republic.',
+  foundingDate: '2026-12',
+  areaServed: 'Worldwide',
+  // Official profiles only: AI assistants and search engines use these to tie mentions to one entity.
+  sameAs: ['https://mastodon.social/@gladnod', 'https://bsky.app/profile/gladnod.bsky.social'],
 });
 
 export const website = (env: Env) => ({

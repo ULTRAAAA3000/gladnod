@@ -384,11 +384,51 @@ ${cta(env)}
 <ul>
 ${RIVALS.map((r) => html`<li><a href="/alternatives/${r.slug}"><b>${r.name} alternative</b></a>: ${r.model}</li>`)}
 </ul>
+<p>Choosing from scratch? See the <a href="/best-cookie-consent-tools">best cookie consent tools in 2026, by use case</a>, with all eight in one table.</p>
 <h2>What every Gladnod site gets</h2>
 <table class="compare"><tbody>${gladnodColumn(env).map(([k, v]) => html`<tr><td>${k}</td><td>${v}</td></tr>`)}</tbody></table>
 ${cta(env)}`,
   },
   ...Object.fromEntries(RIVALS.map((r) => [`/alternatives/${r.slug}`, rivalTopic(r)])),
+  '/best-cookie-consent-tools': {
+    h1: 'Best cookie consent tools in 2026, by use case',
+    title: 'Best cookie consent tools 2026: 8 compared by use case',
+    description: 'Which cookie consent banner fits your site in 2026: Cookiebot, CookieYes, Usercentrics, iubenda, Complianz, Termly, CookieHub and Gladnod compared on pricing, traffic limits and IAB TCF.',
+    crumb: 'Best cookie consent tools', parent: ['Alternatives', '/alternatives'],
+    body: (env) => html`
+<p class="lede"><b>Short answer:</b> if you show personalised AdSense or Ad Manager ads in Europe, pick a tool with IAB TCF, such as Cookiebot, Usercentrics or CookieYes. For a WordPress-only site, Complianz runs inside wp-admin. For legal documents and the banner from one vendor, iubenda or Termly. For a flat price per site with no traffic limits, especially across many sites or as an agency, Gladnod. We make Gladnod, so weigh our pick with that in mind: every other tool’s facts below come from its own pricing page.</p>
+<h2>The tools side by side</h2>
+<table class="compare"><thead><tr><th>Tool</th><th>Price grows with</th><th>IAB TCF v2.2</th><th>Best for</th></tr></thead><tbody>
+<tr><td><b>Gladnod</b></td><td>Number of sites only, no traffic limits</td><td>Not yet</td><td>Small businesses, online shops and agencies who want a fair banner at a flat price per site</td></tr>
+${RIVALS.map((r) => html`<tr><td><a href="/alternatives/${r.slug}"><b>${r.name}</b></a></td><td>${r.limits}</td><td>${r.col?.[10] ?? 'Yes'}</td><td>${r.fit}</td></tr>`)}
+</tbody></table>
+<p class="muted">Rival details as published on their websites, December 2026; prices change, so check: ${RIVALS.map((r, i) => html`${i ? ' · ' : ''}<a href="${r.pricingUrl}" rel="nofollow noopener" target="_blank">${r.name}</a>`)}.</p>
+<h2>How to choose in four questions</h2>
+<ol>
+  <li><b>Do you show personalised Google ads (AdSense, Ad Manager, AdMob) to visitors in the EU, UK or Switzerland?</b> Then Google requires a certified banner with IAB TCF. If you only advertise (Google Ads, GA4, Meta), you need Google Consent Mode v2, not TCF.</li>
+  <li><b>How much traffic, and how many sites?</b> Tools priced by pageviews, sessions or subpages cost more as you grow. With many sites or spiky traffic, a flat price per site is easier to plan.</li>
+  <li><b>Which platform?</b> All of these work on any website with a script tag. Check for a plugin or app for your platform: WordPress, Shopify, Webflow, Wix and others.</li>
+  <li><b>Do you also want generated privacy policies and terms?</b> iubenda and Termly bundle them. Most banner-only tools, Gladnod included, build a cookie policy from a scan but not a full privacy policy.</li>
+</ol>
+<h2>What any cookie banner must do in 2026</h2>
+<ul>
+  <li>“Reject all” on the first screen, as easy to find and press as “Accept all”. European regulators fine sites for hiding it.</li>
+  <li>Hold back analytics and marketing scripts until the visitor agrees, not just show a notice.</li>
+  <li>Set Google Consent Mode v2 to denied by default if you use Google tags in Europe.</li>
+  <li>Keep a record of each answer, so you can prove consent.</li>
+  <li>Honour Global Privacy Control for visitors from US states that require it, such as California.</li>
+</ul>
+<p>Check what your current banner does, and which cookies your site sets before anyone answers, with the free <a href="/scanner">cookie scanner</a> and <a href="/consent-mode-checker">Consent Mode v2 checker</a>. No account needed.</p>
+<h2>How we made this list</h2>
+<p>We read each vendor’s own pricing and feature pages in December 2026 and kept only facts we could check there. We left out features we couldn’t confirm. Gladnod is our product; where others are ahead, such as IAB TCF and a long track record, we say so. Spotted something out of date? Write to us via the <a href="/contact">contact page</a>.</p>
+${cta(env)}`,
+    faq: [
+      ['What is the best cookie consent tool for a small business?', html`<p>One with an equal “Reject all”, script blocking, Google Consent Mode v2 and a consent log, at a price that doesn’t jump with traffic. Gladnod, CookieHub and the free tiers of CookieYes and Termly are common picks; the free tiers have traffic or banner-view limits.</p>`],
+      ['Which cookie banner is cheapest for many sites or agencies?', html`<p>One priced per site with no traffic limits. Gladnod charges one flat price per site whatever the traffic, with an agency plan for up to 50 sites; see <a href="/pricing">pricing</a>. Tools priced by pageviews or sessions usually cost more once traffic grows.</p>`],
+      ['Do I need an IAB TCF cookie banner?', html`<p>Only to show personalised ads from Google AdSense, Ad Manager or AdMob, or other TCF ad networks, to visitors in the EU, UK or Switzerland. Advertisers using Google Ads or Google Analytics need Consent Mode v2, which most tools, Gladnod included, provide.</p>`],
+      ['Is a free cookie banner enough for GDPR?', html`<p>It can be, if it actually blocks non-essential cookies before consent, offers “Reject all” as clearly as “Accept all” and keeps a record of answers. A banner that only says “we use cookies” is not enough.</p>`],
+    ],
+  },
   '/cookie-laws': {
     h1: 'Cookie laws by country',
     title: 'Cookie consent laws by country: EU, UK, Germany, France',
@@ -413,6 +453,7 @@ export function topicPage(env: Env, user: SessionUser | null, path: string) {
   return proseShell(env, user, t.h1, html`
 <nav class="muted" aria-label="Breadcrumb"><a href="/">Home</a>${t.parent ? html` / <a href="${t.parent[1]}">${t.parent[0]}</a>` : ''} / ${t.crumb}</nav>
 <h1>${t.h1}</h1>
+<p class="muted updated">Updated <time datetime="${CONTENT_UPDATED}">${new Date(`${CONTENT_UPDATED}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}</time></p>
 ${t.body(env)}
 ${t.faq ? html`<h2>Questions</h2><div class="faq">${t.faq.map(([q, a]) => html`<details><summary>${q}</summary>${a}</details>`)}</div>` : ''}`, t.description, undefined, {
     path,
