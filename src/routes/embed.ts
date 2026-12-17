@@ -132,6 +132,24 @@ embed.get('/api/v1/c.js', async (c) => {
   return c.body('/**/', 200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store', 'X-Gladnod-Status': String(res.status) });
 });
 
+/**
+ * Which site a beacon came from. Origin, then Referer: a browser sets both and pages can't change
+ * them ("attested"). Origin "null" (sandboxed frame, no-referrer policy) says nothing, so Referer
+ * still counts then. Only with neither does the page's own hostname (hn) apply, unattested.
+ */
+export function beaconHost(origin: string | undefined, referer: string | undefined, hn: unknown): { host: string; attested: boolean } {
+  for (const h of [origin, referer]) {
+    if (!h || h === 'null') continue;
+    try {
+      const u = new URL(h);
+      if ((u.protocol === 'https:' || u.protocol === 'http:') && u.hostname) return { host: u.hostname.toLowerCase(), attested: true };
+    } catch { /* not a URL */ }
+    return { host: '', attested: false }; // a header that isn't a web origin: refuse rather than fall back to hn
+  }
+  if (typeof hn === 'string' && /^[a-z0-9.-]{1,253}$/i.test(hn)) return { host: hn.toLowerCase(), attested: false };
+  return { host: '', attested: false };
+}
+
 async function saveConsent(c: Context<AppEnv>, raw: string): Promise<Response> {
   const done = () => c.body(null, 204);
   if (await limited(c, 'RL_CONSENT', 'consent')) return c.body(null, 429);
@@ -150,22 +168,27 @@ async function saveConsent(c: Context<AppEnv>, raw: string): Promise<Response> {
   const siteFlooded = await limited(c, 'RL_SITE', 'site', site.id);
 
   // The beacon must come from the customer's own domain (or one they listed).
-  // Sites with Referrer-Policy: no-referrer send "Origin: null"; then the page's own hostname is used.
-  let host = '';
-  try { host = new URL(c.req.header('Origin') || c.req.header('Referer') || '').hostname; } catch { /* missing or "null" */ }
-  if (!host && typeof b.hn === 'string' && /^[a-z0-9.-]{1,253}$/i.test(b.hn)) host = b.hn.toLowerCase();
+  const { host, attested } = beaconHost(c.req.header('Origin'), c.req.header('Referer'), b.hn);
   const domains = [site.domain, ...JSON.parse(site.extra_domains || '[]')];
   if (!host || !domains.some((d: string) => hostMatches(host, d))) {
-    c.executionCtx.waitUntil(noteRejected(c.env, site.id, host));
+    // Only a host the browser named is shown to the owner ("add it if it's yours"). The page's own
+    // claim (hn) is attacker-chosen text, so for it the dashboard only learns that an answer was refused.
+    c.executionCtx.waitUntil(noteRejected(c.env, site.id, attested ? host : ''));
     return c.body(null, 403);
   }
+  // No Origin or Referer (Referrer-Policy: no-referrer, sandboxed frames, script beacon): the domain is
+  // only the page's word. Browsers can't fake Origin, so this is the one way a page on another
+  // site could make its visitors' browsers report for this site. Such answers are counted and logged
+  // (real sites with no-referrer need their proof of consent), under a tight per-site cap, and they
+  // never change shared data: no cookie names (cookie list, public policy page), no install method.
+  if (!attested && await limited(c, 'RL_UNVERIFIED', 'unverified', site.id)) return c.body(null, 429);
 
   const t = now();
   const db = c.env.DB;
   const cookieStmts = [];
   // Cookie names the visitor's browser holds for this site (names only, never values).
   let room = 0;
-  if (Array.isArray(b.ck) && b.ck.length && !siteFlooded) {
+  if (attested && Array.isArray(b.ck) && b.ck.length && !siteFlooded) {
     const known = await db.prepare(`SELECT COUNT(*) AS n FROM cookies WHERE site_id = ? AND source = 'browser'`).bind(site.id).first<{ n: number }>();
     room = MAX_BROWSER_COOKIES - (known?.n ?? 0);
   }
@@ -180,6 +203,7 @@ async function saveConsent(c: Context<AppEnv>, raw: string): Promise<Response> {
   }
   // Follow-up beacon with cookies that scripts set after consent.
   if (b.o === 1) {
+    if (!attested) return done();
     if (cookieStmts.length) await db.batch(cookieStmts);
     return done();
   }
@@ -220,8 +244,8 @@ async function saveConsent(c: Context<AppEnv>, raw: string): Promise<Response> {
       typeof b.h === 'string' ? b.h.slice(0, 16) : null, Number.isInteger(b.r) ? b.r : site.revision, url || null,
       String((c.req.raw as any).cf?.country || '').slice(0, 2) || null, browserOf(ua), t));
   }
-  const via = VIAS.includes(b.via) ? b.via : null;
-  const pf = PLATFORMS.includes(b.pf) ? b.pf : null;
+  const via = attested && VIAS.includes(b.via) ? b.via : null;
+  const pf = attested && PLATFORMS.includes(b.pf) ? b.pf : null;
   const moved = (via && via !== site.via) || (pf && pf !== site.platform);
   if (moved || !site.last_seen_at || site.last_seen_at < t - 3600_000) {
     stmts.push(db.prepare('UPDATE sites SET last_seen_at = ?, via = COALESCE(?, via), platform = COALESCE(?, platform) WHERE id = ?').bind(t, via, pf, site.id));

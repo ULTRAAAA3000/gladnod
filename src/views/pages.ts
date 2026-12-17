@@ -381,6 +381,13 @@ export const CHANGELOG: { date: string; iso: string; title: string; items: strin
     ],
   },
   {
+    date: '17 December 2026', iso: '2026-12-17', title: 'Answers only count from your own site',
+    items: [
+      'Pages on other websites can no longer make their visitors report fake answers, cookies or install details for your site. We trust what the browser says about where an answer came from, not what the page claims.',
+      'Sites with a strict no-referrer policy keep working: their answers are still counted and logged, but they can’t add cookies to your cookie list or policy page.',
+    ],
+  },
+  {
     date: '17 December 2026', iso: '2026-12-17', title: 'Free cookie scanner and Consent Mode checker for any site',
     items: [
       'A free cookie scanner anyone can use without an account: enter a website and see its trackers, cookies, cookies set on the first visit and which consent banner it uses.',
