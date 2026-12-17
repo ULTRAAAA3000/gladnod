@@ -13,6 +13,7 @@ export const FEATURES: [string, string][] = [
   ['Trackers wait for a yes', 'Scripts and iframes you mark with data-gn stay switched off until the visitor allows their category.'],
   ['Known trackers held back for you (beta)', 'One switch holds back Meta Pixel, Hotjar, Clarity, LinkedIn, TikTok and more until consent, with no code changes.'],
   ['Google Consent Mode v2', 'Sends the four consent signals Google Ads and Analytics need in the EU, before any tag fires.'],
+  ['Microsoft UET and Clarity consent', 'Passes the visitor’s choice to Microsoft Advertising (UET consent mode) and Microsoft Clarity (Consent API v2).'],
   ['Global Privacy Control', 'Honours the GPC browser signal that 12 US states now require, and records that it did.'],
   ['A consent log you can show', 'Every answer with time, categories, banner version and page. No IP addresses. Export to CSV.'],
   ['Cookie scanner with weekly rescans', 'Finds 40+ known services on your pages, rescans every week and tells you when a new tracker shows up.'],
@@ -31,6 +32,7 @@ export const FAQ: [string, H][] = [
   ['What happens to my analytics when people click Reject?', html`<p>Tags that you block simply don’t load. With Google Consent Mode on, Google tags send cookieless pings instead, which Google uses to model the missing conversions.</p>`],
   ['Does it work with WordPress, Shopify, Webflow or Wix?', html`<p>Yes. Paste the one-line snippet into the site’s header settings or theme. On WordPress you can use <a href="/docs#wordpress">our plugin</a> instead. A Shopify app is on the way.</p>`],
   ['Does Gladnod block trackers and write a cookie policy?', html`<p>Yes. Scripts and embeds you mark wait for consent, and one switch holds back known trackers such as Meta Pixel, Hotjar and Clarity without code changes (beta). Videos and maps show a placeholder until the visitor allows them. The scanner checks your pages every week and builds a cookie policy page with every cookie, its provider, purpose and duration.</p>`],
+  ['Does it work with Microsoft Ads (UET) and Clarity?', html`<p>Yes. Gladnod sends Microsoft’s UET consent mode and Clarity’s Consent API v2 signals, denied until the visitor agrees, so Microsoft Advertising and Clarity follow the visitor’s choice. Clarity needs this signal for visitors in the EEA, UK and Switzerland.</p>`],
   ['Is it IAB TCF certified?', html`<p>Not yet. To show personalised Google AdSense, Ad Manager or AdMob ads in the EU, UK or Switzerland you need a Google-certified banner with TCF. For Google Ads, Analytics and everything else, Consent Mode v2 is what counts, and Gladnod sends it.</p>`],
 ];
 
@@ -387,6 +389,12 @@ export function docsPage(env: Env, user: SessionUser | null) {
 <tr><td>Preferences</td><td>functionality_storage, personalization_storage</td></tr>
 <tr><td>Necessary</td><td>security_storage (always granted)</td></tr></tbody></table>
 
+<h3 id="microsoft">Microsoft UET and Clarity</h3>
+<p>On by default, like Consent Mode. Gladnod sends Microsoft Advertising’s UET consent mode (<code>ad_storage</code>) and Microsoft Clarity’s Consent API v2 (<code>ad_Storage</code>, <code>analytics_Storage</code>) as <em>denied</em> before your tags load, and updates them when the visitor answers. Keep the Gladnod snippet above the UET and Clarity tags. Nothing is sent to Microsoft by Gladnod itself: it only fills the queues that Microsoft’s own tags read.</p>
+<table><thead><tr><th>Gladnod category</th><th>Microsoft signal</th></tr></thead><tbody>
+<tr><td>Marketing</td><td>UET ad_storage, Clarity ad_Storage</td></tr>
+<tr><td>Analytics</td><td>Clarity analytics_Storage</td></tr></tbody></table>
+
 <h2 id="reopen">4. Let visitors change their mind</h2>
 <p>A small round button with the Nod stays in the corner after the visitor answers. You can turn it off and use your own link instead, for example in the footer. Any element with <code>data-gn-open</code> opens the settings:</p>
 <pre><code>&lt;a href="#" data-gn-open&gt;Cookie settings&lt;/a&gt;</code></pre>
@@ -432,7 +440,8 @@ window.addEventListener('gladnod:consent', (e) =&gt; console.log(e.detail));</co
   <li><b>Client:</b> sees only the sites you tick, read only: consent rate, charts, countries, devices and the PDF report. No consent records and no settings.</li>
 </ul>
 <p>Give each site a <b>client name</b> (when you add it, or under the site’s <b>Settings</b>), then filter the sites list by client and open <b>Report for …</b> to print one PDF for that client. Under <b>Settings → Client and banner copies</b> you can copy another site’s banner or save this one as a template. To change many sites at once, tick them in the sites list and pick an action: apply a template, copy a banner, set the client name, ask every visitor again or republish. Copies take everything except the privacy policy link, which stays with each site.</p>
-<p><b>White-label:</b> under Team, add your agency’s name and logo and switch it on. PDF reports and the invitations you send to clients then show your brand instead of Gladnod’s. The banner on your sites doesn’t change.</p>`, DOCS_DESC, undefined, {
+<p><b>White-label:</b> under Team, add your agency’s name and logo and switch it on. PDF reports, the invitations you send to clients and their weekly emails then show your brand instead of Gladnod’s. The banner on your sites doesn’t change.</p>
+<p><b>Weekly email to clients:</b> every client gets a short email each week with the consent rate and answers of the sites you picked for them, when there were answers. Turn it off under <b>Team → People</b>. Clients can unsubscribe from the email.</p>`, DOCS_DESC, undefined, {
     path: '/docs', fullTitle: `Install a GDPR cookie banner: setup guide | ${env.APP_NAME}`,
     jsonLd: [breadcrumbs(env, [['Home', '/'], ['Install guide', '/docs']]), article(env, '/docs', 'Install guide', DOCS_DESC, CONTENT_UPDATED)],
   });

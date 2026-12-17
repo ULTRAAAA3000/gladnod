@@ -24,7 +24,7 @@ export const TEMPLATES_MAX = 30;
 const SITES_PER_CLIENT = 100;
 
 const me = (c: Context<AppEnv>) => c.get('user')!;
-const ownerRow = (c: Context<AppEnv>) => c.env.DB.prepare('SELECT id, name, email, plan, email_verified, brand_name, brand_logo_at, brand_on FROM users WHERE id = ?').bind(me(c).id).first<any>();
+const ownerRow = (c: Context<AppEnv>) => c.env.DB.prepare('SELECT id, name, email, plan, email_verified, brand_name, brand_logo_at, brand_on, client_weekly FROM users WHERE id = ?').bind(me(c).id).first<any>();
 const inviteUrl = (c: Context<AppEnv>, token: string) => `${c.env.APP_URL.replace(/\/$/, '')}/invite#${token}`;
 
 /** Own sites only, from a list of ids someone sent. */
@@ -60,6 +60,7 @@ team.get('/', async (c) => {
     sites: sites.results,
     workspaces: ws.map((w) => ({ id: w.owner_id, name: w.brand_name || w.owner_name, role: w.role })),
     brand: { name: u.brand_name || '', on: Boolean(u.brand_on), logo: u.brand_logo_at ? `/api/team/brand/${u.id}/logo?v=${u.brand_logo_at}` : null },
+    clientWeekly: Boolean(u.client_weekly),
     templates: tpl.results.map((t) => ({ id: t.id, name: t.name, created_at: t.created_at, mine: t.owner_id === u.id, workspace: t.owner_id === u.id ? null : wsName.get(t.owner_id) || '' })),
     mailReady: mailReady(c.env),
   });
@@ -218,6 +219,17 @@ team.delete('/memberships/:owner', async (c) => {
     c.env.DB.prepare('DELETE FROM members WHERE owner_id = ? AND user_id = ?').bind(owner, me(c).id),
   ]);
   await audit(c.env, me(c).id, 'team.left', owner);
+  return c.json({ ok: true });
+});
+
+/* ---------- Weekly email to clients ---------- */
+
+team.put('/client-weekly', async (c) => {
+  const u = await ownerRow(c);
+  const b = await c.req.json<any>().catch(() => ({}));
+  if (typeof b.on !== 'boolean') return c.json({ error: 'Bad request.' }, 400);
+  await c.env.DB.prepare('UPDATE users SET client_weekly = ? WHERE id = ?').bind(b.on ? 1 : 0, u.id).run();
+  await audit(c.env, u.id, b.on ? 'client_weekly.on' : 'client_weekly.off');
   return c.json({ ok: true });
 });
 

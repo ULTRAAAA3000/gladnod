@@ -338,6 +338,38 @@ console.log('\nReview 2026-12-17: edge cases');
   await v.close();
 }
 
+console.log('Microsoft UET and Clarity consent');
+
+{
+  // Clarity's own snippet after ours: it keeps our stub (c[a]=c[a]||...) and its queue.
+  const CL = 'window.clarity=window.clarity||function(){(window.clarity.q=window.clarity.q||[]).push(arguments)};';
+  const v = await visit({ cfg: { ms: true }, head: `<script>${CL}</script>` });
+  const st = () => v.page.evaluate(() => ({ uet: JSON.parse(JSON.stringify(window.uetq || [])), cl: (window.clarity && window.clarity.q || []).map((a) => Array.from(a)) }));
+  const a = await st();
+  check(same(a.uet, ['consent', 'default', { ad_storage: 'denied' }]), 'opt-in: UET consent default is denied before an answer', JSON.stringify(a.uet));
+  check(same(a.cl, [['consentv2', { ad_Storage: 'denied', analytics_Storage: 'denied' }]]), 'opt-in: Clarity consentv2 denied before an answer', JSON.stringify(a.cl));
+  await v.click('accept');
+  const b = await st();
+  check(same(b.uet.slice(3), ['consent', 'update', { ad_storage: 'granted' }]), 'accept: UET update granted', JSON.stringify(b.uet));
+  check(same(b.cl.at(-1), ['consentv2', { ad_Storage: 'granted', analytics_Storage: 'granted' }]), 'accept: Clarity granted', JSON.stringify(b.cl));
+  check(!v.errors.length, 'no page errors', v.errors.join(' | '));
+  await v.close();
+}
+
+{
+  const v = await visit({ cfg: { ms: true }, cookie: { i: 'abc', r: 1, c: { p: 0, a: 1, m: 0 }, t: Date.now() } });
+  const s = await v.page.evaluate(() => ({ uet: JSON.parse(JSON.stringify(window.uetq || [])), cl: (window.clarity.q || []).map((a) => Array.from(a)) }));
+  check(same(s.uet.slice(0, 3), ['consent', 'default', { ad_storage: 'denied' }]) && same(s.cl[0], ['consentv2', { ad_Storage: 'denied', analytics_Storage: 'granted' }]), 'returning visitor: analytics only, Clarity analytics granted, ads denied', JSON.stringify(s));
+  await v.close();
+}
+
+{
+  const v = await visit({ cfg: { ms: false } });
+  const s = await v.page.evaluate(() => ({ uet: typeof window.uetq, cl: typeof window.clarity }));
+  check(s.uet === 'undefined' && s.cl === 'undefined', 'switched off: no uetq or clarity globals', JSON.stringify(s));
+  await v.close();
+}
+
 await browser.close();
 fs.rmSync(tmp, { recursive: true, force: true });
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }

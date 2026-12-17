@@ -356,6 +356,23 @@
       gtag('set', 'ads_data_redaction', true);
     }
 
+    /* Microsoft: UET consent mode (Microsoft Advertising) and the Clarity Consent API v2. Same idea as Google:
+       a default before the tags load, then an update when the visitor answers. Pushing to queues is harmless on
+       sites without these tags. The Clarity stub matches Clarity's own snippet, which keeps it and replays its queue. */
+    function msUet(kind, c) {
+      var q = w.uetq = w.uetq || [];
+      try { q.push('consent', kind, { ad_storage: c.marketing ? 'granted' : 'denied' }); } catch (e) { /* never break the host page */ }
+    }
+    function msClarity(c) {
+      if (typeof w.clarity !== 'function') w.clarity = function () { (w.clarity.q = w.clarity.q || []).push(arguments); };
+      try { w.clarity('consentv2', { ad_Storage: c.marketing ? 'granted' : 'denied', analytics_Storage: c.analytics ? 'granted' : 'denied' }); } catch (e) { /* never break the host page */ }
+    }
+    if (cfg.ms) {
+      var msDef = stored ? fromStored(stored) : defaults();
+      msUet('default', msDef);
+      msClarity(msDef);
+    }
+
     /* Optional: hold back known trackers (cfg.bl lists their script addresses by category) until the visitor
        allows the category. A held script is marked like one the site marked itself (type text/plain, data-gn),
        and activate() starts it later. Only external scripts are held: the stubs that the vendors' snippets
@@ -620,6 +637,7 @@
       current = c;
       if (gtm) { try { gtm(gcmState(c)); } catch (e) { /* never break the host page */ } }
       else if (cfg.gcm) gtag('consent', 'update', gcmState(c));
+      if (cfg.ms) { msUet('update', c); msClarity(c); }
       activate(c);
       emit();
       if (isNew && prev) {

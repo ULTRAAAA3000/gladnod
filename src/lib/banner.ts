@@ -19,6 +19,8 @@ export interface BannerConfig {
   categories: { preferences: boolean; analytics: boolean; marketing: boolean };
   policyUrl: string;
   gcm: boolean;
+  /** Microsoft UET consent mode (Microsoft Advertising) and Clarity Consent API v2 signals. */
+  ms: boolean;
   gpc: boolean;
   block: boolean;
   /** First layer says data is shared with Google for ads, with a link to Google's page (Google's EU user consent policy). */
@@ -34,7 +36,7 @@ export interface BannerConfig {
 
 export const DEFAULT_CONFIG: BannerConfig = {
   mode: 'optin', layout: 'box', position: 'left', theme: 'light', accent: '#1D1A5C', radius: 16, lang: 'auto', texts: {},
-  categories: { preferences: true, analytics: true, marketing: true }, policyUrl: '', gcm: true, gpc: true, block: false, google: false, elsewhere: 'notice', css: '', reopen: true, icon: true, expiryDays: 182,
+  categories: { preferences: true, analytics: true, marketing: true }, policyUrl: '', gcm: true, ms: true, gpc: true, block: false, google: false, elsewhere: 'notice', css: '', reopen: true, icon: true, expiryDays: 182,
 };
 
 const pick = <T extends string>(v: unknown, allowed: readonly T[], d: T): T => (allowed.includes(v as T) ? (v as T) : d);
@@ -82,6 +84,7 @@ export function sanitizeConfig(input: any): BannerConfig {
     categories: { preferences: bool(cat.preferences, true), analytics: bool(cat.analytics, true), marketing: bool(cat.marketing, true) },
     policyUrl,
     gcm: bool(i.gcm, d.gcm),
+    ms: bool(i.ms, d.ms),
     gpc: bool(i.gpc, d.gpc),
     block: bool(i.block, d.block),
     google: bool(i.google, d.google),

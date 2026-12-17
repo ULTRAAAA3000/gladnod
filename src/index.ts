@@ -38,7 +38,7 @@ import { LEGAL_DOCS } from './legal/common';
 import { acceptableUse, cookiePolicy, legalIndex, refundPolicy, subprocessorsPage } from './legal/more';
 import { reportPage } from './views/report';
 import { policyLogo, policyPage, policyThemeCss } from './lib/policy';
-import { weeklyMail } from './lib/weekly';
+import { weeklyMail, clientWeeklyData, clientWeeklyMail } from './lib/weekly';
 import { MAIL_KINDS, MAIL_LABEL, checkUnsubscribe, isMailKind, type MailKind } from './lib/notify';
 import { html } from 'hono/html';
 import { termsOfService } from './legal/terms';
@@ -258,7 +258,15 @@ app.get('/app/report', async (c) => {
 });
 // What this week's summary email would look like for the signed-in account.
 app.get('/app/account/weekly-preview', async (c) => {
-  const mail = await weeklyMail(c.env, c.get('user')!);
+  const user = c.get('user')!;
+  // ?ws=<agency id>: the weekly report this client gets from that agency. Otherwise the own summary, or for a
+  // client with no sites of their own, their first agency report.
+  const ws = c.req.query('ws');
+  let mail = ws ? null : await weeklyMail(c.env, user);
+  if (!mail) {
+    const cw = (await clientWeeklyData(c.env, user.id)).find((x) => !ws || x.ownerId === ws);
+    if (cw) mail = await clientWeeklyMail(c.env, user, cw);
+  }
   return c.html(mail?.html ?? '<!doctype html><meta charset="utf-8"><title>Weekly summary</title><p style="font:16px system-ui;padding:40px">No answers on your sites in the last two weeks, so there is no summary to send yet.</p>');
 });
 // Email opt-out: signed link from an email. GET asks, POST (also one-click from mail apps) turns that kind of email off. k is weekly (no k), alerts or tips.

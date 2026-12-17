@@ -42,6 +42,7 @@ const gladnodColumn = (env: Env): [string, string][] => [
   ['Rules by region', 'Yes: EU/UK/Brazil opt-in, US opt-out, optional no banner elsewhere'],
   ['Custom CSS', 'Yes'],
   ['IAB TCF v2.2', 'Not yet'],
+  ['Microsoft UET and Clarity consent', 'Yes, on by default'],
 ];
 
 interface Rival { name: string; slug: string; pricingUrl: string; model: string; limits: string; strengths: string; fit: string; /** Overrides for rows of the comparison table, by row index. */ col?: Record<number, string> }
@@ -104,7 +105,7 @@ function rivalTopic(r: Rival): Topic {
 <p class="lede">${r.name} is a capable consent tool. If its price or its limits don’t fit your sites, Gladnod covers what the law and Google ask for, at a flat price per site that doesn’t grow with your traffic.</p>
 <h2>How the two compare</h2>
 <table class="compare"><thead><tr><th></th><th>Gladnod</th><th>${r.name}</th></tr></thead><tbody>
-${gladnodColumn(env).map(([k, v], i) => html`<tr><td>${k}</td><td>${v}</td><td>${r.col?.[i] ?? [r.model, r.limits, 'Yes', 'Check their docs', 'Yes', 'Yes', 'Yes', 'Yes', 'Yes', 'Check their plans', 'Yes'][i]}</td></tr>`)}
+${gladnodColumn(env).map(([k, v], i) => html`<tr><td>${k}</td><td>${v}</td><td>${r.col?.[i] ?? [r.model, r.limits, 'Yes', 'Check their docs', 'Yes', 'Yes', 'Yes', 'Yes', 'Yes', 'Check their plans', 'Yes', 'Check their docs'][i]}</td></tr>`)}
 </tbody></table>
 <p class="muted">${r.name} details as published on its website, December 2026. Check <a href="${r.pricingUrl}" rel="nofollow noopener" target="_blank">${r.name}’s pricing page</a> for current numbers.</p>
 <h2>Where ${r.name} is ahead</h2>

@@ -41,6 +41,8 @@ async function load() {
     h('td', {}, h('button', { class: 'btn btn-small btn-quiet', type: 'button', onclick: () => cancelInvite(i) }, 'Cancel')))));
   $('#invites-empty').hidden = data.invites.length > 0;
 
+  $('#client-weekly').checked = data.clientWeekly;
+
   // White-label
   const f = $('#brand-form');
   f.elements.name.value = data.brand.name;
@@ -119,6 +121,12 @@ onSubmit(form, async () => {
 $('#inv-copy').addEventListener('click', (e) => copyText($('#inv-link').textContent, e.target));
 
 /* ---------- White-label ---------- */
+
+$('#client-weekly').addEventListener('change', async (e) => {
+  const on = e.target.checked;
+  try { await api('/api/team/client-weekly', { method: 'PUT', body: { on } }); toast(on ? 'Clients will get a weekly report.' : 'Weekly reports to clients are off.'); }
+  catch (err) { e.target.checked = !on; toast(err.message); }
+});
 
 const brandForm = $('#brand-form');
 brandForm.addEventListener('submit', async (e) => {
