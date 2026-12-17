@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import type { AppEnv, Env } from './env';
 import { isPublicEmbed, isSuperadmin, loadSession, rateLimit, requireUser, sameOrigin, securityHeaders } from './lib/security';
 import { dailyMaintenance } from './lib/maintenance';
@@ -107,6 +108,23 @@ app.use('*', async (c, next) => {
   }
 });
 app.use('*', securityHeaders);
+// Request bodies are capped before anything reads them (also when sent in chunks without a length), so a
+// 100 MB POST can't be pulled into the Worker's memory. Logo uploads carry a base64 image (200 KB + 40%);
+// webhooks and the consent beacon have their own small caps; everything else is small JSON.
+const BODY_MAX: [RegExp, number][] = [
+  [/^\/api\/v1\//, 8 * 1024],
+  [/^\/api\/sites\/[^/]+\/logo$|^\/api\/team\/brand\/logo$/, 400 * 1024],
+  [/^\/api\/billing\/paddle-webhook$/, 520 * 1024],
+  [/^\/shopify\/webhooks$/, 210 * 1024],
+  [/^\/api\/email\/resend-webhook$/, 70 * 1024],
+];
+app.use('*', async (c, next) => {
+  const m = c.req.method;
+  if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS') return next();
+  const path = new URL(c.req.url).pathname;
+  const max = BODY_MAX.find(([re]) => re.test(path))?.[1] ?? 128 * 1024;
+  return bodyLimit({ maxSize: max, onError: (c) => c.json({ error: 'Request too large.' }, 413) })(c, next);
+});
 app.use('*', sameOrigin);
 app.get('/healthz', (c) => c.json({ ok: true }));
 app.get('/.well-known/security.txt', (c) => c.text(securityTxt(c.env), 200, { 'Cache-Control': 'public, max-age=86400' }));

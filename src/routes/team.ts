@@ -91,12 +91,18 @@ team.post('/invites', rateLimit('RL_STRICT', 'invite'), async (c) => {
   const token = randomId(32);
   const id = randomId();
   // A new invite to the same address replaces the old one (that is also how "send again" works).
-  await c.env.DB.batch([
-    c.env.DB.prepare('DELETE FROM invites WHERE owner_id = ? AND email = ?').bind(u.id, email),
-    c.env.DB.prepare('INSERT INTO invites (id, token_hash, owner_id, email, role, site_ids, invited_by, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(id, await sha256(token), u.id, email, b.role, JSON.stringify(b.role === 'client' ? sites : []), u.id, now(), now() + INVITE_TTL),
-  ]);
+  // The audit row first: it is the day's counter, and the insert below checks it again together with the team
+  // limit in one statement, so parallel requests can't all pass the checks above (mail quota, spam through us).
   await audit(c.env, u.id, 'team.invited', maskEmail(email));
+  const [, ins] = await c.env.DB.batch([
+    c.env.DB.prepare('DELETE FROM invites WHERE owner_id = ? AND email = ?').bind(u.id, email),
+    c.env.DB.prepare(`INSERT INTO invites (id, token_hash, owner_id, email, role, site_ids, invited_by, created_at, expires_at)
+      SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?3, ?7, ?8
+      WHERE (SELECT COUNT(*) FROM members WHERE owner_id = ?3) + (SELECT COUNT(*) FROM invites WHERE owner_id = ?3 AND expires_at > ?7) < ?9
+        AND (SELECT COUNT(*) FROM audit_log WHERE user_id = ?3 AND action = 'team.invited' AND created_at > ?10) <= ?11`)
+      .bind(id, await sha256(token), u.id, email, b.role, JSON.stringify(b.role === 'client' ? sites : []), now(), now() + INVITE_TTL, lim.team, now() - DAY, INVITES_PER_DAY),
+  ]);
+  if (!ins.meta.changes) return c.json({ error: 'You have reached the limit of team members or of invites for today. Try again later.', code: 'quota' }, 429);
   const brand = await brandOf(c.env, u.id);
   const names = b.role === 'client' && sites.length
     ? (await c.env.DB.prepare('SELECT domain FROM sites WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(sites)).all<{ domain: string }>()).results.map((r) => r.domain)
@@ -151,13 +157,21 @@ team.post('/invites/accept', rateLimit('RL_STRICT', 'invite-accept'), async (c) 
   const sites = i.role === 'client'
     ? (await c.env.DB.prepare('SELECT id FROM sites WHERE user_id = ? AND id IN (SELECT value FROM json_each(?))').bind(i.owner_id, JSON.stringify(wanted)).all<{ id: string }>()).results.map((r) => r.id)
     : [];
-  await c.env.DB.batch([
-    c.env.DB.prepare(`INSERT INTO members (owner_id, user_id, role, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(owner_id, user_id) DO UPDATE SET role = excluded.role`)
-      .bind(i.owner_id, u.id, i.role, now()),
-    c.env.DB.prepare('DELETE FROM member_sites WHERE owner_id = ? AND user_id = ?').bind(i.owner_id, u.id),
-    ...sites.map((s) => c.env.DB.prepare('INSERT OR IGNORE INTO member_sites (owner_id, user_id, site_id) VALUES (?, ?, ?)').bind(i.owner_id, u.id, s)),
+  // One invite per accept: deleting it first makes a second request with the same link find nothing to add.
+  const [used] = await c.env.DB.batch([
     c.env.DB.prepare('DELETE FROM invites WHERE id = ?').bind(i.id),
   ]);
+  if (!used.meta.changes) return c.json({ error: 'This invitation is not valid. Ask for a new one.' }, 404);
+  const [added] = await c.env.DB.batch([
+    c.env.DB.prepare(`INSERT INTO members (owner_id, user_id, role, created_at)
+      SELECT ?1, ?2, ?3, ?4 WHERE EXISTS (SELECT 1 FROM members WHERE owner_id = ?1 AND user_id = ?2)
+        OR (SELECT COUNT(*) FROM members WHERE owner_id = ?1) < ?5
+      ON CONFLICT(owner_id, user_id) DO UPDATE SET role = excluded.role`)
+      .bind(i.owner_id, u.id, i.role, now(), lim.team),
+    c.env.DB.prepare('DELETE FROM member_sites WHERE owner_id = ? AND user_id = ?').bind(i.owner_id, u.id),
+    ...sites.map((s) => c.env.DB.prepare('INSERT OR IGNORE INTO member_sites (owner_id, user_id, site_id) VALUES (?, ?, ?)').bind(i.owner_id, u.id, s)),
+  ]);
+  if (!added.meta.changes) return c.json({ error: 'This team is full. Ask the account owner to make room.' }, 402);
   await audit(c.env, u.id, 'team.joined', i.owner_id);
   await audit(c.env, i.owner_id, 'team.member_joined', maskEmail(u.email));
   return c.json({ ok: true, role: i.role });
@@ -267,7 +281,9 @@ team.post('/templates', async (c) => {
   const cfg = sanitizeConfig(JSON.parse(s.config));
   cfg.policyUrl = ''; // each site keeps its own policy link
   const id = randomId();
-  await c.env.DB.prepare('INSERT INTO templates (id, owner_id, name, config, created_at) VALUES (?, ?, ?, ?, ?)').bind(id, s.user_id, name, JSON.stringify(cfg), now()).run();
+  const ins = await c.env.DB.prepare(`INSERT INTO templates (id, owner_id, name, config, created_at) SELECT ?1, ?2, ?3, ?4, ?5 WHERE (SELECT COUNT(*) FROM templates WHERE owner_id = ?2) < ?6`)
+    .bind(id, s.user_id, name, JSON.stringify(cfg), now(), TEMPLATES_MAX).run();
+  if (!ins.meta.changes) return c.json({ error: `An account can keep ${TEMPLATES_MAX} templates. Delete one first.` }, 409);
   await audit(c.env, me(c).id, 'template.saved', name);
   return c.json({ ok: true, id });
 });

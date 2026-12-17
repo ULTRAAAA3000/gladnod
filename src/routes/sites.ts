@@ -87,8 +87,16 @@ sites.post('/', async (c) => {
   const site = { id: randomId(), key: publicKey(), user_id: u.id, config: JSON.stringify(DEFAULT_CONFIG), revision: 1, domain };
   // Look at the home page first, so the install page can recommend our WordPress/Joomla/Drupal plugin right away.
   const pf = await sniffPlatform(domain);
-  await c.env.DB.prepare('INSERT INTO sites (id, user_id, key, domain, name, config, created_at, detected_pf, client) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(site.id, u.id, site.key, domain, clampStr(b.name, 80) || domain, site.config, now(), pf, clampStr(b.client, 60) || null).run();
+  // The checks above are for friendly messages. The insert checks again in the same statement, so
+  // twelve requests sent at once can't each see "room left" and all get in (quota, beta cap, duplicate domain).
+  const betaCap = billingOn(c.env) ? Number.MAX_SAFE_INTEGER : betaMaxSites(c.env);
+  const ins = await c.env.DB.prepare(`INSERT INTO sites (id, user_id, key, domain, name, config, created_at, detected_pf, client)
+    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
+    WHERE (SELECT COUNT(*) FROM sites WHERE user_id = ?2) < ?10
+      AND (SELECT COUNT(*) FROM sites) < ?11
+      AND NOT EXISTS (SELECT 1 FROM sites WHERE user_id = ?2 AND domain = ?4)`)
+    .bind(site.id, u.id, site.key, domain, clampStr(b.name, 80) || domain, site.config, now(), pf, clampStr(b.client, 60) || null, quota, betaCap).run();
+  if (!ins.meta.changes) return c.json({ error: 'You can’t add another site right now: the plan limit is reached or this domain is already added.', code: 'quota' }, 402);
   await publishSite(c.env, site);
   await audit(c.env, me.id, 'site.created', domain);
   return c.json({ ok: true, id: site.id });
