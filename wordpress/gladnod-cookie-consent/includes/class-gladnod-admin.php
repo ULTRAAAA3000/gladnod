@@ -234,7 +234,7 @@ class Gladnod_Admin {
 		if ( ! function_exists( 'wp_add_privacy_policy_content' ) ) {
 			return;
 		}
-		$text = '<p>' . esc_html__( 'This site uses Gladnod to ask for your consent to cookies. When you make a choice, your browser stores it in a cookie named gn_consent together with a random consent ID. Your choice, the consent ID, the time, the page address, your country, your browser family and the names (never the contents) of cookies set by this site are sent to Gladnod and kept as a record of your consent. Your IP address is not stored. You can change your choice at any time with the cookie settings button or link.', 'gladnod-cookie-consent' ) . '</p>';
+		$text = '<p>' . esc_html__( 'This site uses Gladnod to ask for your consent to cookies. When you make a choice, your browser stores it in a cookie named gn_consent together with a random consent ID. Your choice, the consent ID, the time, the page address, your country, your browser family and device type, and the names (never the contents) of cookies set by this site are sent to Gladnod and kept as a record of your consent. Your IP address is not stored. You can change your choice at any time with the cookie settings button or link.', 'gladnod-cookie-consent' ) . '</p>';
 		wp_add_privacy_policy_content( 'Gladnod Cookie Consent', wp_kses_post( $text ) );
 	}
 }
