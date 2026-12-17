@@ -4,7 +4,7 @@
 // then: node test/security.mjs   (BASE_URL / CDN_BASE to override)
 // Covers: open redirect, CDN host limited to embed paths, lockout per account + network,
 // verification-code guessing and send caps, single-use reset links, reset mail cooldown,
-// Paddle events out of order, greeting names in mails.
+// Paddle events out of order, greeting names in mails, consent beacons whose domain only the page vouches for.
 import { execFileSync } from 'child_process';
 import crypto from 'crypto';
 import fs from 'fs';
@@ -177,6 +177,52 @@ async function signup(name = 'Sam Tester') {
     assert(greetName(bad, 'there') === 'there', `dropped: ${bad}`);
   }
   ok('mail greetings drop links, addresses and markup from sign-up names');
+}
+
+// 8. Consent beacon: the page's own hostname (hn) is trusted only in a limited mode.
+{
+  const { cl, id } = await signup();
+  sql(`UPDATE users SET email_verified = 1 WHERE id = '${id}'`);
+  const domain = `shop-${stamp}.com`;
+  const add = await post(cl, '/api/sites', { name: 'Beacon shop', domain });
+  assert(add.ok, `add site ${add.status}`);
+  const [site] = sql(`SELECT id, key FROM sites WHERE user_id = '${id}'`);
+  let n = 0;
+  const send = (headers, extra = {}) => fetch(`${CDN}/api/v1/consent`, { method: 'POST',
+    headers: { 'Content-Type': 'text/plain', 'CF-Connecting-IP': freshIp(), ...headers },
+    body: JSON.stringify({ k: site.key, id: `beacon${stamp}${String(++n).padStart(6, '0')}`.slice(0, 40), c: { a: 1, m: 1, p: 1 }, hn: domain,
+      ck: ['_ga', '_fbp', 'evil_tracker_1'], via: 'shopify', pf: 'shopify', ...extra }) });
+  const rows = () => sql(`SELECT (SELECT COUNT(*) FROM consents WHERE site_id = '${site.id}') AS logged,
+    (SELECT COUNT(*) FROM cookies WHERE site_id = '${site.id}' AND source = 'browser') AS cookies,
+    (SELECT via FROM sites WHERE id = '${site.id}') AS via, (SELECT rejected_host FROM sites WHERE id = '${site.id}') AS rejected`)[0];
+
+  // No Origin, no Referer: the page's word. Counted and logged, but no cookie names, no install method.
+  let r = await send({});
+  assert(r.status === 204, `unattested beacon accepted: ${r.status}`);
+  let v = rows();
+  assert(v.logged === 1 && v.cookies === 0 && v.via === null, `unattested beacon changes no shared data: ${JSON.stringify(v)}`);
+  // Origin "null" (no-referrer policy) is the same; a follow-up with cookie names stores nothing.
+  r = await send({ Origin: 'null' }, { o: 1 });
+  assert(r.status === 204 && rows().cookies === 0, 'Origin null + follow-up: no cookie names');
+  // Origin null but a Referer from the site: the browser vouches, cookie names learned.
+  r = await send({ Origin: 'null', Referer: `https://www.${domain}/cart` });
+  v = rows();
+  assert(r.status === 204 && v.cookies > 0 && v.via === 'shopify', `Referer after Origin null attests the site: ${JSON.stringify(v)}`);
+  // Someone else's page claiming the domain can't plant text in the owner's dashboard.
+  r = await send({}, { hn: 'add-me-attacker.example' });
+  assert(r.status === 403, `wrong hn refused: ${r.status}`);
+  await new Promise((res) => setTimeout(res, 300));
+  assert(rows().rejected === null, 'refused hn not shown as "add this domain"');
+  r = await send({ Origin: 'https://attacker.example' });
+  assert(r.status === 403, 'browser Origin wins over hn');
+  r = await send({ Origin: 'chrome-extension://abc' });
+  assert(r.status === 403, 'non-web Origin does not fall back to hn');
+  // Tight per-site cap for unattested answers (20/min), attested ones unaffected.
+  const burst = await Promise.all(Array.from({ length: 24 }, () => send({})));
+  assert(burst.some((x) => x.status === 429), `unattested answers capped per site: ${burst.map((x) => x.status)}`);
+  r = await send({ Origin: `https://${domain}` });
+  assert(r.status === 204, `attested answer still accepted after the cap: ${r.status}`);
+  ok('consent beacon: hn-only answers logged under a per-site cap, never change cookies, install method or the refused-domain hint');
 }
 
 console.log(`\nAll ${step} security checks passed.`);
