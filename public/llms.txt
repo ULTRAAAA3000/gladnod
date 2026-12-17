@@ -40,6 +40,9 @@ Not yet: IAB TCF v2.2 / Google-certified CMP status (needed only to show persona
 
 ## Pages
 
+- German: [Startseite](https://gladnod.cc/de), [DSGVO-Cookie-Banner](https://gladnod.cc/de/dsgvo-cookie-banner), [Cookiebot-Alternative](https://gladnod.cc/de/cookiebot-alternative), [Cookie-Banner für WordPress](https://gladnod.cc/de/cookie-banner-wordpress)
+- French: [Accueil](https://gladnod.cc/fr), [Bandeau cookies RGPD](https://gladnod.cc/fr/bandeau-cookies-rgpd), [Alternative à Cookiebot](https://gladnod.cc/fr/alternative-cookiebot), [Bandeau cookies WordPress](https://gladnod.cc/fr/bandeau-cookies-wordpress)
+
 - [About and facts at a glance](https://gladnod.cc/about)
 - [Features](https://gladnod.cc/features)
 - [Pricing](https://gladnod.cc/pricing)

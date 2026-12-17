@@ -1,3 +1,4 @@
+import { LOCAL_PAGES } from './views/i18n';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { AppEnv, Env } from './env';
@@ -131,7 +132,7 @@ app.get('/.well-known/security.txt', (c) => c.text(securityTxt(c.env), 200, { 'C
 // Every public page, for search engines. Listed in robots.txt.
 app.get('/sitemap.xml', (c) => {
   const pages: [string, string][] = [
-    ['/', '1.0'], ...Object.entries(SITE_PAGES).map(([p, o]) => [p, o.priority] as [string, string]), ['/docs', '0.8'],
+    ['/', '1.0'], ...LOCAL_PAGES.map((lp) => [lp.path, lp.priority] as [string, string]), ...Object.entries(SITE_PAGES).map(([p, o]) => [p, o.priority] as [string, string]), ['/docs', '0.8'],
     ...Object.keys(TOPICS).map((p) => [p, p.startsWith('/alternatives/') ? '0.7' : '0.8'] as [string, string]),
     ...Object.keys(GUIDES).map((k) => [`/docs/${k}`, '0.7'] as [string, string]),
     ['/tools', '0.7'], ...Object.keys(TOOLS).map((p) => [p, '0.9'] as [string, string]),
@@ -176,6 +177,7 @@ app.route('/api/tools', toolsApi);
 app.get('/api/me', requireUser, (c) => c.json({ user: c.get('user'), superadmin: isSuperadmin(c.env, c.get('user')) }));
 
 app.get('/', (c) => c.html(landing(c.env, c.get('user'))));
+for (const lp of LOCAL_PAGES) app.get(lp.path, (c) => c.html(lp.render(c.env, c.get('user'), lp.lang)));
 app.get('/docs', (c) => c.html(docsPage(c.env, c.get('user'))));
 for (const path of Object.keys(SITE_PAGES)) app.get(path, (c) => c.html(sitePage(c.env, c.get('user'), path)!));
 app.get('/docs/:platform', (c) => {

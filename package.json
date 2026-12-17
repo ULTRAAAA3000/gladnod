@@ -24,6 +24,7 @@
     "test:agency": "node test/agency.mjs",
     "test:home": "node test/home.mjs",
     "test:client-weekly": "node test/client-weekly.mjs",
+    "test:i18n": "node test/i18n.mjs",
     "wp:zip": "sh scripts/wp-zip.sh",
     "integrations:zip": "sh scripts/integrations-zip.sh",
     "gtm:build": "python3 integrations/gtm/build.py",

@@ -1038,3 +1038,14 @@ fieldset.field legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
   .feed-card { padding: 18px 18px 20px; }
   .feed-figs { grid-template-columns: 1fr; }
 }
+
+/* Language switcher (footer and localized headers) */
+.lang-switch { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.lang-switch a { color: inherit; }
+.lang-switch [aria-current] { font-weight: 700; color: var(--ink); }
+.site-nav .lang-link { font-weight: 650; }
+/* German and French headers carry more links: fold them into the menu earlier. */
+@media (max-width: 1040px) {
+  .site-nav.long > a:not(.btn):not(.keep) { display: none; }
+  .site-nav.long ~ .menu { display: block; }
+}
