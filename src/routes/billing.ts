@@ -9,8 +9,8 @@ import { billingOn } from '../lib/plans';
  * Paddle Billing (merchant of record: charges EU VAT and US sales tax, pays out
  * to the Czech company). Checkout runs in the browser with Paddle.js and
  * passes custom_data.user_id. Two prices:
- *   PADDLE_PRICE_SITE   €2 / month, quantity = number of sites
- *   PADDLE_PRICE_AGENCY €19 / month, up to 50 sites
+ *   PADDLE_PRICE_SITE   €4 / month, quantity = number of sites
+ *   PADDLE_PRICE_AGENCY €39 / month, up to 50 sites
  * Webhook signature: Paddle-Signature: ts=...;h1=HMAC_SHA256(secret, `${ts}:${rawBody}`)
  */
 const billing = new Hono<AppEnv>();
