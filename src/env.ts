@@ -11,6 +11,7 @@ export interface Env {
   RL_API?: RateLimit;
   RL_CONSENT?: RateLimit;
   RL_SITE?: RateLimit;
+  RL_UNVERIFIED?: RateLimit;
   APP_NAME: string;
   APP_URL: string;
   CDN_URL: string;
