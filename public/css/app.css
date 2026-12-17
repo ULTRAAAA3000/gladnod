@@ -144,6 +144,7 @@ code { background: var(--butter); padding: .1em .35em; border-radius: 6px; }
 .steps p { color: var(--ink-2); }
 .snippet { display: block; margin-top: 10px; background: var(--ink); color: #FFF4C2; padding: 12px 14px; border-radius: var(--r-s); font: 13px/1.5 var(--mono); overflow-x: auto; white-space: nowrap; }
 .snippet-multi { white-space: pre; }
+.snippet code { background: none; color: inherit; padding: 0; font-size: inherit; }
 
 .checklist { list-style: none; padding: 0; margin: 40px 0 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 56px; }
 .checklist li { display: grid; grid-template-columns: 34px 1fr; gap: 14px; padding: 18px 0; border-top: 2px solid var(--ink); }

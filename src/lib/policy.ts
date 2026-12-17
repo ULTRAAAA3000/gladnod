@@ -148,7 +148,8 @@ export async function policyEmbed(env: Env, key: string, opts: { lang?: string; 
     cookiesN: `${t.cookiesN}: ${p.list.length}`,
     choice: {
       h: t.changeH, p: `${p.consent} ${t.changeP}`,
-      btn: p.live ? t.changeBtn.replace('{site}', s.domain) : null, noBanner: p.live ? null : t.changeNoBanner,
+      // On the site itself "on <site>" would only make the button longer.
+      btn: p.live ? t.changeH : null, noBanner: p.live ? null : t.changeNoBanner,
       items: [t.kept.replace('{site}', s.domain).replace('{days}', String(cfg.expiryDays)), ...(cfg.gpc ? [t.gpc] : []), t.browser],
     },
     listH: t.listH, th: t.th, none: t.none,

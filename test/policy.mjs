@@ -121,9 +121,76 @@ try {
   ok('banner policy link carries the banner language');
   ok('#gladnod-settings opens the banner settings on the site');
 
+  // Embed: the same policy drawn inside the customer's own page (public/b/policy.js + /api/v1/policy/<key>).
+  const state = (await api(`/api/sites/${siteId}/policy`)).json;
+  assert(state.embed.includes(`data-gn-policy="${key}"`) && state.embed.includes('/b/policy.js'), 'dashboard gives the embed code');
+  const jr = await fetch(`${BASE}/api/v1/policy/${key}?lang=de`);
+  assert(jr.status === 200 && jr.headers.get('access-control-allow-origin') === '*', 'policy data: 200 with CORS');
+  const data = await jr.json();
+  assert(data.lang === 'de' && data.groups.length === 4 && data.colours.accent === '#2F6B4F', 'policy data: German, four groups, accent');
+  assert(!JSON.stringify(data).includes('visit-spam-example-com'), 'policy data: browser-reported names stay out');
+  assert((await fetch(`${BASE}/api/v1/policy/nosuchkey1`)).status === 404, 'unknown key -> 404');
+  assert((await fetch(`${BASE}/api/v1/policy/${encodeURIComponent('../x')}`)).status === 404, 'odd key -> 404');
+  const CSP = `default-src 'none'; script-src ${BASE}; connect-src ${BASE}; img-src ${BASE} data:; style-src 'self'`;
+  const host = (lang, extra = '') => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="${BASE}/s/${key}.js"></script></head><body><main><h1>Cookie policy</h1>
+<div data-gn-policy="${key}" ${extra}><a href="${BASE}/policy/${key}">Cookie policy</a></div>
+<script src="${BASE}/b/policy.js" async></script></main></body></html>`;
+  const e = await browser.newContext({ viewport: { width: 1100, height: 900 }, deviceScaleFactor: Number(process.env.DSF || 1) });
+  const violations = [];
+  await e.route(`http://${DOMAIN}/**`, (r) => {
+    const u = new URL(r.request().url());
+    r.fulfill({ contentType: 'text/html', headers: { 'Content-Security-Policy': CSP }, body: host(u.searchParams.get('l') || 'de', u.searchParams.get('x') || '') });
+  });
+  const ep = await e.newPage();
+  ep.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) violations.push(m.text()); });
+  ep.on('pageerror', (err) => errors.push(err.message));
+  await ep.goto(`http://${DOMAIN}/cookie-policy`);
+  await ep.waitForSelector('[data-gn-policy] .gnp table', { timeout: 8000 });
+  const got = await ep.evaluate(() => {
+    const box = document.querySelector('[data-gn-policy]');
+    return {
+      text: box.textContent, lang: box.querySelector('.gnp').getAttribute('lang'), h2: [...box.querySelectorAll('h2')].map((h) => h.textContent),
+      bold: box.querySelectorAll('b b, script, i').length, rows: box.querySelectorAll('tbody tr').length,
+      btn: getComputedStyle(box.querySelector('.gnp-btn')).backgroundColor, fallback: !!box.querySelector(':scope > a'),
+    };
+  });
+  assert(got.lang === 'de' && got.h2.includes('Die Cookies auf dieser Website'), `page language picks German (${got.h2.join(' | ')})`);
+  assert(got.text.includes('<script>alert(1)</script>') && got.text.includes('<b>bold</b>') && got.bold === 0, 'cookie fields drawn as text, never markup');
+  assert(got.text.includes('Fern <b>Ltd</b>') && got.rows === 4 && !got.fallback, 'all rows, owner text as text, fallback replaced');
+  assert(got.btn === 'rgb(47, 107, 79)', `styles apply under a strict CSP (button ${got.btn})`);
+  assert(!violations.length, `no CSP violations: ${violations.join('; ')}`);
+  if (SHOTS) await ep.screenshot({ path: `${SHOTS}/embed-desktop-de.png`, fullPage: true });
+  await ep.click('.gnp-btn');
+  await ep.waitForSelector('#gladnod .gn input[data-gn-cat="marketing"]', { timeout: 8000 });
+  ok('embed: German from <html lang>, text only, strict CSP, button opens the banner settings');
+  await ep.goto(`http://${DOMAIN}/cookie-policy?l=xx&x=data-gn-heading%3D%223%22`);
+  await ep.waitForSelector('[data-gn-policy] .gnp h3', { timeout: 8000 });
+  assert(await ep.locator('[data-gn-policy] h2').count() === 0, 'heading level 3 option');
+  await ep.close();
+  // No data (API blocked): the plain link stays.
+  const nb = await e.newPage();
+  await nb.route(`${BASE}/api/v1/policy/**`, (r) => r.abort());
+  await nb.goto(`http://${DOMAIN}/cookie-policy`);
+  await nb.waitForTimeout(800);
+  assert(await nb.locator('[data-gn-policy] > a').count() === 1, 'fallback link stays when the data cannot load');
+  await nb.close();
+  await e.close();
+  const mob = await browser.newContext({ ...devices['iPhone 13'], colorScheme: 'dark' });
+  await mob.route(`http://${DOMAIN}/**`, (r) => r.fulfill({ contentType: 'text/html', headers: { 'Content-Security-Policy': CSP }, body: host('en') }));
+  const mp = await mob.newPage();
+  await mp.goto(`http://${DOMAIN}/cookie-policy`);
+  await mp.waitForSelector('[data-gn-policy] .gnp table');
+  const over = await mp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  assert(over <= 0, `embed: no sideways scroll on phones (${over}px)`);
+  if (SHOTS) await mp.screenshot({ path: `${SHOTS}/embed-mobile-en.png`, fullPage: true });
+  await mob.close();
+  ok('embed: heading option, fallback link without data, phones');
+
   // A disabled account's page goes away (abuse takedown).
   execFileSync('npx', ['wrangler', 'd1', 'execute', 'gladnod', '--local', '--command', `UPDATE users SET disabled = 1 WHERE email = 'policy-${stamp}@example.com'`], { stdio: 'ignore' });
   assert((await fetch(`${BASE}/policy/${key}`)).status === 404, 'disabled account -> 404');
+  assert((await fetch(`${BASE}/api/v1/policy/${key}`)).status === 404, 'disabled account -> no embed data');
   execFileSync('npx', ['wrangler', 'd1', 'execute', 'gladnod', '--local', '--command', `UPDATE users SET disabled = 0 WHERE email = 'policy-${stamp}@example.com'`], { stdio: 'ignore' });
   await api(`/api/sites/${siteId}/policy`, 'PUT', { on: false });
   assert((await fetch(`${BASE}/policy/${key}`)).status === 404, 'off again');
