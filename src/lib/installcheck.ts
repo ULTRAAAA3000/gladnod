@@ -297,7 +297,7 @@ export async function checkQuietSites(env: Env, max = 40) {
       // Tell the owner once when a site goes from working (or untested) to broken, not every day.
       if (s.check_ok === 0) continue;
       const fresh = await addNotice(env, { userId: s.uid, siteId: s.id, kind: 'banner', ref: `${s.id}:${dayKey(t)}`, title: `The banner isn’t showing on ${s.domain}`, body: `${r.summary}. Visitors are not being asked for consent.`, href: `/app/sites/${s.id}#check` });
-      if (fresh && s.email_verified && s.notify_alerts && mailReady(env)) await sendMail(env, s.email, await brokenMail(env, s, r));
+      if (fresh && s.email_verified && s.notify_alerts && mailReady(env)) await sendMail(env, s.email, await brokenMail(env, s, r), { kind: 'banner', userId: s.uid });
     } catch (e: any) { console.error('install check', s.domain, e?.message); }
   }
   if (rows.results.length) console.log(`install checks: ${rows.results.length} sites, ${bad} failing`);

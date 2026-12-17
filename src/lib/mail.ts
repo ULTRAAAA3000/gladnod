@@ -1,5 +1,6 @@
 import type { Env } from '../env';
 import { escapeHtml } from './util';
+import { cleanError, logMail, type MailMeta } from './maillog';
 
 export interface Mail { subject: string; html: string; text: string; headers?: Record<string, string> }
 
@@ -7,37 +8,62 @@ export interface Mail { subject: string; html: string; text: string; headers?: R
 export const mailReady = (env: Env) => Boolean(env.RESEND_API_KEY) || Boolean(env.EMAIL && env.MAIL_FROM);
 const fromAddress = (env: Env) => env.MAIL_FROM || `${env.APP_NAME} <noreply@${new URL(env.APP_URL).hostname.replace(/^www\./, '')}>`;
 
+const isLocal = (env: Env) => /^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(env.APP_URL || '');
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 /**
  * Transactional mail. Resend (RESEND_API_KEY, EU region) first, then the
- * Cloudflare Email Service binding. Without either (local dev) the mail is
- * written to the log instead.
+ * Cloudflare Email Service binding. Every attempt is written to the email log
+ * (metadata only, see maillog.ts). Without a provider the mail is not sent; on
+ * a local dev server its text is printed so codes and links can be used there.
  */
-export async function sendMail(env: Env, to: string, mail: Mail) {
+export async function sendMail(env: Env, to: string, mail: Mail, meta: MailMeta) {
   if (env.RESEND_API_KEY) {
+    let error: string | null = null;
     try {
-      const res = await fetch(env.RESEND_API_URL || 'https://api.resend.com/emails', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from: fromAddress(env), to: [to], subject: mail.subject, html: mail.html, text: mail.text, ...(mail.headers ? { headers: mail.headers } : {}) }),
-      });
-      if (res.ok) return true;
-      console.error('resend failed', res.status, (await res.text()).slice(0, 300));
-      return false;
+      // Resend allows a few requests a second; the daily jobs send in a loop, so a 429 waits and tries once more.
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const res = await fetch(env.RESEND_API_URL || 'https://api.resend.com/emails', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ from: fromAddress(env), to: [to], subject: mail.subject, html: mail.html, text: mail.text, ...(mail.headers ? { headers: mail.headers } : {}) }),
+          signal: AbortSignal.timeout(10_000),
+        });
+        const body = await res.text();
+        if (res.ok) {
+          let id: string | null = null;
+          try { const j = JSON.parse(body); if (typeof j?.id === 'string') id = j.id.slice(0, 64); } catch { /* no id */ }
+          await logMail(env, to, meta, { provider: 'resend', ok: true, providerId: id });
+          return true;
+        }
+        let msg = body.slice(0, 300);
+        try { const j = JSON.parse(body); msg = [j?.name, j?.message].filter(Boolean).join(': ') || msg; } catch { /* not json */ }
+        error = `${res.status} ${msg}`;
+        if (res.status !== 429 || attempt) break;
+        await wait(Math.min(2000, Math.max(500, Number(res.headers.get('retry-after')) * 1000 || 1000)));
+      }
     } catch (e: any) {
-      console.error('resend failed', e?.message);
-      return false;
+      error = e?.name === 'TimeoutError' ? 'timeout after 10 s' : `network: ${e?.message || 'error'}`;
     }
+    console.error('resend failed', meta.kind, cleanError(error));
+    await logMail(env, to, meta, { provider: 'resend', ok: false, error });
+    return false;
   }
   if (env.EMAIL && env.MAIL_FROM) {
     try {
       await env.EMAIL.send({ to, from: env.MAIL_FROM, subject: mail.subject, html: mail.html, text: mail.text });
+      await logMail(env, to, meta, { provider: 'cloudflare', ok: true });
       return true;
     } catch (e: any) {
-      console.error('mail failed', e?.code || e?.message);
+      console.error('mail failed', meta.kind, e?.code || e?.message);
+      await logMail(env, to, meta, { provider: 'cloudflare', ok: false, error: e?.code || e?.message || 'send failed' });
       return false;
     }
   }
-  console.log(`[mail to ${to}] ${mail.subject}\n${mail.text}`);
+  // Never print codes or reset links into production logs.
+  if (isLocal(env)) console.log(`[mail to ${to}] ${mail.subject}\n${mail.text}`);
+  else console.error('mail not sent: no mail provider (RESEND_API_KEY)', meta.kind);
+  await logMail(env, to, meta, { provider: 'none', ok: false, error: 'No mail provider set (RESEND_API_KEY or send_email binding + MAIL_FROM)' });
   return false;
 }
 

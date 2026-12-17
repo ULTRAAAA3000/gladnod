@@ -28,6 +28,7 @@ ${tableWrap(html`<table><thead><tr><th>Data</th><th>Purpose</th><th>Legal basis 
 <tr><td>Dashboard notifications and your email preferences (weekly summary, alerts, setup tips)</td><td>Telling you about your sites; sending the emails you chose</td><td>Contract; for setup tips your consent, Art. 6(1)(a), which you can withdraw with one click in any email or on the Account page</td></tr>
 ${billingOn(env) ? html`<tr><td>Plan, number of sites paid for, subscription status, Paddle customer and subscription IDs</td><td>Billing and plan limits</td><td>Contract; legal obligation, Art. 6(1)(c)</td></tr>` : ''}
 <tr><td>Security log: sign-ins, failed sign-ins, password and settings changes, site changes, with time and account ID. No IP addresses.</td><td>Protecting accounts, investigating abuse, proving what happened</td><td>Legitimate interest in security, Art. 6(1)(f)</td></tr>
+<tr><td>Email log: for each email we send you, its type (for example sign-up code or weekly summary), time, your account ID, a masked form of the address (for example ar***@gm***.com) with a keyed hash of it, and whether it was sent, delivered, bounced or marked as spam. Never the subject, text, codes or links.</td><td>Making sure our emails reach you, finding delivery problems, and stopping optional emails to an address that bounces or reports them as spam</td><td>Legitimate interest in a working service, Art. 6(1)(f)</td></tr>
 <tr><td>Short-lived keyed hashes of IP addresses (the IP combined with a secret key and the date, then hashed; for IPv6 only the network part is used)</td><td>Rate limits and sign-in lockout against password guessing and spam</td><td>Legitimate interest in security, Art. 6(1)(f)</td></tr>
 <tr><td>Emails you send us and our replies</td><td>Answering support, privacy and other requests</td><td>Contract or legitimate interest in answering you; legal obligation for privacy requests</td></tr>
 </tbody></table>`)}
@@ -65,6 +66,7 @@ ${tableWrap(html`<table><thead><tr><th>Data</th><th>Kept for</th></tr></thead><t
 <tr><td>Cookie scans</td><td>90 days</td></tr>
 <tr><td>Home page screenshot</td><td>Replaced at least every 30 days, deleted with the site</td></tr>
 <tr><td>Dashboard notifications</td><td>120 days</td></tr>
+<tr><td>Email log (type, time, masked address, delivery status)</td><td>30 days</td></tr>
 <tr><td>Sign-in sessions; email codes and links</td><td>7 days; until they expire (15 minutes to 1 hour)</td></tr>
 <tr><td>Failed sign-in counters and IP hashes for rate limits</td><td>1 day</td></tr>
 <tr><td>Security log</td><td>2 years, also after the account is deleted, linked only to the random account ID and the site domain, to investigate abuse</td></tr>

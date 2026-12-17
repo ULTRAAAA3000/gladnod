@@ -288,6 +288,18 @@ export function adminPage(env: Env, user: SessionUser) {
   <div class="stat"><span class="n" id="a-consents">0</span><span class="l">Answers, 30 days</span></div>
   <div class="stat"><span class="n" id="a-mrr">€0</span><span class="l">Monthly revenue (est.)</span></div>
 </div>
+<section class="panel" id="mail"><h2>Emails</h2>
+  <p class="sub">Every email Gladnod tried to send in the last <span id="mail-keep">30</span> days: codes, welcome, password resets, weekly summaries, setup tips and alerts. Only who it was for, what kind, and what happened to it. No subjects, texts, codes or links are kept, and addresses are shown masked. “Delivered”, “Bounced” and “Complained” come from Resend’s webhook.</p>
+  <p id="mail-health" class="mail-health"></p>
+  <div class="stats mail-stats" id="mail-stats"></div>
+  <form class="toolbar mail-filter" id="mail-filter">
+    <select id="mail-status" aria-label="Status"><option value="">All statuses</option><option value="problems">Problems only</option><option value="sent">Sent</option><option value="delivered">Delivered</option><option value="delayed">Delayed</option><option value="failed">Failed</option><option value="bounced">Bounced</option><option value="complained">Complained</option><option value="suppressed">Suppressed</option></select>
+    <select id="mail-kind" aria-label="Type"><option value="">All types</option><option value="code">Sign-up code</option><option value="welcome">Welcome</option><option value="reset">Password reset</option><option value="weekly">Weekly summary</option><option value="tip">Setup tip</option><option value="tracker">New tracker alert</option><option value="banner">Banner not showing</option></select>
+    <input type="search" id="mail-q" placeholder="Exact email address" aria-label="Email address" autocomplete="off">
+    <button class="btn btn-small" type="submit">Show</button>
+  </form>
+  <div class="table-wrap"><table class="data admin-mail"><thead><tr><th>When</th><th>Type</th><th>To</th><th>Account</th><th>Status</th><th>Details</th></tr></thead><tbody id="mail-rows"></tbody></table></div>
+</section>
 <section class="panel"><h2>Integrations</h2>
   <p class="sub">How each banner was installed, as the banner reports it with every answer. This is about sites, not where people came from: see “Where accounts came from” below. “Not reported yet” means the site has had no answers since this was added. Live = answers in the last 7 days; silent = published but no answers in 7 days; errors = answers refused in 7 days because the page was on a domain the site doesn’t list.</p>
   <div class="table-wrap"><table class="data admin-int"><thead><tr><th>Integration</th><th>Health</th><th>Sites</th><th>Accounts</th><th>Live</th><th>Silent</th><th>Not published</th><th>Errors</th><th>Answers, 30 days</th><th>Last answer</th></tr></thead><tbody id="integrations"></tbody></table></div>

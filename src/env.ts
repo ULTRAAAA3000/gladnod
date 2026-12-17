@@ -19,6 +19,8 @@ export interface Env {
   MAIL_FROM: string;
   /** Resend API key (secret). When set, mail goes through Resend. */
   RESEND_API_KEY?: string;
+  /** Resend → Webhooks signing secret (whsec_…). When set, delivery, bounce and complaint events update the email log. */
+  RESEND_WEBHOOK_SECRET?: string;
   /** Tests only: send Resend calls to a mock. */
   RESEND_API_URL?: string;
   TURNSTILE_SITE_KEY: string;

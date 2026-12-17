@@ -103,7 +103,7 @@ export async function sendOnboarding(env: Env, maxMails = MAX_MAILS) {
       const created = await addNotice(env, { userId: u.id, siteId: step.site?.id, kind: step.kind, title: text.title, body: text.body, href: text.href(step.site) });
       if (!created || !u.notify_tips || !mailReady(env) || mails >= maxMails) continue;
       const mail = await mailFor(env, u, step, sites.results as unknown as S[]);
-      if (mail && (await sendMail(env, u.email, { ...mail, headers: await unsubscribeHeaders(env, 'tips', u.id) }))) mails++;
+      if (mail && (await sendMail(env, u.email, { ...mail, headers: await unsubscribeHeaders(env, 'tips', u.id) }, { kind: 'tip', userId: u.id }))) mails++;
     } catch (e: any) { console.error('onboarding failed', e?.message); }
   }
   if (mails) console.log(`onboarding: ${mails} sent`);

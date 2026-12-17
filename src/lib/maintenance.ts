@@ -5,6 +5,7 @@ import { sendWeeklySummaries } from './weekly';
 import { checkQuietSites } from './installcheck';
 import { sendOnboarding } from './onboarding';
 import { rescanSites } from './scans';
+import { purgeMailLog } from './maillog';
 
 const HOT_DAYS = 25; // consent records stay in D1 this long, then move to R2 as gzipped NDJSON per site and day
 
@@ -59,6 +60,7 @@ export async function dailyMaintenance(env: Env) {
     env.DB.prepare('DELETE FROM consent_dims WHERE day < ?').bind(dayKey(t - 400 * DAY)),
     env.DB.prepare('DELETE FROM scans WHERE started_at < ?').bind(t - 90 * DAY),
     env.DB.prepare('DELETE FROM notices WHERE created_at < ?').bind(t - 120 * DAY),
+    purgeMailLog(env),
   ]);
   await archiveConsents(env);
   await applyRetention(env);

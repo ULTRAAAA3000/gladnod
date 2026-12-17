@@ -90,7 +90,7 @@ export async function sendWeeklySummaries(env: Env, max = MAX_PER_DAY) {
       const data = await weeklyData(env, u.id);
       if (data) {
         await addNotice(env, { userId: u.id, kind: 'weekly', ref: dayKey(t), title: `Your week: ${fmt(data.answers)} answers, ${data.rate} said yes`, body: data.range, href: '/app', data });
-        if (wantsMail) { const mail = await weeklyMail(env, u, data); if (mail && (await sendMail(env, u.email, mail))) sent++; }
+        if (wantsMail) { const mail = await weeklyMail(env, u, data); if (mail && (await sendMail(env, u.email, mail, { kind: 'weekly', userId: u.id }))) sent++; }
       }
       // Marked even when there was nothing to say, so quiet accounts are looked at again next week, not every day.
       await env.DB.prepare('UPDATE users SET weekly_sent_at = ? WHERE id = ?').bind(t, u.id).run();
