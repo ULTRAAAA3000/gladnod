@@ -5,7 +5,8 @@ import { hostMatches, now } from './util';
 import { build, greetName, mailReady, sendMail } from './mail';
 import { addNotice, unsubscribeHeaders, unsubscribeUrl } from './notify';
 import { dayKey } from './util';
-import { PLUGIN_PLATFORMS, detectFromPage, platformOf, probePlatform, type Platform } from './platform';
+import { PLUGIN_PLATFORMS, detectFromPage, dnsPlatform, platformOf, probePlatform, type Platform } from './platform';
+import { browserPlatform } from './shot';
 
 /**
  * "Test install": does the banner really load on the customer's site?
@@ -246,8 +247,12 @@ export async function checkInstall(env: Env, site: { key: string; domain: string
     }
   }
 
-  // The home page gave nothing away (hidden behind bot protection, or a theme with no markers): try CMS-only addresses.
-  if (!seen && !answered && !platformOf(site)) seen = await probePlatform(site.domain);
+  // The home page gave nothing away (hidden behind bot protection, or a theme with no markers): ask DNS (hosted
+  // builders), then CMS-only addresses, and when bot protection hid the page, a real browser as the last resort.
+  if (!seen && !answered && !platformOf(site)) {
+    seen = await dnsPlatform(site.domain) || await probePlatform(site.domain);
+    if (!seen && !readable) seen = await browserPlatform(env, site).catch(() => null);
+  }
 
   if (answered) add('answers', true, 'Your site sends answers', `The last visitor answer came ${ago}, so the banner works for visitors.`);
   const failed = steps.filter((s) => s.ok === false);

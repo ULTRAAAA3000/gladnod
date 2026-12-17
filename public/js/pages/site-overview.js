@@ -31,29 +31,117 @@ const pluginLinks = (p, pf, domain) => [
   h('a', { class: 'btn btn-small', href: `/docs/${pf}` }, 'Step-by-step guide'),
 ];
 
-/** On a WordPress/Joomla/Drupal site that isn't live through our plugin yet: recommend the plugin before the manual snippet. */
+/**
+ * Where the snippet goes on each other platform we can recognise. Only routes that exist today: the platform's own
+ * head-code setting or theme file. `guide` is our step-by-step page for it, when there is one.
+ */
+const head = () => h('code', {}, '<head>');
+const ROUTES = {
+  shopify: { name: 'Shopify', guide: 'shopify', where: () => ['In Shopify admin open ', h('b', {}, 'Online Store → Themes → ⋯ → Edit code'), ', open ', h('b', {}, 'layout/theme.liquid'), ' and paste the snippet on the line right after ', head(), '. Then turn off Shopify’s own cookie banner under ', h('b', {}, 'Settings → Customer privacy'), ', so visitors don’t see two.'] },
+  webflow: { name: 'Webflow', guide: 'webflow', where: () => ['In Webflow open ', h('b', {}, 'Site settings → Custom code → Head code'), ', paste the snippet at the very top, save and ', h('b', {}, 'Publish'), '. Custom code needs a paid site plan.'] },
+  framer: { name: 'Framer', guide: 'framer', where: () => ['In Framer open ', h('b', {}, 'Site settings → Custom code'), ', add the snippet at the ', h('b', {}, 'start of <head>'), ' on all pages, then publish.'] },
+  wix: { name: 'Wix', guide: 'wix', where: () => ['In your Wix dashboard open ', h('b', {}, 'Settings → Custom code → + Add Custom Code'), ', paste the snippet, choose ', h('b', {}, 'All pages'), ' and ', h('b', {}, 'Head'), ', then Apply. Turn off Wix’s own cookie banner so visitors don’t see two.'] },
+  squarespace: { name: 'Squarespace', guide: 'squarespace', where: () => ['In Squarespace open ', h('b', {}, 'Settings → Developer tools → Code injection'), ' and paste the snippet at the very top of ', h('b', {}, 'Header'), '. Turn off Squarespace’s own cookie banner so visitors don’t see two.'] },
+  ghost: { name: 'Ghost', guide: 'ghost', where: () => ['In Ghost Admin open ', h('b', {}, 'Settings → Code injection'), ' and paste the snippet at the very top of ', h('b', {}, 'Site header'), '.'] },
+  tilda: { name: 'Tilda', guide: 'tilda', where: () => ['In Tilda open ', h('b', {}, 'Site settings → More → HTML code for the HEAD section'), ', paste the snippet at the very top, save, then ', h('b', {}, 'Publish all pages'), '.'] },
+  hubspot: { name: 'HubSpot CMS', where: () => ['In HubSpot open ', h('b', {}, 'Settings → Content → Pages'), ', pick your domain and paste the snippet at the top of ', h('b', {}, 'Site header HTML'), '.'] },
+  prestashop: { name: 'PrestaShop', where: () => ['Paste the snippet at the top of your theme’s head template (', h('code', {}, 'templates/_partials/head.tpl'), '), then clear the cache under ', h('b', {}, 'Advanced Parameters → Performance'), '.'] },
+  magento: { name: 'Magento', where: () => ['In the admin open ', h('b', {}, 'Content → Design → Configuration'), ', edit your store view, and paste the snippet at the top of ', h('b', {}, 'HTML Head → Scripts and Style Sheets'), '. Then flush the cache under ', h('b', {}, 'System → Cache Management'), '.'] },
+  opencart: { name: 'OpenCart', where: () => ['Paste the snippet right after ', head(), ' in your theme’s ', h('code', {}, 'template/common/header.twig'), ', then refresh the theme cache on the admin dashboard.'] },
+  bigcommerce: { name: 'BigCommerce', where: () => ['In BigCommerce open ', h('b', {}, 'Storefront → Script Manager → Create a script'), '. Location: ', h('b', {}, 'Head'), ', pages: ', h('b', {}, 'All pages'), ', category: ', h('b', {}, 'Essential'), ', type: Script, then paste the snippet.'] },
+  shopware: { name: 'Shopware', where: () => ['Add the snippet at the top of the head in your theme (block ', h('code', {}, 'layout_head_inner'), ' in ', h('code', {}, 'base.html.twig'), '), then clear the cache.'] },
+  typo3: { name: 'TYPO3', where: () => ['Add it with TypoScript: ', h('code', {}, 'page.headerData.5 = TEXT'), ' and ', h('code', {}, 'page.headerData.5.value = <your snippet>'), ', then clear the caches.'] },
+  craft: { name: 'Craft CMS', where: () => ['Paste the snippet right after ', head(), ' in your main layout template (often ', h('code', {}, 'templates/_layout.twig'), ').'] },
+  bitrix: { name: '1C-Bitrix', where: () => ['Paste the snippet right after ', head(), ' in ', h('code', {}, 'header.php'), ' of your site template, then clear the cache.'] },
+  weebly: { name: 'Weebly / Square Online', where: () => ['Paste the snippet into ', h('b', {}, 'Settings → SEO → Header code'), ' and publish.'] },
+  jimdo: { name: 'Jimdo', where: () => ['Paste the snippet into your site’s head code setting (in Jimdo Creator: ', h('b', {}, 'Settings → Edit Head'), '). Custom head code needs a paid plan.'] },
+  duda: { name: 'Duda', where: () => ['Paste the snippet into ', h('b', {}, 'Site settings → Head HTML'), ' and republish.'] },
+  webnode: { name: 'Webnode', where: () => ['Paste the snippet into ', h('b', {}, 'Settings → HTML head'), ' (paid plans) and publish.'] },
+  godaddy: { name: 'GoDaddy Website Builder', where: () => ['Paste the snippet into ', h('b', {}, 'Settings → Site-wide code'), ' (Head HTML) and publish.'] },
+  strikingly: { name: 'Strikingly', where: () => ['Paste the snippet into ', h('b', {}, 'Settings → Advanced → Custom code → Header code'), ' and publish.'] },
+  carrd: { name: 'Carrd', where: () => ['Add an ', h('b', {}, 'Embed'), ' element: type ', h('b', {}, 'Code'), ', style ', h('b', {}, 'Hidden'), ', location ', h('b', {}, 'Head'), ', paste the snippet and publish. Embeds need Carrd Pro.'] },
+  blogger: { name: 'Blogger', where: () => ['Open ', h('b', {}, 'Theme → ⋯ → Edit HTML'), ' and paste the snippet on the line right after ', head(), '.'] },
+  nextjs: { name: 'Next.js', guide: 'react', where: () => ['Put a plain ', h('code', {}, '<script src>'), ' tag with your snippet first inside ', head(), ' in ', h('code', {}, 'app/layout'), ' (or ', h('code', {}, 'pages/_document'), '), not a deferred or lazy-loaded one, then deploy.'] },
+  nuxt: { name: 'Nuxt', guide: 'react', where: () => ['Add the snippet’s address to ', h('code', {}, 'app.head.script'), ' in ', h('code', {}, 'nuxt.config'), ' (first in the list), then deploy.'] },
+  gatsby: { name: 'Gatsby', guide: 'react', where: () => ['Add the snippet with ', h('code', {}, 'setHeadComponents'), ' in ', h('code', {}, 'gatsby-ssr.js'), ', first in the list, then rebuild.'] },
+  astro: { name: 'Astro', where: () => ['Paste the snippet with ', h('code', {}, 'is:inline'), ' first inside ', head(), ' of your base layout, then rebuild.'] },
+  sveltekit: { name: 'SvelteKit', where: () => ['Paste the snippet first inside ', head(), ' in ', h('code', {}, 'src/app.html'), ', then deploy.'] },
+  hugo: { name: 'Hugo', where: () => ['Paste the snippet first inside ', head(), ' in your theme’s head partial (often ', h('code', {}, 'layouts/partials/head.html'), '), then rebuild.'] },
+  jekyll: { name: 'Jekyll', where: () => ['Paste the snippet first inside ', head(), ' in ', h('code', {}, '_includes/head.html'), ' (or your default layout), then rebuild.'] },
+  eleventy: { name: 'Eleventy', where: () => ['Paste the snippet first inside ', head(), ' in your base layout, then rebuild.'] },
+  docusaurus: { name: 'Docusaurus', where: () => ['Add the snippet as the first entry of ', h('code', {}, 'headTags'), ' in ', h('code', {}, 'docusaurus.config.js'), ', then rebuild.'] },
+};
+
+// Offered first when we can't tell: the platforms most sites run on.
+const COMMON = ['wordpress', 'shopify', 'wix', 'squarespace', 'webflow', 'framer', 'joomla', 'drupal', 'tilda', 'ghost'];
+const nameOf = (pf) => PLUGINS[pf]?.name || ROUTES[pf]?.name || pf;
+
+async function pickPlatform(d, pf) {
+  try {
+    const r = await api(`/api/sites/${siteId}/platform`, { method: 'POST', body: { platform: pf } });
+    d.site.platform = r.platform;
+    d.site.platformPicked = true;
+    showPluginTip(d);
+  } catch (e) { toast(e.message); }
+}
+
+/** Buttons for "it runs on something else": common platforms, then a list of everything we know. */
+function picker(d, current) {
+  const sel = h('select', { 'aria-label': 'Other platform', class: 'input-small' },
+    h('option', { value: '' }, 'Something else…'),
+    ...Object.entries(ROUTES).filter(([k]) => !COMMON.includes(k)).sort((a, b) => a[1].name.localeCompare(b[1].name)).map(([k, x]) => h('option', { value: k }, x.name)),
+    h('option', { value: 'html' }, 'Hand-written HTML or another system'));
+  sel.addEventListener('change', () => {
+    if (sel.value === 'html') { location.href = '/docs/html'; return; }
+    if (sel.value) pickPlatform(d, sel.value);
+  });
+  return h('div', { class: 'row-actions' },
+    ...COMMON.filter((k) => k !== current).map((k) => h('button', { type: 'button', class: 'btn btn-small', onclick: () => pickPlatform(d, k) }, nameOf(k))), sel);
+}
+
+const changeLink = (d, pf) => {
+  const a = h('button', { type: 'button', class: 'linkish small' }, `Not ${nameOf(pf)}? Change`);
+  a.addEventListener('click', () => {
+    const tip = $('#plugin-tip');
+    tip.replaceChildren(h('h3', {}, 'What does your site run on?'), h('p', {}, 'Pick it and we show the steps for it.'), picker(d, pf));
+  });
+  return a;
+};
+
+/**
+ * Show the one install route that fits the site: our plugin on WordPress/Joomla/Drupal, the exact setting to paste
+ * the snippet into on other platforms, and an honest "we couldn't tell, pick yours" when detection found nothing.
+ */
 function showPluginTip(d) {
-  const pf = d.site.platform, p = PLUGINS[pf];
-  if (p) $('#site-domain').textContent = `${[d.site.domain, ...d.site.extraDomains].join(', ')} · ${p.name}`;
+  const pf = d.site.platform, p = PLUGINS[pf], route = ROUTES[pf];
+  if (p || route) $('#site-domain').textContent = `${[d.site.domain, ...d.site.extraDomains].join(', ')} · ${nameOf(pf)}`;
   const live = d.site.lastSeenAt && d.site.lastSeenAt > Date.now() - 7 * 864e5;
   const tip = $('#plugin-tip'), note = $('#manual-note');
-  // A working install is never second-guessed, and a site already on our plugin needs no advice.
-  if (live || (pf && (!p || d.site.via === pf))) { tip.hidden = true; note.hidden = true; return; }
-  // We could not tell what the site runs on: offer the plugins anyway and let the owner pick.
-  if (!pf) {
+  // A working install is never second-guessed, and a site already set up through its integration needs no advice.
+  if (live || (pf && d.site.via === pf)) { tip.hidden = true; note.hidden = true; return; }
+  tip.hidden = false;
+  note.hidden = true;
+  if (!p && !route) {
     tip.replaceChildren(
-      h('h3', {}, 'On WordPress, Joomla or Drupal? Use our plugin.'),
-      h('p', {}, 'We couldn’t tell what your site runs on. If it is one of these, the plugin is the smoothest way to add the banner.'),
-      h('div', { class: 'row-actions' }, ...Object.entries(PLUGINS).map(([k, x]) => h('a', { class: 'btn btn-small', href: `/docs/${k}` }, x.name))));
-    tip.hidden = false;
-    note.hidden = true;
+      h('h3', {}, 'What does your site run on?'),
+      h('p', {}, 'We couldn’t tell from the outside: the home page may be behind bot protection, or it shows no sign of its system. Pick it and we show you exactly where the snippet goes, or the plugin if there is one.'),
+      picker(d, null));
+    return;
+  }
+  if (route) {
+    tip.replaceChildren(
+      h('h3', {}, `Your site runs on ${route.name}. Here is where the snippet goes.`),
+      h('p', {}, ...route.where()),
+      h('div', { class: 'row-actions' },
+        route.guide ? h('a', { class: 'btn btn-small btn-ink', href: `/docs/${route.guide}` }, `Step-by-step ${route.guide === 'react' ? 'guide' : `${route.name} guide`}`) : null,
+        changeLink(d, pf)));
+    $('#install-sub').replaceChildren('Your snippet. Copy it and paste it as described above. Then ', h('a', { href: '/docs#block' }, 'mark your tracking scripts'), ' so they wait for consent.');
     return;
   }
   tip.replaceChildren(
     h('h3', {}, `Your site runs on ${p.name}. Use our ${p.kind}, it’s the smoothest way.`),
     h('p', {}, `The Gladnod ${p.kind} puts the banner first in <head> on every page, for every visitor, and keeps it there when caching or optimizing kicks in. Download it, open your admin and ${ADMIN[pf].steps}. Then paste the snippet below into `, h('b', {}, p.where), '.'),
-    h('div', { class: 'row-actions' }, ...pluginLinks(p, pf, d.site.domain)));
-  tip.hidden = false;
+    h('div', { class: 'row-actions' }, ...pluginLinks(p, pf, d.site.domain), changeLink(d, pf)));
   $('#install-sub').replaceChildren('Your snippet. Paste it into the ', p.kind, ' settings, or, if you prefer to add it by hand, as the first line inside ', h('code', {}, '<head>'), ' on every page.');
   note.textContent = `About adding it by hand on ${p.name}: it works, but ${p.speed} can cache, move or delay the snippet, and then visitors may not see the banner even though you do. We can’t control those from our side, so if the banner goes missing, switch to the ${p.kind}.`;
   note.hidden = false;
