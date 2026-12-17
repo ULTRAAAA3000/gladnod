@@ -14,7 +14,7 @@ import { LANG_NAMES, POLICY_TEXT, type PolicyText } from './policy-i18n';
 type Cat = 'necessary' | 'preferences' | 'analytics' | 'marketing' | 'unknown';
 const ORDER: Cat[] = ['necessary', 'preferences', 'analytics', 'marketing', 'unknown'];
 const NOT_LISTED = new Set(['server', 'gladnod', 'wordpress', 'woocommerce', 'shopify']);
-const PRIVACY: Record<string, string> = {
+export const PRIVACY: Record<string, string> = {
   ga4: 'https://policies.google.com/privacy', gtm: 'https://policies.google.com/privacy', gads: 'https://policies.google.com/privacy', maps: 'https://policies.google.com/privacy',
   youtube: 'https://policies.google.com/privacy', recaptcha: 'https://policies.google.com/privacy', gfonts: 'https://policies.google.com/privacy',
   meta: 'https://www.facebook.com/privacy/policy/', hotjar: 'https://www.hotjar.com/legal/policies/privacy/', clarity: 'https://privacy.microsoft.com/privacystatement',

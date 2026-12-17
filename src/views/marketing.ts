@@ -182,12 +182,12 @@ ${siteFooter(env)}`,
   });
 }
 
-export interface SeoOpts { path?: string; jsonLd?: object[]; ogTitle?: string; noindex?: boolean; fullTitle?: string }
+export interface SeoOpts { path?: string; jsonLd?: object[]; ogTitle?: string; noindex?: boolean; fullTitle?: string; turnstile?: boolean }
 
 export function proseShell(env: Env, user: SessionUser | null, title: string, content: H, description?: string, scripts?: string[], seo: SeoOpts = {}) {
   return page({
     env, title: seo.fullTitle || `${title} | ${env.APP_NAME}`, description, scripts,
-    path: seo.path, jsonLd: seo.jsonLd, ogTitle: seo.ogTitle, noindex: seo.noindex,
+    path: seo.path, jsonLd: seo.jsonLd, ogTitle: seo.ogTitle, noindex: seo.noindex, turnstile: seo.turnstile,
     body: html`${siteHeader(env, user, seo.path)}<main id="main" class="prose-page"><div class="wrap prose">${content}</div></main>${siteFooter(env)}`,
   });
 }

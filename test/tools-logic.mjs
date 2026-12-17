@@ -1,0 +1,62 @@
+// Free public checks (/scanner, /consent-mode-checker): banner and Consent Mode detection on sample pages,
+// and the cookie directory pages, without a server. The real modules, bundled.
+// Run: npm run test:tools
+import { build } from 'esbuild';
+import { mkdtempSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
+
+const dir = mkdtempSync(join(tmpdir(), 'gn-tools-'));
+const entry = join(dir, 'entry.ts');
+writeFileSync(entry, `export { findCmps, readConsentMode } from '${process.cwd()}/src/lib/check';
+export { COOKIES, SERVICE_SLUGS, DIRECTORY_PATHS, cookiePage, servicePage, cookieSlug } from '${process.cwd()}/src/views/cookies';
+export { cookiePattern } from '${process.cwd()}/src/lib/vendors';`);
+const out = join(dir, 'out.mjs');
+// The banner script (public/b/core.js) is imported as text, as wrangler does.
+const asText = { name: 'text', setup(b) { b.onLoad({ filter: /(public\/b\/core\.js|\.sql)$/ }, async (a) => ({ contents: (await import('fs')).readFileSync(a.path, 'utf8'), loader: 'text' })); } };
+await build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error', plugins: [asText] });
+const m = await import(out);
+
+let step = 0;
+const ok = (s) => console.log(`  ✓ ${++step}. ${s}`);
+const assert = (c, s) => { if (!c) throw new Error(`Assertion failed: ${s}`); };
+
+// Banner detection reads script tags only, not page text.
+assert(m.findCmps('<p>We compared Cookiebot and CookieYes.</p>').length === 0, 'words in text are not a banner');
+assert(m.findCmps('<script id="Cookiebot" src="https://consent.cookiebot.com/uc.js"></script>').map((c) => c.id).join() === 'cookiebot', 'Cookiebot found');
+assert(m.findCmps('<script src="https:\\/\\/gladnod.cc\\/s\\/abc.js"></script>').some((c) => c.id === 'gladnod'), 'escaped Gladnod snippet found');
+ok('consent banner detection: script tags only, escaped URLs');
+
+const gtag = '<script async src="https://www.googletagmanager.com/gtag/js?id=G-1"></script>';
+const v2 = `<script>gtag('consent', 'default', { 'ad_storage': 'denied', 'analytics_storage': 'denied', 'ad_user_data': 'denied', 'ad_personalization': 'denied', 'wait_for_update': 500 });</script>`;
+const v1 = `<script>gtag("consent","default",{ad_storage:"denied",analytics_storage:"denied"});</script>`;
+const upd = `<script>gtag('consent', 'update', {ad_storage: 'granted'})</script>`;
+let r = await m.readConsentMode('<p>no google</p>', []);
+assert(r.status === 'not-needed', `no Google tags -> not needed (${r.status})`);
+r = await m.readConsentMode(v2 + gtag + upd, []);
+assert(r.status === 'ok' && r.defaults.ad_user_data === 'denied' && r.waitForUpdate && r.update, `v2 before gtag -> ok (${JSON.stringify(r)})`);
+r = await m.readConsentMode(v1 + gtag, []);
+assert(r.status === 'v1' && !r.defaults.ad_user_data, `v1 only (${r.status})`);
+r = await m.readConsentMode(gtag + v2, []);
+assert(r.status === 'late', `defaults after gtag -> late (${r.status})`);
+r = await m.readConsentMode(gtag, [{ id: 'cookiebot', name: 'Cookiebot' }]);
+assert(r.status === 'cmp' && r.source === 'Cookiebot', `banner can set it -> cmp (${r.status})`);
+r = await m.readConsentMode('<p>gtag("consent","default",{})</p>' + gtag, []);
+assert(r.status === 'missing', `text in the page is not a default (${r.status})`);
+ok('Consent Mode: not needed, v2 ok, v1, late, set by banner, missing');
+
+// Directory: every scanner cookie has a page, patterns map to their page.
+assert(Object.keys(m.COOKIES).length > 80, `cookie pages (${Object.keys(m.COOKIES).length})`);
+assert(m.COOKIES._ga && m.COOKIES._fbp && m.COOKIES.PHPSESSID && m.COOKIES['_ga_ID'], 'known cookies have pages');
+assert(m.cookieSlug(m.cookiePattern('_ga_ABC123')) === '_ga_ID', 'a real _ga_ cookie maps to the _ga_<id> page');
+assert(!m.COOKIES.gn_consent, 'our own cookie is not listed');
+assert(m.SERVICE_SLUGS['google-analytics'] && m.SERVICE_SLUGS['meta-pixel'] && m.SERVICE_SLUGS['x-pixel'], 'service slugs');
+assert(new Set(m.DIRECTORY_PATHS).size === m.DIRECTORY_PATHS.length, 'no duplicate paths');
+const env = { APP_NAME: 'Gladnod', APP_URL: 'https://gladnod.cc' };
+const page = String(await m.cookiePage(env, null, '_fbp'));
+assert(page.includes('Meta Pixel') && page.includes('Consent needed') && page.includes('/services/meta-pixel') && page.includes('FAQPage'), 'cookie page content');
+const sp = String(await m.servicePage(env, null, 'hotjar'));
+assert(sp.includes('_hjSessionUser_&lt;id&gt;') && sp.includes('Hold back known trackers'), 'service page content');
+assert(m.cookiePage(env, null, 'nope') === null && m.servicePage(env, null, 'nope') === null, 'unknown -> null');
+ok(`cookie directory: ${Object.keys(m.COOKIES).length} cookies, ${Object.keys(m.SERVICE_SLUGS).length} services`);
+console.log('All tool checks passed.');
