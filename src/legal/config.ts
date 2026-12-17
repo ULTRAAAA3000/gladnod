@@ -1,5 +1,5 @@
 /**
- * Legal details shown in the Privacy Policy, Terms of Service and DPA.
+ * Legal details shown in the Privacy Policy, Terms of Service, DPA and the other legal pages.
  * Fill in each value; anything left as null renders as a highlighted [PLACEHOLDER].
  */
 export const LEGAL = {
@@ -10,8 +10,8 @@ export const LEGAL = {
   register: 'the Commercial Register kept by the Municipal Court in Prague, section C, file 246236' as string | null,     // e.g. "Commercial Register, Municipal Court in Prague, section C, file 123456"
   contactEmail: 'hello@gladnod.cc' as string | null,
   privacyEmail: 'hello@gladnod.cc' as string | null,
-  dpo: 'not appointed' as string | null,          // Data Protection Officer, or "not appointed"
-  effectiveDate: '12 December 2026' as string | null, // e.g. "1 February 2027"
+  dpo: 'not appointed (not required for our processing under Art. 37 GDPR)' as string | null,          // Data Protection Officer, or "not appointed"
+  effectiveDate: '17 December 2026' as string | null, // e.g. "1 February 2027"
   courtCity: 'Prague' as string | null,    // e.g. "Prague"
 };
 export type LegalKey = keyof typeof LEGAL;

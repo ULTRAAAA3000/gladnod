@@ -72,4 +72,4 @@ export const article = (env: Env, path: string, headline: string, description: s
 });
 
 /** Date shown as lastmod / dateModified for content pages. Bump when their text changes. */
-export const CONTENT_UPDATED = '2026-12-14';
+export const CONTENT_UPDATED = '2026-12-17';
