@@ -1,4 +1,4 @@
-import { $, api, h, relTime } from '../lib.js';
+import { $, api, h, relTime, toast } from '../lib.js';
 
 const LABEL = { weekly: 'Weekly summary', tracker: 'New tracker', banner: 'Banner problem', onb_site: 'Getting started', onb_install: 'Getting started', onb_policy: 'Getting started' };
 const BUTTON = { tracker: 'Review cookies', banner: 'See how to fix it', onb_site: 'Add your site', onb_install: 'Install the banner', onb_policy: 'Set up the page' };
@@ -39,4 +39,20 @@ if (d.unread) {
   await api('/api/notices/read', { method: 'POST', body: {} }).catch(() => {});
   const b = $('#nav-unread');
   if (b) b.hidden = true;
+}
+
+// Email switches (same settings as Account → Email notifications).
+const MAILS = [[$('#weekly-email'), 'weeklyEmail', 'Weekly summary'], [$('#alerts-email'), 'alerts', 'Alerts'], [$('#tips-email'), 'tips', 'Setup tips']];
+api('/api/auth/prefs').then((p) => {
+  for (const [box, key] of MAILS) box.checked = p[key];
+  if (!p.mail) $('#nf-note').prepend('Email isn’t set up on this server yet, so nothing is sent. ');
+}).catch(() => {});
+for (const [box, key, label] of MAILS) {
+  box.addEventListener('change', async () => {
+    box.disabled = true;
+    try {
+      await api('/api/auth/prefs', { method: 'POST', body: { [key]: box.checked } });
+      toast(`${label} emails ${box.checked ? 'turned on' : 'turned off'}.`);
+    } catch (e) { box.checked = !box.checked; toast(e.message); } finally { box.disabled = false; }
+  });
 }

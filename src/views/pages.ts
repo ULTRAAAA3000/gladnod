@@ -391,6 +391,7 @@ export const CHANGELOG: { date: string; iso: string; title: string; items: strin
   {
     date: '17 December 2026', iso: '2026-12-17', title: 'A home page that shows the whole product',
     items: [
+      'A redesigned Notifications page: an empty state that shows what will arrive, and email switches right on the page.',
       'A tour of the dashboard on the home page: sites overview, banner designer, cookie scanner, cookie policy, consent log, PDF reports and team access, with real screens.',
       'What a cookie banner has to do, who Gladnod is for (shops, WordPress sites, agencies), an honest comparison with Cookiebot and CookieYes, our free tools and how we handle data.',
       'Fixed the “Pay per site” price comparison, which showed as an empty strip.',
