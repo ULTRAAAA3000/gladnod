@@ -108,7 +108,7 @@ check is skipped), and optionally:
   `npx wrangler d1 create gladnod --jurisdiction eu` and
   `npx wrangler r2 bucket create gladnod-files --jurisdiction eu`, put the D1 id
   into `wrangler.jsonc` and add `"jurisdiction": "eu"` to the R2 binding.
-- Paddle: create two monthly prices (Per site €2 with quantity, Agency €19),
+- Paddle: create two monthly prices (Per site €4 with quantity, Agency €39),
   set `PADDLE_CLIENT_TOKEN`, `PADDLE_PRICE_SITE`, `PADDLE_PRICE_AGENCY`,
   `PADDLE_ENV=production`, and point a webhook for `subscription.*` events to
   `https://<APP_URL>/api/billing/paddle-webhook`.
@@ -124,7 +124,7 @@ Gladnod is also a Shopify app (embedded in the Shopify admin, billed through Sho
 - Storefront: theme app extension `shopify-app/extensions/gladnod-banner` (app embed in `<head>`) loads the site
   script from the app-owned metafield `gladnod.script_url`. The banner passes every answer to Shopify's Customer
   Privacy API.
-- Billing: Billing API, one plan "Gladnod Pro" (`SHOPIFY_PRICE`, default 4.99 USD, `SHOPIFY_TRIAL_DAYS` default 7).
+- Billing: Billing API, one plan "Gladnod Pro" (`SHOPIFY_PRICE`, default 6.99 USD, `SHOPIFY_TRIAL_DAYS` default 7).
   `SHOPIFY_BILLING_TEST=1` (default) makes test charges, required on development stores; set `0` after approval.
 - Settings: `SHOPIFY_API_KEY` (client ID), secret `SHOPIFY_API_SECRET`, optional `SHOPIFY_APP_HANDLE`.
 - Deploy the app config and extension with the "Deploy Shopify app" GitHub Action (needs a CLI token secret).

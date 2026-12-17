@@ -153,7 +153,7 @@ ${beta ? betaSection(false) : pricingSection(false)}
   <div class="table-scroll"><table class="compare-table">
     <thead><tr><th scope="col"></th><th scope="col">Free</th><th scope="col">Per site</th><th scope="col">Agency</th></tr></thead>
     <tbody>
-      <tr><th scope="row">Price</th><td>€0 / $0</td><td>€2 (≈ $2.50) per site</td><td>€19 (≈ $22) for up to 50 sites</td></tr>
+      <tr><th scope="row">Price</th><td>€0 / $0</td><td>€4 (≈ $4.70) per site</td><td>€39 (≈ $45) for up to 50 sites</td></tr>
       <tr><th scope="row">Sites</th><td>${f.sites}</td><td>1 to ${s.sites}</td><td>Up to ${a.sites}</td></tr>
       <tr><th scope="row">Consent log kept for</th><td>${months(f.retentionDays)}</td><td>${months(s.retentionDays)}</td><td>${months(a.retentionDays)}</td></tr>
       <tr><th scope="row">Logged answers a month</th><td>${f.monthlyLog.toLocaleString('en')} per site</td><td>No limit</td><td>No limit</td></tr>
@@ -362,6 +362,13 @@ ${ctaBand()}`);
 /** Newest first. Add an entry when a user-visible change ships. */
 export const CHANGELOG: { date: string; iso: string; title: string; items: string[] }[] = [
   {
+    date: '17 December 2026', iso: '2026-12-17', title: 'Planned prices after the beta',
+    items: [
+      'Planned prices after the public beta are now €4 (about $4.70) a month per site and €39 (about $45) a month for up to 50 client sites. The free plan for one site stays.',
+      'Founding members keep 50% off for life: €2 a month per site, €19.50 for the agency plan. Nothing is charged during the beta.',
+    ],
+  },
+  {
     date: '16 December 2026', iso: '2026-12-16', title: 'Notifications, setup reminders and a cookie policy page',
     items: [
       'New Notifications page in the dashboard: your weekly summary, new-tracker alerts, banner problems and setup reminders in one place, with a count of what you have not read.',
@@ -521,7 +528,7 @@ export const SITE_PAGES: Record<string, SitePage> = {
   },
   '/pricing': {
     title: 'Pricing: free beta, then a flat price per site', crumb: 'Pricing', priority: '0.9', render: pricingPage,
-    description: 'Gladnod is free during the public beta. Planned after it: a free plan for one site, €2 (about $2.50) a month per site, €19 (about $22) for up to 50 sites. No pageview limits.',
+    description: 'Gladnod is free during the public beta. Planned after it: a free plan for one site, €4 (about $4.70) a month per site, €39 (about $45) for up to 50 sites. No pageview limits.',
     jsonLd: () => [faqPage(PRICE_FAQ)],
   },
   '/integrations': {
