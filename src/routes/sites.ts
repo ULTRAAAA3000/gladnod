@@ -13,7 +13,7 @@ import { deleteSiteFiles } from './auth';
 import { accountOverview, breakdown, summarise, tipsFor } from '../lib/insights';
 import { deleteShot, loadShot, shotFresh, shotMeta, shotsReady, takeShot } from '../lib/shot';
 import { checkInstall, saveCheck } from '../lib/installcheck';
-import { platformOf, sniffPlatform } from '../lib/platform';
+import { isPlatform, platformOf, sniffPlatform } from '../lib/platform';
 import { LOGO_MAX_BYTES, checkUpload, decodeBase64, loadLogo, logoUrl } from '../lib/logo';
 
 const sites = new Hono<AppEnv>();
@@ -101,6 +101,16 @@ sites.post('/:id/check', rateLimit('RL_STRICT', 'check'), async (c) => {
   return c.json({ ok: true, result: r });
 });
 
+/** The owner tells us what the site runs on, when we couldn't tell (or got it wrong): the install page then shows that route. */
+sites.post('/:id/platform', async (c) => {
+  const s = await ownSite(c);
+  if (!s) return notFound(c);
+  const b = await c.req.json<{ platform?: unknown }>().catch(() => ({} as { platform?: unknown }));
+  if (b.platform !== null && !isPlatform(b.platform)) return c.json({ error: 'Unknown platform.' }, 400);
+  await c.env.DB.prepare('UPDATE sites SET detected_pf = ? WHERE id = ?').bind(b.platform, s.id).run();
+  return c.json({ ok: true, platform: platformOf({ platform: s.platform, detected_pf: b.platform as string | null }) });
+});
+
 /** Build and publish the banner script again (e.g. when the test says it is missing). */
 sites.post('/:id/republish', rateLimit('RL_STRICT', 'republish'), async (c) => {
   const s = await ownSite(c);
@@ -148,7 +158,8 @@ sites.put('/:id/settings', async (c) => {
   await c.env.DB.prepare('UPDATE sites SET name = ?, domain = ?, extra_domains = ? WHERE id = ?')
     .bind(clampStr(b.name, 80) || domain, domain, JSON.stringify(extras), s.id).run();
   if (domain !== s.domain) { // new domain, new favicon
-    await c.env.DB.prepare('UPDATE sites SET icon_at = NULL, icon_ok = 0 WHERE id = ?').bind(s.id).run();
+    // The new domain may run on something else: detect it again rather than keep the old answer.
+    await c.env.DB.prepare('UPDATE sites SET icon_at = NULL, icon_ok = 0, detected_pf = ? WHERE id = ?').bind(await sniffPlatform(domain), s.id).run();
     await c.env.FILES.delete(`logos/${s.id}/auto`);
     await deleteShot(c.env, s.id);
   }
