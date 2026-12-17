@@ -3,7 +3,7 @@ import type { AppEnv } from '../env';
 import { DEFAULT_CONFIG, publishSite, sanitizeConfig, scriptUrl, snippet } from '../lib/banner';
 import { scanSite } from '../lib/scanner';
 import { alertNewTrackers, saveScan } from '../lib/scans';
-import { policyEmbedSnippet, policyUrl, validPolicyEmail } from '../lib/policy';
+import { domainProven, policyEmbedSnippet, policyUrl, validPolicyEmail, verifyMeta, verifyToken } from '../lib/policy';
 import { audit, rateLimit, requireUser } from '../lib/security';
 import { type Need, type Role, ID_RE, accessibleSites, allows, roleIn, siteAccess } from '../lib/access';
 import { mailReady } from '../lib/mail';
@@ -268,7 +268,8 @@ sites.put('/:id/settings', async (c) => {
   }
   await c.env.DB.prepare('UPDATE sites SET name = ?, domain = ?, extra_domains = ? WHERE id = ?')
     .bind(clampStr(b.name, 80) || domain, domain, JSON.stringify(extras), s.id).run();
-  if (domain !== s.domain) { // new domain, new favicon
+  if (domain !== s.domain) { // new domain: proof starts again, new favicon
+    await c.env.DB.prepare('UPDATE sites SET verified_at = NULL, policy_on = 0 WHERE id = ?').bind(s.id).run();
     // The new domain may run on something else: detect it again rather than keep the old answer.
     await c.env.DB.prepare('UPDATE sites SET icon_at = NULL, icon_ok = 0, detected_pf = ? WHERE id = ?').bind(await sniffPlatform(domain), s.id).run();
     await c.env.FILES.delete(`logos/${s.id}/auto`);
@@ -460,6 +461,13 @@ sites.put('/:id/policy', async (c) => {
   const company = clampStr(b.company, 120);
   const email = clampStr(b.email, 120);
   if (email && !validPolicyEmail(email)) return c.json({ error: 'Enter a valid email address, or leave it empty.', fields: { email: 'Invalid email address.' } }, 400);
+  if (b.on === true && !s.verified_at) {
+    if (!(await domainProven(c.env, s))) {
+      return c.json({ error: `Before the page goes public we need to see that ${s.domain} is yours. Install the Gladnod banner on the site, or add this line to the <head> of its home page, then try again: ${verifyMeta(await verifyToken(c.env, s.id))}`, code: 'verify' }, 409);
+    }
+    s.verified_at = now();
+    await c.env.DB.prepare('UPDATE sites SET verified_at = ? WHERE id = ?').bind(s.verified_at, s.id).run();
+  }
   s.policy_on = b.on === true ? 1 : 0;
   s.policy_company = company || null;
   s.policy_email = email || null;
