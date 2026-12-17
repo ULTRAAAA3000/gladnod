@@ -369,6 +369,13 @@ ${ctaBand()}`);
 /** Newest first. Add an entry when a user-visible change ships. */
 export const CHANGELOG: { date: string; iso: string; title: string; items: string[] }[] = [
   {
+    date: '17 December 2026', iso: '2026-12-17', title: 'Email delivery checks',
+    items: [
+      'We now keep a short log of each email we send you (type, time, delivery result, never the text or codes) for 30 days, so we can spot and fix delivery problems fast. The Privacy policy lists it.',
+      'If an address bounces for good or reports our mail as spam, we stop the optional emails (weekly summary, alerts, tips) to it. Sign-in codes and password resets still go out.',
+    ],
+  },
+  {
     date: '17 December 2026', iso: '2026-12-17', title: 'Rewritten legal documents',
     items: [
       'New Terms of service, Privacy policy and Data processing agreement, checked line by line against what Gladnod really stores, for how long and where.',

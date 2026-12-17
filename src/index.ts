@@ -12,6 +12,7 @@ import adminApi from './routes/admin';
 import embed from './routes/embed';
 import shopifyApp from './routes/shopify';
 import webflowApp from './routes/webflow';
+import mailHooks from './routes/mailhooks';
 import { docsPage, landing, notFound, proseShell } from './views/marketing';
 import { licensePage } from './views/license';
 import { GUIDES, guidePage } from './views/guides';
@@ -132,6 +133,8 @@ app.use('*', async (c, next) => {
 app.route('/', embed);
 // Shopify app: embedded admin page, its API (App Bridge session tokens, no cookies) and webhooks.
 app.route('/', shopifyApp);
+// Resend delivery events for the email log (signed, no session).
+app.route('/', mailHooks);
 
 app.use('*', loadSession);
 // Webflow app: OAuth install and the setup page (Webflow token in an encrypted cookie, no database).

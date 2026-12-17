@@ -5,6 +5,7 @@ import { DAY, dayKey, now } from '../lib/util';
 import { betaMaxSites, billingOn, siteQuota } from '../lib/plans';
 import { publishSite } from '../lib/banner';
 import { mailReady } from '../lib/mail';
+import { MAIL_LOG_KEEP_DAYS, addressHash } from '../lib/maillog';
 
 /** Platform admin for the operator (SUPERADMIN_EMAILS). */
 const admin = new Hono<AppEnv>();
@@ -51,6 +52,7 @@ admin.get('/overview', async (c) => {
   const setup = [
     ['Turnstile anti-bot keys', Boolean(e.TURNSTILE_SITE_KEY && e.TURNSTILE_SECRET)],
     ['Email (RESEND_API_KEY secret, or send_email binding + MAIL_FROM)', mailReady(e)],
+    ['Email delivery status (Resend webhook to /api/email/resend-webhook, RESEND_WEBHOOK_SECRET)', !e.RESEND_API_KEY || Boolean(e.RESEND_WEBHOOK_SECRET)],
     ...(billingOn(e)
       ? [['Paddle (client token, prices, webhook secret)', Boolean(e.PADDLE_CLIENT_TOKEN && e.PADDLE_PRICE_SITE && e.PADDLE_PRICE_AGENCY && e.PADDLE_WEBHOOK_SECRET)]]
       : [[`Public beta: payments are off (set BILLING=on to start paid plans). Site cap ${betaMaxSites(e)}`, true]]),
@@ -60,6 +62,51 @@ admin.get('/overview', async (c) => {
     ['APP_URL is https', e.APP_URL.startsWith('https://')],
   ];
   return c.json({ setup, beta: billingOn(e) ? null : { maxSites: betaMaxSites(e) }, users: users.results[0], sites: sites.results[0], consents: consents.results[0], plans: plans.results, recent: recent.results.map((u: any) => ({ ...u, quota: siteQuota(e, u) })), top: top.results, integrations: integrations.results, platforms: platforms.results, problems: problems.results, sources: sources.results });
+});
+
+const MAIL_STATUSES = ['sent', 'failed', 'delayed', 'delivered', 'bounced', 'complained', 'suppressed'];
+const MAIL_KINDS_LOG = ['code', 'welcome', 'reset', 'weekly', 'tip', 'tracker', 'banner'];
+const BAD = `('failed', 'bounced', 'complained', 'suppressed')`;
+
+/**
+ * Email log: did mail go out, to which account, what happened. Filters: status, kind, q (an exact email
+ * address: matched by its keyed hash and by the account that has it now).
+ */
+admin.get('/mail', async (c) => {
+  const db = c.env.DB;
+  const t = now();
+  const status = MAIL_STATUSES.includes(c.req.query('status') || '') ? c.req.query('status')! : c.req.query('status') === 'problems' ? 'problems' : '';
+  const kind = MAIL_KINDS_LOG.includes(c.req.query('kind') || '') ? c.req.query('kind')! : '';
+  const q = String(c.req.query('q') || '').trim().toLowerCase().slice(0, 254);
+  const where: string[] = [];
+  const args: unknown[] = [];
+  if (status === 'problems') where.push(`m.status IN ${BAD}`);
+  else if (status) { where.push('m.status = ?'); args.push(status); }
+  if (kind) { where.push('m.kind = ?'); args.push(kind); }
+  if (q) {
+    if (!q.includes('@')) return c.json({ error: 'Type a whole email address.' }, 400);
+    const acc = await db.prepare('SELECT id FROM users WHERE email = ?').bind(q).first<{ id: string }>();
+    where.push(`(m.to_hash = ?${acc ? ' OR m.user_id = ?' : ''})`);
+    args.push(await addressHash(c.env, q), ...(acc ? [acc.id] : []));
+  }
+  const [rows, day, week, kinds, lastOk, lastBad] = await db.batch([
+    db.prepare(`SELECT m.id, m.kind, m.to_masked, m.provider, m.status, m.error, m.created_at, m.updated_at, m.user_id, u.email AS account, u.disabled
+      FROM mail_log m LEFT JOIN users u ON u.id = m.user_id ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY m.created_at DESC LIMIT 150`).bind(...args),
+    db.prepare('SELECT status, COUNT(*) AS n FROM mail_log WHERE created_at > ? GROUP BY status').bind(t - DAY),
+    db.prepare('SELECT status, COUNT(*) AS n FROM mail_log WHERE created_at > ? GROUP BY status').bind(t - 7 * DAY),
+    db.prepare(`SELECT kind, COUNT(*) AS n, SUM(status IN ${BAD}) AS bad FROM mail_log WHERE created_at > ? GROUP BY kind ORDER BY n DESC`).bind(t - 7 * DAY),
+    db.prepare(`SELECT MAX(created_at) AS at FROM mail_log WHERE status NOT IN ${BAD}`),
+    db.prepare(`SELECT created_at AS at, kind, error FROM mail_log WHERE status IN ${BAD} ORDER BY created_at DESC LIMIT 1`),
+  ]);
+  const e = c.env;
+  return c.json({
+    provider: e.RESEND_API_KEY ? 'resend' : e.EMAIL && e.MAIL_FROM ? 'cloudflare' : 'none',
+    webhook: Boolean(e.RESEND_WEBHOOK_SECRET),
+    keepDays: MAIL_LOG_KEEP_DAYS,
+    day: day.results, week: week.results, kinds: kinds.results,
+    lastOk: (lastOk.results[0] as any)?.at ?? null, lastBad: lastBad.results[0] ?? null,
+    rows: rows.results,
+  });
 });
 
 /** Set how many sites an account may have (e.g. more than the beta limit for your own sites). */

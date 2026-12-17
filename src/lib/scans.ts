@@ -69,7 +69,7 @@ export async function alertNewTrackers(env: Env, s: SiteRow & { name?: string },
     small: 'You get this because you asked for alerts. It is sent when a scan finds a tracking service the site did not have before.',
     smallLink: { url: await unsubscribeUrl(env, 'alerts', owner.id), label: 'Turn off alert emails' },
   });
-  await sendMail(env, owner.email, { ...mail, headers: await unsubscribeHeaders(env, 'alerts', owner.id) });
+  await sendMail(env, owner.email, { ...mail, headers: await unsubscribeHeaders(env, 'alerts', owner.id) }, { kind: 'tracker', userId: owner.id });
   return fresh.length;
 }
 

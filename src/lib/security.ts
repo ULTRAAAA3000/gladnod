@@ -68,7 +68,7 @@ export const securityHeaders: MiddlewareHandler<AppEnv> = async (c, next) => {
 export const sameOrigin: MiddlewareHandler<AppEnv> = async (c, next) => {
   const m = c.req.method;
   if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS' || isPublicEmbed(c.req.path) || c.req.path === '/api/billing/paddle-webhook'
-    || c.req.path === '/shopify/webhooks' || c.req.path === '/email/unsubscribe') return next(); // unsubscribe: signed link, one-click POST from mail apps (RFC 8058)
+    || c.req.path === '/shopify/webhooks' || c.req.path === '/api/email/resend-webhook' || c.req.path === '/email/unsubscribe') return next(); // unsubscribe: signed link, one-click POST from mail apps (RFC 8058)
   const origin = c.req.header('Origin');
   const expected = new URL(c.req.url).origin;
   const app = new URL(c.env.APP_URL).origin;

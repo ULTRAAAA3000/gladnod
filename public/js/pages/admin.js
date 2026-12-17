@@ -1,4 +1,4 @@
-import { $, api, fmtDate, h, num, relTime, toast } from '../lib.js';
+import { $, api, fmtDate, fmtDateTime, h, num, relTime, toast } from '../lib.js';
 
 const VIA = {
   wordpress: 'WordPress plugin', gtm: 'Google Tag Manager', npm: 'npm (React / Next.js)', joomla: 'Joomla plugin', drupal: 'Drupal module',
@@ -94,3 +94,60 @@ $('#republish').addEventListener('click', async (e) => {
   } catch (err) { toast(err.message); }
   btn.disabled = false;
 });
+
+/* ---------- Email log ---------- */
+const MAIL_KIND = { code: 'Sign-up code', welcome: 'Welcome', reset: 'Password reset', weekly: 'Weekly summary', tip: 'Setup tip', tracker: 'New tracker alert', banner: 'Banner not showing' };
+const MAIL_STATUS = {
+  sent: ['Sent', ''], delivered: ['Delivered', 'ok'], delayed: ['Delayed', 'warn'], failed: ['Failed', 'bad'],
+  bounced: ['Bounced', 'bad'], complained: ['Marked as spam', 'bad'], suppressed: ['Suppressed', 'bad'],
+};
+const BAD_MAIL = ['failed', 'bounced', 'complained', 'suppressed'];
+const sumOf = (list, pick) => list.filter((r) => pick(r.status)).reduce((s, r) => s + r.n, 0);
+
+function mailStat(n, label, cls = '') { return h('div', { class: `stat ${cls}` }, h('span', { class: 'n' }, num(n)), h('span', { class: 'l' }, label)); }
+
+async function loadMail() {
+  const qs = new URLSearchParams();
+  for (const [k, id] of [['status', '#mail-status'], ['kind', '#mail-kind'], ['q', '#mail-q']]) { const v = $(id).value.trim(); if (v) qs.set(k, v); }
+  const d = await api(`/api/admin/mail${qs.size ? `?${qs}` : ''}`);
+  $('#mail-keep').textContent = String(d.keepDays);
+  const bad24 = sumOf(d.day, (s) => BAD_MAIL.includes(s));
+  const all24 = sumOf(d.day, () => true);
+  const health = $('#mail-health');
+  health.textContent = '';
+  let chip;
+  if (d.provider === 'none') chip = h('span', { class: 'chip bad' }, 'Not set up');
+  else if (bad24 && bad24 >= all24 / 2) chip = h('span', { class: 'chip bad' }, 'Failing');
+  else if (bad24) chip = h('span', { class: 'chip warn' }, 'Some problems');
+  else chip = h('span', { class: 'chip ok' }, 'Working');
+  health.append(chip, ' ',
+    d.provider === 'none' ? 'No mail provider: set the RESEND_API_KEY secret. Codes and resets are not reaching anyone.' : `Sending through ${d.provider === 'resend' ? 'Resend' : 'Cloudflare Email Service'}.`,
+    ' ', d.lastOk ? `Last good send ${relTime(d.lastOk)}.` : 'No good send in the log yet.',
+    d.lastBad ? ` Last problem ${relTime(d.lastBad.at)} (${MAIL_KIND[d.lastBad.kind] || d.lastBad.kind}${d.lastBad.error ? `: ${d.lastBad.error}` : ''}).` : '',
+    d.provider === 'resend' && !d.webhook ? ' Delivery status is off: add the Resend webhook and the RESEND_WEBHOOK_SECRET secret to see delivered and bounced mail.' : '');
+  const st = $('#mail-stats');
+  st.textContent = '';
+  st.append(
+    mailStat(all24, 'Emails, 24 hours', 'hi'),
+    mailStat(bad24, 'Problems, 24 hours', bad24 ? 'bad' : ''),
+    mailStat(sumOf(d.week, () => true), 'Emails, 7 days'),
+    mailStat(sumOf(d.week, (s) => s === 'delivered'), d.webhook ? 'Delivered, 7 days' : 'Delivered (needs webhook)'),
+    mailStat(sumOf(d.week, (s) => BAD_MAIL.includes(s)), 'Problems, 7 days'),
+  );
+  const body = $('#mail-rows');
+  body.textContent = '';
+  if (!d.rows.length) body.append(h('tr', {}, h('td', { colspan: '6', class: 'muted' }, 'No emails match.')));
+  for (const r of d.rows) {
+    const [label, cls] = MAIL_STATUS[r.status] || [r.status, ''];
+    body.append(h('tr', {},
+      h('td', { title: fmtDateTime(r.created_at) }, relTime(r.created_at)),
+      h('td', {}, MAIL_KIND[r.kind] || r.kind),
+      h('td', {}, r.to_masked),
+      h('td', {}, r.account ? [r.account, r.disabled ? h('span', { class: 'small muted' }, ' (disabled)') : ''] : h('span', { class: 'muted' }, r.user_id ? 'deleted account' : '—')),
+      h('td', {}, h('span', { class: `chip ${cls}` }, label)),
+      h('td', { class: 'small' }, r.error || (r.provider === 'none' ? 'not sent' : r.updated_at !== r.created_at ? `updated ${relTime(r.updated_at)}` : ''))));
+  }
+}
+$('#mail-filter').addEventListener('submit', (e) => { e.preventDefault(); loadMail().catch((err) => toast(err.message)); });
+for (const id of ['#mail-status', '#mail-kind']) $(id).addEventListener('change', () => loadMail().catch((err) => toast(err.message)));
+loadMail().catch((e) => toast(e.message));

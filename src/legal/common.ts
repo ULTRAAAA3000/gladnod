@@ -41,7 +41,7 @@ export function subprocessors(env: Env): Subprocessor[] {
   ];
   if (env.RESEND_API_KEY) list.push({
     name: 'Resend', entity: 'Plus Five Five, Inc. (trading as Resend), USA',
-    what: 'Sending account emails: sign-up codes, password resets, alerts, the weekly summary and setup tips you opted into',
+    what: 'Sending account emails: sign-up codes, password resets, alerts, the weekly summary and setup tips you opted into; telling us whether each one was delivered or bounced',
     data: 'Your email address, name and the content of the email (which may include your site names and consent totals, never individual consent records)',
     where: 'Emails sent from Resend’s EU region (Ireland); company in the USA',
     transfer: 'EU-US Data Privacy Framework (Resend is certified) and EU Standard Contractual Clauses in Resend’s DPA',

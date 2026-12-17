@@ -854,3 +854,16 @@ section.page-head + #pricing { padding-top: 64px; }
 }
 
 .designer textarea.mono { font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; min-height: 140px; }
+
+/* Admin: email log */
+.stats.mail-stats { grid-template-columns: repeat(5, 1fr); margin-bottom: 16px; }
+.stat.bad { background: #FFE1DC; }
+.mail-health { margin: 0 0 14px; }
+.toolbar.mail-filter { justify-content: flex-start; }
+.mail-filter select { width: auto; min-width: 150px; }
+.mail-filter input[type=search] { flex: 1 1 220px; max-width: 320px; }
+table.admin-mail td { vertical-align: top; }
+@media (max-width: 760px) {
+  .stats.mail-stats { grid-template-columns: repeat(2, 1fr); }
+  .stats.mail-stats .stat + .stat { border-left: 0; }
+}

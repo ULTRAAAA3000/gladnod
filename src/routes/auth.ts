@@ -71,7 +71,7 @@ export async function sendVerifyCode(env: Env, userId: string, email: string, na
     // Marks when the next code may be sent.
     env.DB.prepare(`INSERT INTO tokens (id_hash, user_id, kind, expires_at) VALUES (?, ?, 'code_sent', ?)`).bind(`sent:${userId}`, userId, now() + RESEND_GAP),
   ]);
-  return sendMail(env, email, emails.verifyCode(env, name, code));
+  return sendMail(env, email, emails.verifyCode(env, name, code), { kind: 'code', userId });
 }
 
 auth.post('/signup', strict, async (c) => {
@@ -161,7 +161,7 @@ auth.post('/forgot', strict, async (c) => {
   const recent = u && await c.env.DB.prepare(`SELECT 1 FROM tokens WHERE user_id = ? AND kind = 'reset' AND expires_at > ?`).bind(u.id, now() + 60 * 60 * 1000 - RESET_GAP).first();
   if (u && !recent) {
     const token = await issueToken(c.env, u.id, 'reset', 60 * 60 * 1000);
-    c.executionCtx.waitUntil(sendMail(c.env, email, emails.reset(c.env, `${c.env.APP_URL.replace(/\/$/, '')}/reset#${token}`)));
+    c.executionCtx.waitUntil(sendMail(c.env, email, emails.reset(c.env, `${c.env.APP_URL.replace(/\/$/, '')}/reset#${token}`), { kind: 'reset', userId: u.id }));
     await audit(c.env, u.id, 'password.reset_requested');
   }
   return c.json({ ok: true });
@@ -215,7 +215,7 @@ auth.post('/verify/code', requireUser, strict, async (c) => {
     c.env.DB.prepare(`DELETE FROM tokens WHERE user_id = ? AND kind IN ('code', 'code_sent', 'verify')`).bind(u.id),
   ]);
   await audit(c.env, u.id, 'email.verified');
-  c.executionCtx.waitUntil(sendMail(c.env, u.email, emails.welcome(c.env, u.name)));
+  c.executionCtx.waitUntil(sendMail(c.env, u.email, emails.welcome(c.env, u.name), { kind: 'welcome', userId: u.id }));
   return c.json({ ok: true });
 });
 
