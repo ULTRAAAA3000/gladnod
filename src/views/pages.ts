@@ -406,6 +406,14 @@ ${ctaBand()}`);
 /** Newest first. Add an entry when a user-visible change ships. */
 export const CHANGELOG: { date: string; iso: string; title: string; items: string[] }[] = [
   {
+    date: '17 December 2026', iso: '2026-12-17', title: 'Gladnod in German and French',
+    items: [
+      'The home page in German (gladnod.cc/de) and French (gladnod.cc/fr), with a live demo banner in that language.',
+      'Guides written for each market: what a GDPR cookie banner must do under Germany’s TDDDG and France’s CNIL rules, Gladnod as a Cookiebot alternative, and the WordPress plugin.',
+      'The banner on gladnod.cc now speaks the language of the page you are reading. A language switch sits in the footer.',
+    ],
+  },
+  {
     date: '17 December 2026', iso: '2026-12-17', title: 'A home page that shows the whole product',
     items: [
       'A redesigned Notifications page: an empty state that shows what will arrive, and email switches right on the page.',

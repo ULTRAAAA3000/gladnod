@@ -3,9 +3,10 @@ import type { HtmlEscapedString } from 'hono/utils/html';
 import type { Env, SessionUser } from '../env';
 import { isSuperadmin, turnstileEnabled } from '../lib/security';
 import { billingOn } from '../lib/plans';
+import { alternatesOf, type SiteLang } from '../lib/i18n-paths';
 
 export type H = HtmlEscapedString | Promise<HtmlEscapedString>;
-export const ASSET_VERSION = '22';
+export const ASSET_VERSION = '23';
 
 /** The Nod: Gladnod's face. Same drawing as the one inside the banner. */
 export const FACE_SVG = `<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="18" fill="#FFD23F" stroke="currentColor" stroke-width="2.5"/><path d="M11.5 17.5q3 -3.4 6 0M22.5 17.5q3 -3.4 6 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M14 24.5q6 5.5 12 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>`;
@@ -26,6 +27,18 @@ export interface PageOpts {
   jsonLd?: object[];
   /** Shorter title for social cards; defaults to the page title. */
   ogTitle?: string;
+  /** Language of the page; English when left out. */
+  lang?: SiteLang;
+}
+
+const OG_LOCALE: Record<SiteLang, string> = { en: 'en_US', de: 'de_DE', fr: 'fr_FR' };
+
+/** hreflang links between the language versions of a page, with English as x-default. */
+function hreflang(env: Env, path: string) {
+  const alt = alternatesOf(path);
+  if (!alt) return '';
+  const rows = (Object.entries(alt) as [SiteLang, string][]).map(([l, p]) => html`<link rel="alternate" hreflang="${l}" href="${abs(env, p)}">\n`);
+  return html`${rows}${alt.en ? html`<link rel="alternate" hreflang="x-default" href="${abs(env, alt.en)}">` : ''}`;
 }
 
 /** Absolute URL on the main domain. */
@@ -38,7 +51,7 @@ const ldJson = (items: object[]) => JSON.stringify({ '@context': 'https://schema
 export function page(o: PageOpts) {
   const ts = o.turnstile && turnstileEnabled(o.env);
   return html`<!doctype html>
-<html lang="en">
+<html lang="${o.lang || 'en'}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -46,6 +59,7 @@ export function page(o: PageOpts) {
 ${o.description ? html`<meta name="description" content="${o.description}">` : ''}
 ${o.noindex ? html`<meta name="robots" content="noindex, nofollow">` : ''}
 ${o.path && !o.noindex ? html`<link rel="canonical" href="${abs(o.env, o.path)}">
+${hreflang(o.env, o.path)}
 <meta property="og:type" content="${o.path === '/' ? 'website' : 'article'}">
 <meta property="og:site_name" content="${o.env.APP_NAME}">
 <meta property="og:title" content="${o.ogTitle || o.title}">
@@ -55,7 +69,7 @@ ${o.description ? html`<meta property="og:description" content="${o.description}
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Gladnod: the cookie banner that takes no for an answer.">
-<meta property="og:locale" content="en_US">
+<meta property="og:locale" content="${OG_LOCALE[o.lang || 'en']}">
 <meta name="twitter:card" content="summary_large_image">` : ''}
 ${o.jsonLd?.length ? html`<script type="application/ld+json">${raw(ldJson(o.jsonLd))}</script>` : ''}
 <meta name="theme-color" content="#FFD23F">
@@ -69,7 +83,7 @@ ${['/js/src.js', ...(o.scripts || [])].map((s) => html`<script type="module" src
 ${o.path && !o.noindex ? html`<script src="/b/self.js?v=${ASSET_VERSION}" defer></script>` : ''}
 </head>
 <body${o.bodyClass ? html` class="${o.bodyClass}"` : ''}>
-<a class="skip-link" href="#main">Skip to content</a>
+<a class="skip-link" href="#main">${o.lang === 'de' ? 'Zum Inhalt' : o.lang === 'fr' ? 'Aller au contenu' : 'Skip to content'}</a>
 ${o.body}
 <div class="toast" id="toast" role="status" aria-live="polite" hidden>${face()}<span></span></div>
 </body>
@@ -113,6 +127,15 @@ export function poweredBy() {
   return html`<span class="powered">Powered by <a href="https://wysb.eu" target="_blank" rel="noopener noreferrer">WYSB</a></span>`;
 }
 
+/** Links to the home page in each language; on a page with versions, to that page's versions. */
+export function langSwitch(current: SiteLang, path = '/') {
+  const alt = alternatesOf(path) || { en: '/', de: '/de', fr: '/fr' };
+  const names: [SiteLang, string][] = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français']];
+  return html`<nav class="lang-switch" aria-label="Language">${names.map(([l, n]) => (l === current
+    ? html`<span aria-current="true" lang="${l}">${n}</span>`
+    : html`<a href="${alt[l] || (l === 'en' ? '/' : `/${l}`)}" hreflang="${l}" lang="${l}">${n}</a>`))}</nav>`;
+}
+
 export function siteFooter(env: Env) {
   const col = (title: string, links: [string, string][]) => html`<nav class="foot-col" aria-label="${title}"><h2>${title}</h2>${links.map(([h, l]) => html`<a href="${h}">${l}</a>`)}</nav>`;
   const social = html`<nav class="foot-col" aria-label="Social"><h2>Social</h2>${([['https://t.me/vanenews', 'Telegram'], ['https://mastodon.social/@gladnod', 'Mastodon'], ['https://bsky.app/profile/gladnod.bsky.social', 'Bluesky']] as [string, string][]).map(([h, l]) => html`<a href="${h}" target="_blank" rel="me noopener noreferrer">${l}</a>`)}</nav>`;
@@ -128,7 +151,7 @@ export function siteFooter(env: Env) {
   ${col('Platforms', [['/docs/wordpress', 'WordPress'], ['/docs/shopify', 'Shopify'], ['/docs/webflow', 'Webflow'], ['/docs/wix', 'Wix'], ['/docs/gtm', 'Google Tag Manager'], ['/integrations', 'All platforms']])}
   ${col('Company', [['/about', 'About'], ['/contact', 'Contact'], ['/legal/privacy', 'Privacy'], ['/legal/terms', 'Terms'], ['/legal/dpa', 'DPA'], ['/legal/cookies', 'Cookies'], ['/legal', 'All legal documents']])}
   ${social}
-  <div class="foot-base"><span>© ${new Date().getUTCFullYear()} AKERR-SHY s.r.o.</span>${poweredBy()}</div>
+  <div class="foot-base"><span>© ${new Date().getUTCFullYear()} AKERR-SHY s.r.o.</span>${langSwitch('en')}${poweredBy()}</div>
 </div></footer>`;
 }
 
