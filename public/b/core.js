@@ -692,6 +692,10 @@
         var t = e.target && e.target.closest && e.target.closest('[data-gn-open]');
         if (t) { e.preventDefault(); show('prefs'); }
       });
+      // Link from the site's cookie policy page ("Open cookie settings on <site>"): https://site/#gladnod-settings
+      function fromHash() { if (location.hash === '#gladnod-settings') show('prefs'); }
+      fromHash();
+      w.addEventListener('hashchange', fromHash);
       renderDeclaration();
     }
 

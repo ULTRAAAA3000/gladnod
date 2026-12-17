@@ -139,7 +139,7 @@ export function siteCookiesPage(env: Env, user: SessionUser, siteId: string) {
 </section>
 <section class="panel" aria-labelledby="policy-h" id="policy">
   <h2 id="policy-h">Cookie policy page</h2>
-  <p class="sub">A page for your visitors, built from the cookies above and your last scan. It updates itself when your cookies change. It is a template: read it before you link it, and add anything that is specific to your business.</p>
+  <p class="sub">A page for your visitors, built from the cookies above and your last scan. It updates itself when your cookies change. It is a template: read it before you link it, and add anything that is specific to your business. It shows in your visitor’s language (13 languages), in your banner colour and with your logo; cookie purposes stay as written in the list above.</p>
   <form id="policy-form" novalidate>
     <label class="check"><input type="checkbox" name="on" id="policy-on"> Publish the page</label>
     <div class="grid-2 field">

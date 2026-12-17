@@ -369,6 +369,15 @@ ${ctaBand()}`);
 /** Newest first. Add an entry when a user-visible change ships. */
 export const CHANGELOG: { date: string; iso: string; title: string; items: string[] }[] = [
   {
+    date: '17 December 2026', iso: '2026-12-17', title: 'A cookie policy page that looks like your site',
+    items: [
+      'The cookie policy page now speaks your visitors’ language: the 13 banner languages, picked from the banner setting or the browser, with a language switcher.',
+      'A summary of the cookie categories at the top, and a button that opens the cookie settings right on your site, so visitors can change or withdraw their choice in one tap.',
+      'Your banner colour and your site logo, a dark mode, a clean printout, and cookie tables that turn into cards on phones instead of scrolling sideways.',
+      'The page also says how long your site remembers a visitor’s choice.',
+    ],
+  },
+  {
     date: '17 December 2026', iso: '2026-12-17', title: 'Rewritten legal documents',
     items: [
       'New Terms of service, Privacy policy and Data processing agreement, checked line by line against what Gladnod really stores, for how long and where.',

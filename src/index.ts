@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import type { AppEnv, Env } from './env';
-import { isPublicEmbed, isSuperadmin, loadSession, requireUser, sameOrigin, securityHeaders } from './lib/security';
+import { isPublicEmbed, isSuperadmin, loadSession, rateLimit, requireUser, sameOrigin, securityHeaders } from './lib/security';
 import { dailyMaintenance } from './lib/maintenance';
 import { billingOn } from './lib/plans';
 import { ensureSchema } from './lib/schema';
@@ -28,7 +28,7 @@ import { privacyPolicy } from './legal/privacy';
 import { LEGAL_DOCS } from './legal/common';
 import { acceptableUse, cookiePolicy, legalIndex, refundPolicy, subprocessorsPage } from './legal/more';
 import { reportPage } from './views/report';
-import { policyPage } from './lib/policy';
+import { policyLogo, policyPage, policyThemeCss } from './lib/policy';
 import { weeklyMail } from './lib/weekly';
 import { MAIL_KINDS, MAIL_LABEL, checkUnsubscribe, isMailKind, type MailKind } from './lib/notify';
 import { html } from 'hono/html';
@@ -219,11 +219,25 @@ app.post('/email/unsubscribe', async (c) => {
   return c.html(proseShell(c.env, null, 'Emails', html`<h1>Done.</h1>
     <p>You won’t get ${MAIL_LABEL[k]} any more. To turn them back on, open <a href="/app/account">Account</a> in your dashboard.</p>`, undefined, [], { noindex: true }));
 });
-app.get('/policy/:key', async (c) => {
-  const out = await policyPage(c.env, c.req.param('key'));
+app.get('/policy/:key', rateLimit('RL_API', 'policy'), async (c) => {
+  const out = await policyPage(c.env, c.req.param('key'), { lang: c.req.query('lang'), acceptLanguage: c.req.header('Accept-Language') });
   if (!out) return c.html(notFound(c.env), 404);
   c.header('Cache-Control', 'public, max-age=300');
+  c.header('Vary', 'Accept-Language');
   return c.html(out);
+});
+// The site's accent colour for its policy page, as a stylesheet (the page CSP allows no inline style).
+app.get('/policy/theme/:file', (c) => {
+  const css = policyThemeCss(c.req.param('file').replace(/\.css$/, ''));
+  if (!css) return c.text('Not found', 404);
+  return c.body(css, 200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'public, max-age=31536000, immutable' });
+});
+// The site's own logo on its policy page: the owner's upload or the favicon already stored, never fetched here.
+app.get('/policy/:key/logo', rateLimit('RL_API', 'policy'), async (c) => {
+  const o = await policyLogo(c.env, c.req.param('key'));
+  const type = o?.httpMetadata?.contentType || '';
+  if (!o || !/^image\/(png|jpeg|webp|gif|x-icon)$/.test(type)) return c.body(null, 404);
+  return new Response(o.body, { headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=86400' } });
 });
 app.get('/admin', (c) => (isSuperadmin(c.env, c.get('user')) ? c.html(adminPage(c.env, c.get('user')!)) : c.html(notFound(c.env), 404)));
 
