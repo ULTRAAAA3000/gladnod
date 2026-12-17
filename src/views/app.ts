@@ -322,12 +322,17 @@ export const bannerDesigner = () => html`
         <div class="choices" role="radiogroup" aria-labelledby="mode-label">${([['optin', 'Opt-in', 'EU, UK, Brazil'], ['optout', 'Opt-out', 'United States'], ['auto', 'Automatic', 'By where the visitor is']] as const)
           .map(([v, t, d]) => html`<label class="choice"><input type="radio" name="mode" value="${v}"><span><b>${t}</b><small>${d}</small></span></label>`)}</div>
         <span class="hint" id="mode-hint"></span></div>
+      <div class="field" id="elsewhere-field"><label for="elsewhere">Outside Europe, Brazil and the Americas</label>
+        <select id="elsewhere" name="elsewhere"><option value="notice">Show the opt-out notice</option><option value="none">Show no banner</option></select>
+        <span class="hint">With no banner, optional cookies run there and nothing is logged; a link with <code>data-gn-open</code> still opens the settings. Countries such as India, Turkey, South Africa, Japan and China have their own privacy laws: check the ones your visitors come from before hiding the banner.</span></div>
       <div class="field"><span class="label">Categories you use</span>
         <label class="check"><input type="checkbox" name="cat-preferences"> Preferences</label>
         <label class="check"><input type="checkbox" name="cat-analytics"> Analytics</label>
         <label class="check"><input type="checkbox" name="cat-marketing"> Marketing</label>
         <span class="hint">Necessary cookies are always on and need no consent.</span></div>
       <div class="field"><label class="check"><input type="checkbox" name="gcm"> Google Consent Mode v2</label>
+        <label class="check"><input type="checkbox" name="google"> Say that data goes to Google for ads</label>
+        <span class="hint">Turn on if you use Google Ads, or Google Analytics with ads features. Google’s consent check asks that the banner says so and links to how Google uses data.</span>
         <label class="check"><input type="checkbox" name="gpc"> Honour Global Privacy Control</label>
         <label class="check"><input type="checkbox" name="block"> Hold back known trackers until consent (beta)</label>
         <span class="hint">Meta Pixel, Hotjar, Clarity, Microsoft Ads, LinkedIn, TikTok, Pinterest and X wait for a yes. Google tags follow Consent Mode. Logins, maps, video, chat and payment scripts are never touched. Put the Gladnod snippet first in &lt;head&gt;, without async or defer, so it can catch scripts that load after it. It works in the browser, so a tracker file can still be downloaded, but it does not run and sets no cookies. To skip a script, add data-gn-allow to it.</span></div>
@@ -344,6 +349,10 @@ export const bannerDesigner = () => html`
       <div class="field"><label class="check"><input type="checkbox" name="icon"> Show the Nod face in the banner</label>
         <label class="check"><input type="checkbox" name="reopen"> Settings button after the visitor answers</label>
         <span class="hint">If you turn the button off, add a link with <code>data-gn-open</code> to your footer.</span></div>
+      <details class="css-texts" id="css-box"><summary>Your own CSS</summary>
+        <div class="field"><label for="css">CSS for the banner</label><textarea id="css" name="css" maxlength="8000" spellcheck="false" class="mono" placeholder=".panel { border-radius: 0; }&#10;.pri { text-transform: uppercase; }"></textarea>
+        <span class="hint">Styles only the banner, never your page. Main parts: <code>.gn</code> (wrapper, also <code>.box</code>, <code>.bar</code>, <code>.modal</code>), <code>.panel</code>, <code>h2</code>, <code>p</code>, <code>.btns</code>, <code>.pri</code> (Accept and Reject), <code>.sec</code> (Choose), <code>.cat</code> (a category in settings), <code>.sw</code> (switch), <code>.foot</code>, <code>.reopen</code> (settings button). Colours: set <code>--bg</code>, <code>--fg</code>, <code>--mu</code> on <code>.gn</code>. <code>@import</code> is removed. Keep Accept and Reject equally visible: regulators check that.</span></div>
+      </details>
     </div>
     <div class="panel"><h2>Words</h2>
       <div class="field"><label for="lang">Language</label>

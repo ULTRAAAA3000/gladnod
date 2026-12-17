@@ -35,7 +35,11 @@ const gladnodColumn = (env: Env): [string, string][] => [
   ['Google Consent Mode v2', 'Yes, on by default'],
   ['Global Privacy Control', 'Yes, honoured and logged'],
   ['Consent log', 'Yes, CSV export, no IP addresses'],
-  ['Cookie scanner', 'Yes'],
+  ['Cookie scanner', 'Yes, with weekly rescans and new-tracker alerts'],
+  ['Cookie policy page from the scan', 'Yes, updates itself'],
+  ['Blocks trackers before consent', 'Yes: marked scripts, known trackers (beta), embeds with placeholders'],
+  ['Rules by region', 'Yes: EU/UK/Brazil opt-in, US opt-out, optional no banner elsewhere'],
+  ['Custom CSS', 'Yes'],
   ['IAB TCF v2.2', 'Not yet'],
 ];
 
@@ -78,11 +82,11 @@ function rivalTopic(r: Rival): Topic {
 <p class="lede">${r.name} is a capable consent tool. If its price or its limits don’t fit your sites, Gladnod covers what the law and Google ask for, at a flat price per site that doesn’t grow with your traffic.</p>
 <h2>How the two compare</h2>
 <table class="compare"><thead><tr><th></th><th>Gladnod</th><th>${r.name}</th></tr></thead><tbody>
-${gladnodColumn(env).map(([k, v], i) => html`<tr><td>${k}</td><td>${v}</td><td>${[r.model, r.limits, 'Yes', 'Check their docs', 'Yes', 'Yes', 'Yes'][i]}</td></tr>`)}
+${gladnodColumn(env).map(([k, v], i) => html`<tr><td>${k}</td><td>${v}</td><td>${[r.model, r.limits, 'Yes', 'Check their docs', 'Yes', 'Yes', 'Yes', 'Yes', 'Yes', 'Check their plans', 'Yes'][i]}</td></tr>`)}
 </tbody></table>
 <p class="muted">${r.name} details as published on its website, December 2026. Check <a href="${r.pricingUrl}" rel="nofollow noopener" target="_blank">${r.name}’s pricing page</a> for current numbers.</p>
 <h2>Where ${r.name} is ahead</h2>
-<p>${r.strengths} If you run Google AdSense or Ad Manager in the EU you need an IAB TCF certified banner, and Gladnod isn’t one yet. ${r.name} suits ${r.fit.charAt(0).toLowerCase()}${r.fit.slice(1)}</p>
+<p>${r.strengths} To show personalised Google AdSense or Ad Manager ads in the EU, UK or Switzerland you need a Google-certified banner with IAB TCF, and Gladnod isn’t one yet. ${r.name} suits ${r.fit.charAt(0).toLowerCase()}${r.fit.slice(1)}</p>
 <h2>Why people switch to Gladnod</h2>
 <ul>
   <li><b>One price per site.</b> No subpage tiers and no pageview meter, so a traffic spike never changes your bill.</li>

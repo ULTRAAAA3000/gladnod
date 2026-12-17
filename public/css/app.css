@@ -365,7 +365,7 @@ table.data select { padding: 6px 10px; font-size: .88rem; border-radius: 10px; w
 .choice input:checked + span { border-color: var(--ink); background: var(--butter); }
 .choice input:checked + span::before { background: var(--yolk); box-shadow: inset 0 0 0 3px var(--paper); }
 .choice input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
-.lang-texts summary { cursor: pointer; font-weight: 700; }
+.lang-texts summary, .css-texts summary { cursor: pointer; font-weight: 700; }
 
 /* Toast */
 .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 1000; display: flex; align-items: center; gap: 12px; background: var(--paper); color: var(--ink);
@@ -844,3 +844,5 @@ section.page-head + #pricing { padding-top: 64px; }
   .r-table th { white-space: normal; }
   .r-share svg { display: none; }
 }
+
+.designer textarea.mono { font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; min-height: 140px; }

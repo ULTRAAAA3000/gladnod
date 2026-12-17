@@ -12,10 +12,10 @@ export const FEATURES: [string, string][] = [
   ['Google Consent Mode v2', 'Sends the four consent signals Google Ads and Analytics need in the EU, before any tag fires.'],
   ['Global Privacy Control', 'Honours the GPC browser signal that 12 US states now require, and records that it did.'],
   ['A consent log you can show', 'Every answer with time, categories, banner version and page. No IP addresses. Export to CSV.'],
-  ['Cookie scanner', 'Finds 40+ known services on your pages, sorts their cookies into categories and keeps learning from real visits.'],
+  ['Cookie scanner and policy page', 'Finds 40+ known services on your pages, rescans every week, and writes a cookie policy page with every cookie, its purpose and duration.'],
   ['13 languages', 'English, German, French, Spanish, Italian, Dutch, Polish, Czech, Portuguese, Swedish, Danish, Ukrainian and Russian, picked per visitor.'],
-  ['EU and US modes', 'Opt-in for Europe and Brazil, a lighter opt-out notice for the US and elsewhere, or automatic by the visitor’s time zone.'],
-  ['Small and sealed off', 'One script from Cloudflare’s network, drawn in its own shadow DOM so your CSS can’t break it.'],
+  ['Rules by region', 'Opt-in for Europe and Brazil, an opt-out notice for the US, or automatic by the visitor’s time zone, with the option of no banner elsewhere.'],
+  ['Small and sealed off', 'One script from Cloudflare’s network, drawn in its own shadow DOM so your CSS can’t break it. Add your own CSS to restyle it.'],
 ];
 
 export const FAQ: [string, H][] = [
@@ -24,7 +24,8 @@ export const FAQ: [string, H][] = [
   ['Do you store visitors’ IP addresses?', html`<p>No. The consent log keeps a random ID that lives in the visitor’s own cookie, the categories they chose, the time, the country and the browser family. Nothing else.</p>`],
   ['What happens to my analytics when people click Reject?', html`<p>Tags that you block simply don’t load. With Google Consent Mode on, Google tags send cookieless pings instead, which Google uses to model the missing conversions.</p>`],
   ['Does it work with WordPress, Shopify, Webflow or Wix?', html`<p>Yes. Paste the one-line snippet into the site’s header settings or theme. On WordPress you can use <a href="/docs#wordpress">our plugin</a> instead. A Shopify app is on the way.</p>`],
-  ['Is it IAB TCF certified?', html`<p>Not yet. If you run Google AdSense or Ad Manager in the EU you need a TCF-certified banner. For Google Ads, Analytics and everything else, Consent Mode v2 is what counts.</p>`],
+  ['Does Gladnod block trackers and write a cookie policy?', html`<p>Yes. Scripts and embeds you mark wait for consent, and one switch holds back known trackers such as Meta Pixel, Hotjar and Clarity without code changes (beta). Videos and maps show a placeholder until the visitor allows them. The scanner checks your pages every week and builds a cookie policy page with every cookie, its provider, purpose and duration.</p>`],
+  ['Is it IAB TCF certified?', html`<p>Not yet. To show personalised Google AdSense, Ad Manager or AdMob ads in the EU, UK or Switzerland you need a Google-certified banner with TCF. For Google Ads, Analytics and everything else, Consent Mode v2 is what counts, and Gladnod sends it.</p>`],
 ];
 
 export const pricingSection = (heading = true) => html`<section class="section" id="pricing" aria-labelledby="price-h"><div class="wrap">
@@ -221,7 +222,8 @@ export function docsPage(env: Env, user: SessionUser | null) {
 &lt;script type="text/plain" data-gn="analytics"
         src="https://www.googletagmanager.com/gtag/js?id=G-XXXX"&gt;&lt;/script&gt;</code></pre>
 <p>Inline scripts work the same way. For a module script, add <code>data-gn-type="module"</code>. For embeds such as YouTube or maps, move <code>src</code> to <code>data-gn-src</code>:</p>
-<pre><code>&lt;iframe data-gn="marketing" data-gn-src="https://www.youtube.com/embed/ID"&gt;&lt;/iframe&gt;</code></pre>
+<pre><code>&lt;iframe data-gn="marketing" data-gn-src="https://www.youtube.com/embed/ID" width="560" height="315"&gt;&lt;/iframe&gt;</code></pre>
+<p>Until the category is allowed, a placeholder of the same size says where the embed comes from and offers a button that allows it and loads it. On WordPress, the plugin does this for YouTube, Vimeo and Google Maps on its own.</p>
 <p>When a visitor takes back a category they had allowed, Gladnod deletes the known cookies of that category and reloads the page, so the scripts stop.</p>
 
 <h2 id="gcm">3. Google Consent Mode v2</h2>

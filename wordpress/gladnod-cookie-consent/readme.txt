@@ -4,7 +4,7 @@ Tags: cookie banner, cookie consent, gdpr, consent mode, ccpa
 Requires at least: 5.7
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.1.0
+Stable tag: 0.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,13 +16,16 @@ Gladnod shows a clear cookie banner, keeps trackers off until the visitor says y
 
 **What you get**
 
-* A banner with equal “Accept all” and “Reject all” buttons, in 11 languages picked per visitor: English, German, French, Spanish, Italian, Dutch, Polish, Czech, Portuguese, Swedish and Danish.
+* A banner with equal “Accept all” and “Reject all” buttons, in 13 languages picked per visitor: English, German, French, Spanish, Italian, Dutch, Polish, Czech, Portuguese, Swedish, Danish, Ukrainian and Russian.
 * Google Consent Mode v2: the four consent signals Google Ads and Analytics need in the EU are set before any tag fires.
 * Global Privacy Control: the browser signal that US state laws ask you to honour switches marketing off.
 * EU and US modes: opt-in for Europe, a lighter opt-out notice for the US, or automatic by the visitor’s time zone.
 * A consent log with time, categories, banner version and page for each answer. No IP addresses.
 * A cookie scanner that finds 40+ known services and sorts their cookies into categories.
 * Holds back known trackers that other plugins add (Meta Pixel, LinkedIn, TikTok, Pinterest, X, Microsoft Ads, HubSpot, Hotjar, Clarity and more) until the visitor allows their category.
+* YouTube and Vimeo videos and Google Maps in your posts wait for consent behind a placeholder with an Allow button.
+* A cookie policy page built from the scan, with every cookie, its provider, purpose and duration, kept up to date by weekly rescans.
+* Your own CSS for the banner, and an optional line that tells visitors data goes to Google for ads, as Google's consent check asks.
 * Works with the WP Consent API, so WooCommerce, Site Kit by Google and other plugins that use it follow the visitor’s choice.
 * Shortcodes for a “Cookie settings” link and a cookie table for your cookie policy.
 * Loads first in `<head>` and tells WP Rocket, LiteSpeed Cache, Autoptimize, SiteGround Optimizer and Cloudflare Rocket Loader not to delay it.
@@ -95,10 +98,16 @@ Not yet. If you run Google AdSense or Ad Manager in the EU you need a TCF-certif
 
 == Changelog ==
 
+= 0.2.0 =
+* YouTube, Vimeo and Google Maps embeds in posts and pages wait for consent behind a placeholder with an Allow button (setting: Hold video and map embeds).
+
 = 0.1.0 =
 * First release: connect a site, banner in `<head>`, holding known trackers, WP Consent API bridge, shortcodes, privacy policy text.
 
 == Upgrade Notice ==
+
+= 0.2.0 =
+Video and map embeds now wait for consent behind a placeholder.
 
 = 0.1.0 =
 First release.

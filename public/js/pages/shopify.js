@@ -44,7 +44,10 @@ function fill(c) {
   form.elements.lang.value = c.lang;
   form.elements.policyUrl.value = c.policyUrl;
   form.elements.expiryDays.value = String(c.expiryDays);
-  for (const k of ['gcm', 'gpc', 'reopen', 'icon']) form.elements[k].checked = c[k];
+  for (const k of ['gcm', 'gpc', 'reopen', 'icon', 'google']) form.elements[k].checked = c[k];
+  if (form.elements.block) form.elements.block.checked = c.block;
+  form.elements.elsewhere.value = c.elsewhere || 'notice';
+  form.elements.css.value = c.css || '';
   for (const k of ['preferences', 'analytics', 'marketing']) form.elements[`cat-${k}`].checked = c.categories[k];
   loadText();
 }
@@ -55,7 +58,8 @@ function read() {
     mode: d.mode, layout: d.layout, position: d.position, theme: d.theme,
     accent: /^#[0-9a-fA-F]{6}$/.test(d.accent) ? d.accent.toUpperCase() : cfg.accent,
     radius: Number(d.radius), lang: d.lang, policyUrl: d.policyUrl.trim(), expiryDays: Number(d.expiryDays),
-    gcm: d.gcm, gpc: d.gpc, reopen: d.reopen, icon: d.icon,
+    gcm: d.gcm, gpc: d.gpc, reopen: d.reopen, icon: d.icon, google: d.google,
+    ...(form.elements.block ? { block: d.block } : {}), elsewhere: d.elsewhere, css: d.css,
     categories: { preferences: d['cat-preferences'], analytics: d['cat-analytics'], marketing: d['cat-marketing'] },
     texts: cfg.texts,
   };
@@ -83,6 +87,7 @@ function preview() {
   cfg = read();
   $('#mode-hint').textContent = MODE_HINTS[cfg.mode];
   $('#position-field').hidden = cfg.layout !== 'box';
+  $('#elsewhere-field').hidden = cfg.mode !== 'auto';
   $('#radius-val').textContent = `${cfg.radius}px`;
   const lang = cfg.lang === 'auto' ? $('#preview-lang').value : cfg.lang;
   $('#preview-lang').disabled = cfg.lang !== 'auto';
