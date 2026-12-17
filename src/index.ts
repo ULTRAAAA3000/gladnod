@@ -25,6 +25,8 @@ import {
   accountPage, adminPage, billingPage, notificationsPage, siteBannerPage, siteCookiesPage, siteLogPage, siteOverviewPage, siteSettingsPage, sitesPage,
 } from './views/app';
 import { privacyPolicy } from './legal/privacy';
+import { LEGAL_DOCS } from './legal/common';
+import { acceptableUse, cookiePolicy, legalIndex, refundPolicy, subprocessorsPage } from './legal/more';
 import { reportPage } from './views/report';
 import { policyPage } from './lib/policy';
 import { weeklyMail } from './lib/weekly';
@@ -107,7 +109,7 @@ app.get('/sitemap.xml', (c) => {
     ['/', '1.0'], ...Object.entries(SITE_PAGES).map(([p, o]) => [p, o.priority] as [string, string]), ['/docs', '0.8'],
     ...Object.keys(TOPICS).map((p) => [p, p.startsWith('/alternatives/') ? '0.7' : '0.8'] as [string, string]),
     ...Object.keys(GUIDES).map((k) => [`/docs/${k}`, '0.7'] as [string, string]),
-    ['/legal/privacy', '0.3'], ['/legal/terms', '0.3'], ['/legal/dpa', '0.3'],
+    ['/legal', '0.3'], ...LEGAL_DOCS.map((d) => [d.path, '0.3'] as [string, string]),
   ];
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -148,9 +150,13 @@ app.get('/docs/:platform', (c) => {
   const p = guidePage(c.env, c.get('user'), c.req.param('platform'));
   return p ? c.html(p) : c.html(notFound(c.env), 404);
 });
-app.get('/legal/privacy', (c) => c.html(proseShell(c.env, c.get('user'), 'Privacy policy', privacyPolicy(c.env), 'How Gladnod handles personal data of its customers and of visitors to their websites.', undefined, { path: '/legal/privacy' })));
-app.get('/legal/terms', (c) => c.html(proseShell(c.env, c.get('user'), 'Terms of service', termsOfService(c.env), 'The terms for using Gladnod, the cookie consent banner service.', undefined, { path: '/legal/terms' })));
-app.get('/legal/dpa', (c) => c.html(proseShell(c.env, c.get('user'), 'Data processing agreement', dpa(c.env), 'Gladnod’s data processing agreement under Article 28 GDPR.', undefined, { path: '/legal/dpa' })));
+// Legal documents (src/legal). Titles and descriptions come from LEGAL_DOCS.
+const LEGAL_BODIES: Record<string, (env: Env) => ReturnType<typeof legalIndex>> = {
+  '/legal/terms': termsOfService, '/legal/privacy': privacyPolicy, '/legal/dpa': dpa, '/legal/subprocessors': subprocessorsPage,
+  '/legal/cookies': cookiePolicy, '/legal/acceptable-use': acceptableUse, '/legal/refunds': refundPolicy,
+};
+app.get('/legal', (c) => c.html(proseShell(c.env, c.get('user'), 'Legal', legalIndex(c.env), 'Terms, privacy policy, DPA, sub-processors, cookie, acceptable use and refund policies of Gladnod.', undefined, { path: '/legal' })));
+for (const d of LEGAL_DOCS) app.get(d.path, (c) => c.html(proseShell(c.env, c.get('user'), d.title, LEGAL_BODIES[d.path](c.env), d.summary, undefined, { path: d.path })));
 app.get('/license', (c) => c.html(proseShell(c.env, c.get('user'), 'Licences', licensePage(), 'Licences of the Gladnod plugins and integrations for Joomla, WordPress, Drupal, Google Tag Manager and npm.', undefined, { path: '/license' })));
 app.get('/alternatives', (c) => c.html(topicPage(c.env, c.get('user'), '/alternatives')!));
 app.get('/alternatives/:name', (c) => {
