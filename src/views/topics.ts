@@ -22,15 +22,15 @@ interface Topic {
 }
 
 const priceLine = (env: Env) => (billingOn(env)
-  ? 'Free for one site, then €2 (about $2.50) a month per site with no pageview limits. Agencies: up to 50 sites for €19 (about $22) a month.'
-  : 'Free during the public beta, no card needed. After the beta, a free plan for one site stays and paid plans are planned at €2 (about $2.50) a month per site, with no pageview limits.');
+  ? 'Free for one site, then €4 (about $4.70) a month per site with no pageview limits. Agencies: up to 50 sites for €39 (about $45) a month.'
+  : 'Free during the public beta, no card needed. After the beta, a free plan for one site stays and paid plans are planned at €4 (about $4.70) a month per site, with no pageview limits.');
 
 const cta = (env: Env, text = 'Add your first site free') => html`<div class="cta-box"><p><b>${priceLine(env)}</b></p><a class="btn btn-primary" href="/signup">${text}</a> <a class="btn btn-quiet" href="/docs">Read the install guide</a></div>`;
 
 const platforms = html`<p>Step-by-step guides: <a href="/docs/wordpress">WordPress</a> · <a href="/docs/shopify">Shopify</a> · <a href="/docs/webflow">Webflow</a> · <a href="/docs/wix">Wix</a> · <a href="/docs/squarespace">Squarespace</a> · <a href="/docs/framer">Framer</a> · <a href="/docs/ghost">Ghost</a> · <a href="/docs/joomla">Joomla</a> · <a href="/docs/drupal">Drupal</a> · <a href="/docs/gtm">Google Tag Manager</a> · <a href="/docs/react">React and Next.js</a> · <a href="/docs/html">any website</a>.</p>`;
 
 const gladnodColumn = (env: Env): [string, string][] => [
-  ['Pricing model', billingOn(env) ? 'Flat €2 (about $2.50) a month per site' : 'Free beta, then a flat price per site'],
+  ['Pricing model', billingOn(env) ? 'Flat €4 (about $4.70) a month per site' : 'Free beta, then a flat price per site'],
   ['Pageview or page limits', 'None'],
   ['Google Consent Mode v2', 'Yes, on by default'],
   ['Global Privacy Control', 'Yes, honoured and logged'],

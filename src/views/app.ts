@@ -232,11 +232,11 @@ export function billingPage(env: Env, user: SessionUser) {
 <div class="notice" id="billing-off" hidden><p>Online payment is being set up. Write to us and we’ll upgrade your account by invoice.</p></div>
 <div class="pricing" id="plans">
   <div class="plan" data-plan="free"><h3>Free</h3><div class="price">€0 <span class="usd">$0</span></div><p class="per">1 site with a small Gladnod link.</p><ul><li>30-day consent log</li><li>20,000 answers a month</li></ul></div>
-  <div class="plan featured" data-plan="site"><h3>Per site</h3><div class="price">€2 <span class="usd">≈ $2.50</span></div><p class="per">A month for each site.</p>
+  <div class="plan featured" data-plan="site"><h3>Per site</h3><div class="price">€4 <span class="usd">≈ $4.70</span></div><p class="per">A month for each site.</p>
     <div class="field"><label for="qty">Number of sites</label><input type="number" id="qty" min="1" max="49" value="1"></div>
     <p class="small muted" id="qty-total"></p>
     <button class="btn btn-primary" type="button" id="buy-site">Choose per site</button></div>
-  <div class="plan" data-plan="agency"><h3>Agency</h3><div class="price">€19 <span class="usd">≈ $22</span></div><p class="per">A month for up to 50 sites.</p><ul><li>24-month consent log</li></ul>
+  <div class="plan" data-plan="agency"><h3>Agency</h3><div class="price">€39 <span class="usd">≈ $45</span></div><p class="per">A month for up to 50 sites.</p><ul><li>24-month consent log</li></ul>
     <button class="btn" type="button" id="buy-agency">Choose agency</button></div>
 </div>
 <p class="price-note muted">Payments, invoices and VAT are handled by Paddle. To cancel or change your card, use the link in your Paddle receipt email.</p>`, ['/js/pages/billing.js']);
