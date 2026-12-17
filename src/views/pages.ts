@@ -330,7 +330,7 @@ ${SECURITY.map((g, i) => html`<section class="section ${i === 1 ? 'yolk' : ''}" 
   <div class="prose">
     <p>Please tell us at <a href="mailto:${LEGAL.contactEmail}?subject=Security">${LEGAL.contactEmail}</a> with “Security” in the subject. Give us a reasonable time to fix it before you share it, and don’t access other people’s data or disrupt the service while testing. We’ll thank you in the changelog if you like.</p>
     <p>Our contact details are also in <a href="/.well-known/security.txt">security.txt</a>.</p>
-    <p>Legal documents: <a href="/legal/privacy">Privacy policy</a> · <a href="/legal/terms">Terms</a> · <a href="/legal/dpa">Data Processing Agreement</a></p>
+    <p>Legal documents: <a href="/legal/privacy">Privacy policy</a> · <a href="/legal/terms">Terms</a> · <a href="/legal/dpa">Data Processing Agreement</a> · <a href="/legal/subprocessors">Sub-processors</a> · <a href="/legal">all legal documents</a></p>
   </div>
 </div></section>
 ${ctaBand()}`);
@@ -368,6 +368,15 @@ ${ctaBand()}`);
 
 /** Newest first. Add an entry when a user-visible change ships. */
 export const CHANGELOG: { date: string; iso: string; title: string; items: string[] }[] = [
+  {
+    date: '17 December 2026', iso: '2026-12-17', title: 'Rewritten legal documents',
+    items: [
+      'New Terms of service, Privacy policy and Data processing agreement, checked line by line against what Gladnod really stores, for how long and where.',
+      'The DPA now covers the EU Standard Contractual Clauses for transfers, US state privacy laws, breach notice within 48 hours, audits and a full list of security measures.',
+      'New pages: Sub-processors, Cookie policy, Acceptable use policy and Billing and refund policy, all linked from one Legal page.',
+      'The Privacy policy now has a section for the UK, California and other US states, Brazil and Canada, and a full table of how long each kind of data is kept.',
+    ],
+  },
   {
     date: '17 December 2026', iso: '2026-12-17', title: 'Video placeholders, your own CSS, Google’s ads line and a no-banner option',
     items: [
