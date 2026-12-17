@@ -86,6 +86,8 @@ interface Block {
   checklist?: [string, boolean][];
   /** Link at the very end of the small print, e.g. unsubscribe. */
   smallLink?: { url: string; label: string };
+  /** White-label: an agency's name replaces the Gladnod logo, name and tagline (mails to an agency's clients). */
+  brand?: string;
 }
 
 function layout(env: Env, preheader: string, b: Block): string {
@@ -122,8 +124,8 @@ function layout(env: Env, preheader: string, b: Block): string {
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#FFFFFF;border:2px solid ${INK};border-radius:20px;box-shadow:6px 6px 0 ${INK}">
     <tr><td style="background:${YOLK};border-bottom:2px solid ${INK};border-radius:18px 18px 0 0;padding:20px 40px">
       <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-        <td style="padding-right:10px"><img src="${base}/email/nod.png" width="36" height="36" alt="" style="display:block;border:0"></td>
-        <td style="font:800 22px/1 ${FONT};color:${INK};letter-spacing:-.3px">${e(env.APP_NAME)}</td>
+        ${b.brand ? '' : `<td style="padding-right:10px"><img src="${base}/email/nod.png" width="36" height="36" alt="" style="display:block;border:0"></td>`}
+        <td style="font:800 22px/1 ${FONT};color:${INK};letter-spacing:-.3px">${e(b.brand || env.APP_NAME)}</td>
       </tr></table>
     </td></tr>
     <tr><td style="padding:32px 40px 8px">
@@ -135,7 +137,7 @@ function layout(env: Env, preheader: string, b: Block): string {
     ${btn}
     ${b.small ? `<tr><td style="padding:0 40px 28px"><p style="margin:0;padding-top:16px;border-top:1px solid ${LINE};font:13px/1.6 ${FONT};color:${MUTED}">${e(b.small)}${b.smallLink ? ` <a href="${e(b.smallLink.url)}" style="color:${MUTED}">${e(b.smallLink.label)}</a>` : ''}</p></td></tr>` : ''}
   </table>
-  <p style="margin:18px 0 0;font:12px/1.6 ${FONT};color:${MUTED}">${e(env.APP_NAME)} · the cookie banner that takes no for an answer · <a href="${base}" style="color:${MUTED}">${e(host)}</a></p>
+  <p style="margin:18px 0 0;font:12px/1.6 ${FONT};color:${MUTED}">${b.brand ? `Sent for ${e(b.brand)} · ${e(host)}` : `${e(env.APP_NAME)} · the cookie banner that takes no for an answer · <a href="${base}" style="color:${MUTED}">${e(host)}</a>`}</p>
 </td></tr></table>
 </body></html>`;
 }
@@ -145,7 +147,7 @@ function plain(env: Env, b: Block): string {
     ...(b.figures || []).map(([l, v, n]) => `${l}: ${v} (${n})`), b.figures ? '' : '',
     ...(b.checklist || []).map(([l, d]) => `[${d ? 'x' : ' '}] ${l}`), b.checklist ? '' : '',
     ...(b.rowsTitle ? [b.rowsTitle] : []), ...(b.rows || []).map(([k, v]) => `- ${k}: ${v}`), b.rows ? '' : '',
-    ...(b.after || []), '', b.button ? `${b.button.label}: ${b.button.url}\n` : '', b.small || '', b.smallLink ? `${b.smallLink.label}: ${b.smallLink.url}` : '', '', `${env.APP_NAME} · ${env.APP_URL}`]
+    ...(b.after || []), '', b.button ? `${b.button.label}: ${b.button.url}\n` : '', b.small || '', b.smallLink ? `${b.smallLink.label}: ${b.smallLink.url}` : '', '', b.brand ? `Sent for ${b.brand} · ${new URL(env.APP_URL).hostname}` : `${env.APP_NAME} · ${env.APP_URL}`]
     .filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\n');
 }
 
@@ -162,7 +164,37 @@ export function greetName(name: string, fallback: string): string {
   return first;
 }
 
+/** A name someone typed, made safe to show in a mail: no links, addresses or markup, short. */
+export function safeLabel(v: string | null | undefined, fallback: string): string {
+  const t = String(v || '').replace(/\s+/g, ' ').trim();
+  if (!t || t.length > 60 || /[/:@<>\\#%=?]|www\.|https?/i.test(t) || /\.[a-z]{2,}\b/i.test(t)) return fallback;
+  return t;
+}
+
 export const emails = {
+  /**
+   * Team invite. `brand` (white-label) hides Gladnod's name in the mail; the inviter's name and the
+   * workspace name are text the inviter typed, so greetName-style cleaning applies and nothing is a link.
+   */
+  invite: (env: Env, p: { inviter: string; workspace: string; role: 'manager' | 'client'; sites: string[]; url: string; brand?: string | null }) => {
+    const who = safeLabel(p.workspace, 'a team');
+    const by = safeLabel(p.inviter, '');
+    const what = p.role === 'manager' ? 'manage their cookie banners' : 'see consent reports';
+    const app = p.brand ? 'the dashboard' : env.APP_NAME;
+    return build(env, `${who} invited you to ${what}`, `Accept the invitation within 7 days.`, {
+      brand: p.brand || undefined,
+      kicker: 'Invitation',
+      heading: `Join ${who}`,
+      intro: `${by ? `${by} at ${who}` : who} invited you to ${what} in ${app}.`,
+      rows: p.sites.slice(0, 10).map((d): [string, string] => [d, p.role === 'manager' ? 'Edit' : 'Reports']),
+      rowsTitle: p.sites.length ? (p.role === 'manager' ? 'Sites' : 'Sites you will see') : undefined,
+      after: [p.role === 'manager'
+        ? 'You will be able to change banners, cookies and settings of every site in this account. You can’t delete sites or see billing.'
+        : 'You will see consent rates, charts and PDF reports. Read only: nothing on the sites can be changed from your account.'],
+      button: { url: p.url, label: 'Accept invitation' },
+      small: 'The link works for 7 days, only for this email address. If you didn’t expect this, ignore the email: nothing happens without you.',
+    });
+  },
   verifyCode: (env: Env, name: string, code: string) => build(env, `${code} is your ${env.APP_NAME} code`, `Your code: ${code}. It works for 15 minutes.`, {
     heading: `Hi ${greetName(name, 'there')}, here’s your code`,
     intro: `Type this code on the ${env.APP_NAME} page to confirm your email address.`,

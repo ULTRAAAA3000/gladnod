@@ -5,6 +5,7 @@ import { scanSite } from '../lib/scanner';
 import { alertNewTrackers, saveScan } from '../lib/scans';
 import { policyEmbedSnippet, policyUrl, validPolicyEmail } from '../lib/policy';
 import { audit, rateLimit, requireUser } from '../lib/security';
+import { type Need, type Role, ID_RE, accessibleSites, allows, roleIn, siteAccess } from '../lib/access';
 import { mailReady } from '../lib/mail';
 import { FOUNDING_SEATS, betaMaxSites, billingOn, limitsFor, planOf, siteQuota } from '../lib/plans';
 import { isValidCookieName } from '../lib/vendors';
@@ -21,40 +22,60 @@ sites.use('*', requireUser, rateLimit('RL_API', 'app'));
 
 const CATS = ['necessary', 'preferences', 'analytics', 'marketing', 'unknown'];
 
-async function ownSite(c: Context<AppEnv>) {
-  const id = c.req.param('id') || '';
-  if (!/^[A-Za-z0-9_-]{10,40}$/.test(id)) return null;
-  return c.env.DB.prepare('SELECT * FROM sites WHERE id = ? AND user_id = ?').bind(id, c.get('user')!.id).first<any>();
-}
+/** The site from the URL, if the signed-in user may do `need` with it (lib/access.ts). Unknown and forbidden both give 404. */
+const siteFor = (c: Context<AppEnv>, need: Need) => siteAccess(c.env, c.get('user')!, c.req.param('id') || '', need);
 const notFound = (c: Context<AppEnv>) => c.json({ error: 'Site not found.' }, 404);
 
 sites.get('/', async (c) => {
   const u = c.get('user')!;
-  const { sites: rows, overview } = await accountOverview(c.env, u.id, 30);
+  const reach = await accessibleSites(c.env, u.id);
+  const { sites: rows, overview } = await accountOverview(c.env, u.id, 30, reach.ids);
   let founder: number | null = null;
   if (!billingOn(c.env)) {
     const r = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM users WHERE created_at <= (SELECT created_at FROM users WHERE id = ?)').bind(u.id).first<{ n: number }>();
     founder = r?.n ?? null;
   }
+  const own = rows.filter((r) => r.user_id === u.id).length;
+  const names = new Map(reach.workspaces.map((w) => [w.owner_id, w.brand_name || w.owner_name]));
   return c.json({
-    sites: rows.map(({ rejected_host, icon_at, icon_ok, ...r }) => ({ ...r, logo: logoUrl({ ...r, icon_at, icon_ok }), config: sanitizeConfig(JSON.parse(r.config)) })),
+    sites: rows.map(({ rejected_host, icon_at, icon_ok, user_id, ...r }) => {
+      const role = reach.role.get(r.id)!;
+      const base = { ...r, logo: logoUrl({ ...r, icon_at, icon_ok }), role, workspace: user_id === u.id ? null : { id: user_id, name: names.get(user_id) || '' } };
+      // Clients see numbers only: no banner settings, install test details or refused hosts.
+      if (role === 'client') {
+        const { config: _c, check_result: _r, check_at: _a, check_ok: _o, ...rest } = base;
+        return { ...rest, health: [] };
+      }
+      return { ...base, config: sanitizeConfig(JSON.parse(r.config)) };
+    }),
     overview,
+    own,
     quota: siteQuota(c.env, u), plan: planOf(u.plan), beta: !billingOn(c.env), founder, foundingSeats: FOUNDING_SEATS,
+    workspaces: reach.workspaces.map((w) => ({ id: w.owner_id, name: w.brand_name || w.owner_name, role: w.role })),
   });
 });
 
 sites.post('/', async (c) => {
-  const u = c.get('user')!;
+  const me = c.get('user')!;
   const b = await c.req.json<any>().catch(() => ({}));
+  // A manager may add a site to the account they work for; it counts against that account's plan.
+  let u = me;
+  if (b.owner !== undefined && b.owner !== null && b.owner !== me.id) {
+    if (typeof b.owner !== 'string' || !ID_RE.test(b.owner) || (await roleIn(c.env, me.id, b.owner)) !== 'manager')
+      return c.json({ error: 'You can’t add sites to that account.' }, 403);
+    const o = await c.env.DB.prepare('SELECT id, email, name, plan, site_quota, email_verified FROM users WHERE id = ? AND disabled = 0').bind(b.owner).first<any>();
+    if (!o) return c.json({ error: 'You can’t add sites to that account.' }, 403);
+    u = o;
+  }
   const domain = normalizeDomain(b.domain);
   if (!domain) return c.json({ error: 'Enter a domain like shop.com.', fields: { domain: 'Enter a domain like shop.com.' } }, 400);
   const count = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM sites WHERE user_id = ?').bind(u.id).first<{ n: number }>();
   if (mailReady(c.env) && !u.email_verified)
-    return c.json({ error: 'Confirm your email first. We sent you a code.', code: 'verify' }, 403);
+    return c.json({ error: u === me ? 'Confirm your email first. We sent you a code.' : 'The account owner has to confirm their email first.', code: 'verify' }, 403);
   const quota = siteQuota(c.env, u);
   if ((count?.n ?? 0) >= quota) {
-    const more = billingOn(c.env) ? 'Add more on the Billing page.' : 'That is the limit during the beta. Write to us if you need more.';
-    return c.json({ error: `Your plan includes ${quota} site${quota === 1 ? '' : 's'}. ${more}`, code: 'quota' }, 402);
+    const more = u !== me ? 'Ask the account owner to add more.' : billingOn(c.env) ? 'Add more on the Billing page.' : 'That is the limit during the beta. Write to us if you need more.';
+    return c.json({ error: `${u === me ? 'Your' : 'This account’s'} plan includes ${quota} site${quota === 1 ? '' : 's'}. ${more}`, code: 'quota' }, 402);
   }
   if (!billingOn(c.env)) {
     const all = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM sites').first<{ n: number }>();
@@ -62,38 +83,120 @@ sites.post('/', async (c) => {
       return c.json({ error: 'The beta is full for now. We open more places every week, so try again soon.', code: 'beta_full' }, 403);
   }
   if (await c.env.DB.prepare('SELECT 1 FROM sites WHERE user_id = ? AND domain = ?').bind(u.id, domain).first())
-    return c.json({ error: 'You already added this domain.', fields: { domain: 'Already added.' } }, 409);
+    return c.json({ error: 'This domain is already added.', fields: { domain: 'Already added.' } }, 409);
   const site = { id: randomId(), key: publicKey(), user_id: u.id, config: JSON.stringify(DEFAULT_CONFIG), revision: 1, domain };
   // Look at the home page first, so the install page can recommend our WordPress/Joomla/Drupal plugin right away.
   const pf = await sniffPlatform(domain);
-  await c.env.DB.prepare('INSERT INTO sites (id, user_id, key, domain, name, config, created_at, detected_pf) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(site.id, u.id, site.key, domain, clampStr(b.name, 80) || domain, site.config, now(), pf).run();
+  await c.env.DB.prepare('INSERT INTO sites (id, user_id, key, domain, name, config, created_at, detected_pf, client) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(site.id, u.id, site.key, domain, clampStr(b.name, 80) || domain, site.config, now(), pf, clampStr(b.client, 60) || null).run();
   await publishSite(c.env, site);
-  await audit(c.env, u.id, 'site.created', domain);
+  await audit(c.env, me.id, 'site.created', domain);
   return c.json({ ok: true, id: site.id });
 });
 
 sites.get('/:id', async (c) => {
-  const s = await ownSite(c);
+  const s = await siteFor(c, 'view');
   if (!s) return notFound(c);
+  const role: Role = s._role;
+  const site = {
+    id: s.id, key: s.key, name: s.name, domain: s.domain, extraDomains: JSON.parse(s.extra_domains), revision: s.revision,
+    publishedAt: s.published_at, lastSeenAt: s.last_seen_at, createdAt: s.created_at,
+    logo: logoUrl(s), customLogo: Boolean(s.logo_at), platform: platformOf(s), via: s.via, client: s.client || '', role,
+  };
+  // Read-only clients get what the report shows, nothing about the install or the banner settings.
+  if (role === 'client') return c.json({ site: { ...site, key: undefined, extraDomains: [] }, role });
   return c.json({
-    site: {
-      id: s.id, key: s.key, name: s.name, domain: s.domain, extraDomains: JSON.parse(s.extra_domains), revision: s.revision,
-      publishedAt: s.published_at, lastSeenAt: s.last_seen_at, createdAt: s.created_at,
-      logo: logoUrl(s), customLogo: Boolean(s.logo_at), platform: platformOf(s), via: s.via,
-    },
+    site,
+    role,
     config: sanitizeConfig(JSON.parse(s.config)),
     scriptUrl: scriptUrl(c.env, s.key),
     snippet: snippet(c.env, s.key),
     rejected: await c.env.FILES.get(`diag/${s.id}.json`).then((o) => (o ? o.json() : null)).catch(() => null),
-    badge: limitsFor(c.env, c.get('user')!.plan).badge,
+    badge: limitsFor(c.env, s._ownerPlan).badge,
     check: s.check_at ? { at: s.check_at, ok: s.check_ok === 1, ...JSON.parse(s.check_result || '{}') } : null,
   });
 });
 
+/** Client name used to group sites (agency mode). Empty clears it. */
+sites.put('/:id/client', async (c) => {
+  const s = await siteFor(c, 'edit');
+  if (!s) return notFound(c);
+  const b = await c.req.json<any>().catch(() => ({}));
+  const client = clampStr(b.client, 60) || null;
+  await c.env.DB.prepare('UPDATE sites SET client = ? WHERE id = ?').bind(client, s.id).run();
+  return c.json({ ok: true, client: client || '' });
+});
+
+/**
+ * Banner settings copied to another site: everything except the privacy policy link, which belongs
+ * to each site (its own /policy/<key> page or its own privacy page).
+ */
+export const copyBanner = (source: unknown, target: { config: string }) =>
+  sanitizeConfig({ ...sanitizeConfig(source), policyUrl: sanitizeConfig(JSON.parse(target.config)).policyUrl });
+
+/** Banner settings the user may copy from: a site they can edit, or a template of an account they own or manage. */
+async function bannerSource(c: Context<AppEnv>, from: any): Promise<unknown | null> {
+  const u = c.get('user')!;
+  if (from && typeof from.site === 'string') {
+    const src = await siteAccess(c.env, u, from.site, 'edit');
+    return src ? JSON.parse(src.config) : null;
+  }
+  if (from && typeof from.template === 'string' && ID_RE.test(from.template)) {
+    const t = await c.env.DB.prepare('SELECT owner_id, config FROM templates WHERE id = ?').bind(from.template).first<{ owner_id: string; config: string }>();
+    if (!t) return null;
+    const role = await roleIn(c.env, u.id, t.owner_id);
+    return role && allows(role, 'edit') ? JSON.parse(t.config) : null;
+  }
+  return null;
+}
+
+export const BULK_MAX = 50;
+/**
+ * One action on many sites: banner from a site or template, ask again, republish, client name.
+ * Each id is checked on its own; sites the user can't edit are skipped and listed, never touched.
+ */
+sites.post('/bulk', rateLimit('RL_STRICT', 'bulk'), async (c) => {
+  const u = c.get('user')!;
+  const b = await c.req.json<any>().catch(() => ({}));
+  const ids = [...new Set(Array.isArray(b.ids) ? b.ids.filter((x: unknown) => typeof x === 'string' && ID_RE.test(x)) : [])] as string[];
+  if (!ids.length) return c.json({ error: 'Pick at least one site.' }, 400);
+  if (ids.length > BULK_MAX) return c.json({ error: `Pick at most ${BULK_MAX} sites at a time.` }, 400);
+  const action = b.action;
+  if (!['banner', 'reconsent', 'republish', 'client'].includes(action)) return c.json({ error: 'Unknown action.' }, 400);
+  let source: unknown = null;
+  if (action === 'banner') {
+    source = await bannerSource(c, b.from);
+    if (!source) return c.json({ error: 'Pick a site or template to copy the banner from.' }, 400);
+  }
+  const client = action === 'client' ? clampStr(b.client, 60) || null : null;
+  const done: string[] = [], skipped: string[] = [];
+  for (const id of ids) {
+    const s = await siteAccess(c.env, u, id, 'edit');
+    if (!s) { skipped.push(id); continue; }
+    if (action === 'banner') {
+      if (b.from?.site === s.id) { done.push(id); continue; }
+      s.config = JSON.stringify(copyBanner(source, s));
+      await c.env.DB.prepare('UPDATE sites SET config = ? WHERE id = ?').bind(s.config, s.id).run();
+      await publishSite(c.env, s);
+      await audit(c.env, u.id, 'site.banner_copied', s.domain);
+    } else if (action === 'reconsent') {
+      s.revision += 1;
+      await c.env.DB.prepare('UPDATE sites SET revision = ? WHERE id = ?').bind(s.revision, s.id).run();
+      await publishSite(c.env, s);
+      await audit(c.env, u.id, 'site.reconsent', s.domain);
+    } else if (action === 'republish') {
+      await publishSite(c.env, s);
+    } else {
+      await c.env.DB.prepare('UPDATE sites SET client = ? WHERE id = ?').bind(client, s.id).run();
+    }
+    done.push(id);
+  }
+  return c.json({ ok: true, done: done.length, skipped });
+});
+
 /** Test install: fetch the customer's page and our script the way a browser would, and say what is wrong. */
 sites.post('/:id/check', rateLimit('RL_STRICT', 'check'), async (c) => {
-  const s = await ownSite(c);
+  const s = await siteFor(c, 'edit');
   if (!s) return notFound(c);
   if (s.check_at && s.check_at > now() - 15_000) return c.json({ error: 'A test ran a few seconds ago. Wait a moment and try again.' }, 429);
   const r = await checkInstall(c.env, s);
@@ -103,7 +206,7 @@ sites.post('/:id/check', rateLimit('RL_STRICT', 'check'), async (c) => {
 
 /** The owner tells us what the site runs on, when we couldn't tell (or got it wrong): the install page then shows that route. */
 sites.post('/:id/platform', async (c) => {
-  const s = await ownSite(c);
+  const s = await siteFor(c, 'edit');
   if (!s) return notFound(c);
   const b = await c.req.json<{ platform?: unknown }>().catch(() => ({} as { platform?: unknown }));
   if (b.platform !== null && !isPlatform(b.platform)) return c.json({ error: 'Unknown platform.' }, 400);
@@ -113,38 +216,38 @@ sites.post('/:id/platform', async (c) => {
 
 /** Build and publish the banner script again (e.g. when the test says it is missing). */
 sites.post('/:id/republish', rateLimit('RL_STRICT', 'republish'), async (c) => {
-  const s = await ownSite(c);
+  const s = await siteFor(c, 'edit');
   if (!s) return notFound(c);
   const { hash } = await publishSite(c.env, s);
-  await audit(c.env, s.user_id, 'site.republished', s.domain);
+  await audit(c.env, c.get('user')!.id, 'site.republished', s.domain);
   return c.json({ ok: true, hash });
 });
 
 sites.put('/:id/banner', async (c) => {
-  const s = await ownSite(c);
+  const s = await siteFor(c, 'edit');
   if (!s) return notFound(c);
   const b = await c.req.json<any>().catch(() => ({}));
   const cfg = sanitizeConfig(b.config);
   s.config = JSON.stringify(cfg);
   await c.env.DB.prepare('UPDATE sites SET config = ? WHERE id = ?').bind(s.config, s.id).run();
   await publishSite(c.env, s);
-  await audit(c.env, s.user_id, 'site.banner_published', s.domain);
+  await audit(c.env, c.get('user')!.id, 'site.banner_published', s.domain);
   return c.json({ ok: true, config: cfg });
 });
 
 /** Ask every visitor again (for example after adding a new tracking tool). */
 sites.post('/:id/reconsent', async (c) => {
-  const s = await ownSite(c);
+  const s = await siteFor(c, 'edit');
   if (!s) return notFound(c);
   s.revision += 1;
   await c.env.DB.prepare('UPDATE sites SET revision = ? WHERE id = ?').bind(s.revision, s.id).run();
   await publishSite(c.env, s);
-  await audit(c.env, s.user_id, 'site.reconsent', s.domain);
+  await audit(c.env, c.get('user')!.id, 'site.reconsent', s.domain);
   return c.json({ ok: true, revision: s.revision });
 });
 
 sites.put('/:id/settings', async (c) => {
-  const s = await ownSite(c);
+  const s = await siteFor(c, 'edit');
   if (!s) return notFound(c);
   const b = await c.req.json<any>().catch(() => ({}));
   const domain = normalizeDomain(b.domain);
@@ -163,14 +266,14 @@ sites.put('/:id/settings', async (c) => {
     await c.env.FILES.delete(`logos/${s.id}/auto`);
     await deleteShot(c.env, s.id);
   }
-  await audit(c.env, s.user_id, 'site.settings', domain);
+  await audit(c.env, c.get('user')!.id, 'site.settings', domain);
   return c.json({ ok: true });
 });
 
 /* Logo: the owner's own image, else the site's favicon, else the dashboard shows the first letter. */
 
 sites.get('/:id/logo', async (c) => {
-  const s = await ownSite(c);
+  const s = await siteFor(c, 'view');
   if (!s) return notFound(c);
   const o = await loadLogo(c.env, s);
   // 204, not 404: the dashboard falls back to the letter without a console error.
@@ -181,7 +284,7 @@ sites.get('/:id/logo', async (c) => {
 });
 
 sites.put('/:id/logo', rateLimit('RL_STRICT', 'logo'), async (c) => {
-  const s = await ownSite(c);
+  const s = await siteFor(c, 'edit');
   if (!s) return notFound(c);
   if (Number(c.req.header('Content-Length') || 0) > LOGO_MAX_BYTES * 1.4 + 1024) return c.json({ error: 'The image is too large. Try a smaller file.' }, 413);
   const b = await c.req.json<any>().catch(() => ({}));
@@ -192,23 +295,23 @@ sites.put('/:id/logo', rateLimit('RL_STRICT', 'logo'), async (c) => {
   await c.env.FILES.put(`logos/${s.id}/custom`, bytes, { httpMetadata: { contentType: v.type } });
   const t = now();
   await c.env.DB.prepare('UPDATE sites SET logo_at = ? WHERE id = ?').bind(t, s.id).run();
-  await audit(c.env, s.user_id, 'site.logo', s.domain);
+  await audit(c.env, c.get('user')!.id, 'site.logo', s.domain);
   return c.json({ ok: true, logo: logoUrl({ ...s, logo_at: t }) });
 });
 
 sites.delete('/:id/logo', async (c) => {
-  const s = await ownSite(c);
+  const s = await siteFor(c, 'edit');
   if (!s) return notFound(c);
   await c.env.FILES.delete(`logos/${s.id}/custom`);
   await c.env.DB.prepare('UPDATE sites SET logo_at = NULL WHERE id = ?').bind(s.id).run();
-  await audit(c.env, s.user_id, 'site.logo_removed', s.domain);
+  await audit(c.env, c.get('user')!.id, 'site.logo_removed', s.domain);
   return c.json({ ok: true, logo: logoUrl({ ...s, logo_at: null }) });
 });
 
 /* Screenshot of the owner's home page behind the banner preview (lib/shot.ts). */
 
 sites.get('/:id/shot', async (c) => {
-  const s = await ownSite(c);
+  const s = await siteFor(c, 'edit');
   if (!s) return notFound(c);
   const o = await loadShot(c.env, s.id);
   if (!o) return c.body(null, 204, { 'Cache-Control': 'no-store' });
@@ -217,7 +320,7 @@ sites.get('/:id/shot', async (c) => {
 
 /** { auto: true } from the designer on load: returns the stored shot, taking one only when there is none. { auto: false } = "Retake". */
 sites.post('/:id/shot', async (c) => {
-  const s = await ownSite(c);
+  const s = await siteFor(c, 'edit');
   if (!s) return notFound(c);
   const b = await c.req.json<any>().catch(() => ({}));
   const auto = b.auto !== false;
@@ -232,16 +335,16 @@ sites.post('/:id/shot', async (c) => {
 });
 
 sites.delete('/:id', async (c) => {
-  const s = await ownSite(c);
+  const s = await siteFor(c, 'owner');
   if (!s) return notFound(c);
   await deleteSiteFiles(c.env, s.id, s.key);
   await c.env.DB.prepare('DELETE FROM sites WHERE id = ?').bind(s.id).run();
-  await audit(c.env, s.user_id, 'site.deleted', s.domain);
+  await audit(c.env, c.get('user')!.id, 'site.deleted', s.domain);
   return c.json({ ok: true });
 });
 
 sites.get('/:id/stats', async (c) => {
-  const s = await ownSite(c);
+  const s = await siteFor(c, 'view');
   if (!s) return notFound(c);
   const days = Math.min(90, Math.max(7, Number(c.req.query('days')) || 30));
   const rows = await c.env.DB.prepare('SELECT site_id, day, accept_all, reject_all, custom FROM consent_daily WHERE site_id = ? AND day >= ?')
@@ -255,15 +358,17 @@ sites.get('/:id/stats', async (c) => {
   const split = await breakdown(c.env, [s.id], days);
   const tips = tipsFor(s.id, sanitizeConfig(JSON.parse(s.config)), cookieCats, { week: sum.week, devices: split.devices });
   // Usage against the plan, so owners see the limits before paid plans start.
-  const lim = limitsFor(c.env, c.get('user')!.plan);
+  const lim = limitsFor(c.env, s._ownerPlan);
   const month = await c.env.DB.prepare('SELECT COALESCE(SUM(accept_all + reject_all + custom), 0) AS n FROM consent_daily WHERE site_id = ? AND day >= ?')
     .bind(s.id, dayKey(now()).slice(0, 8) + '01').first<{ n: number }>();
   const usage = { month: month?.n ?? 0, monthlyLog: Number.isFinite(lim.monthlyLog) ? lim.monthlyLog : null, retentionDays: lim.retentionDays, plan: lim.label, badge: lim.badge };
+  // Clients read numbers only: tips link to settings they can't change, usage is the agency's plan.
+  if (s._role === 'client') return c.json({ series, categories: cats, week: sum.week, breakdown: split, tips: [] });
   return c.json({ series, categories: cats, usage, week: sum.week, breakdown: split, tips });
 });
 
 sites.get('/:id/consents', async (c) => {
-  const s = await ownSite(c);
+  const s = await siteFor(c, 'edit');
   if (!s) return notFound(c);
   const q = clampStr(c.req.query('q'), 40);
   const before = Number(c.req.query('before')) || Number.MAX_SAFE_INTEGER;
@@ -271,7 +376,7 @@ sites.get('/:id/consents', async (c) => {
     ? await c.env.DB.prepare('SELECT * FROM consents WHERE site_id = ? AND consent_id = ? ORDER BY id DESC LIMIT 50').bind(s.id, q).all<any>()
     : await c.env.DB.prepare('SELECT * FROM consents WHERE site_id = ? AND id < ? ORDER BY id DESC LIMIT 50').bind(s.id, before).all<any>();
   const archives = await c.env.DB.prepare('SELECT day, rows, bytes FROM archives WHERE site_id = ? ORDER BY day DESC LIMIT 400').bind(s.id).all<any>();
-  return c.json({ consents: rows.results.map(({ site_id, ...r }) => r), archives: archives.results, retentionDays: limitsFor(c.env, c.get('user')!.plan).retentionDays });
+  return c.json({ consents: rows.results.map(({ site_id, ...r }) => r), archives: archives.results, retentionDays: limitsFor(c.env, s._ownerPlan).retentionDays });
 });
 
 const CSV_COLS = ['created_at', 'consent_id', 'choice', 'analytics', 'marketing', 'preferences', 'gpc', 'mode', 'lang', 'revision', 'config_hash', 'url', 'country', 'browser'];
@@ -282,7 +387,7 @@ const csvCell = (v: unknown) => {
 };
 
 sites.get('/:id/consents.csv', async (c) => {
-  const s = await ownSite(c);
+  const s = await siteFor(c, 'edit');
   if (!s) return notFound(c);
   const rows = await c.env.DB.prepare(`SELECT ${CSV_COLS.join(', ')} FROM consents WHERE site_id = ? ORDER BY id DESC LIMIT 100000`).bind(s.id).all<any>();
   const lines = [CSV_COLS.join(','), ...rows.results.map((r) => CSV_COLS.map((k) => csvCell(k === 'created_at' ? new Date(r[k]).toISOString() : r[k])).join(','))];
@@ -293,7 +398,7 @@ sites.get('/:id/consents.csv', async (c) => {
 });
 
 sites.get('/:id/archives/:day', async (c) => {
-  const s = await ownSite(c);
+  const s = await siteFor(c, 'edit');
   if (!s) return notFound(c);
   const day = c.req.param('day');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return notFound(c);
@@ -306,7 +411,7 @@ sites.get('/:id/archives/:day', async (c) => {
 /* Cookies and scanner */
 
 sites.get('/:id/cookies', async (c) => {
-  const s = await ownSite(c);
+  const s = await siteFor(c, 'edit');
   if (!s) return notFound(c);
   const cookies = await c.env.DB.prepare('SELECT name, category, vendor, purpose, duration, source, first_seen, last_seen FROM cookies WHERE site_id = ? ORDER BY category, name')
     .bind(s.id).all<any>();
@@ -316,7 +421,7 @@ sites.get('/:id/cookies', async (c) => {
 });
 
 sites.post('/:id/scan', rateLimit('RL_STRICT', 'scan'), async (c) => {
-  const s = await ownSite(c);
+  const s = await siteFor(c, 'edit');
   if (!s) return notFound(c);
   const last = await c.env.DB.prepare('SELECT started_at FROM scans WHERE site_id = ? ORDER BY started_at DESC LIMIT 1').bind(s.id).first<{ started_at: number }>();
   if (last && last.started_at > now() - 2 * 60_000) return c.json({ error: 'A scan ran less than 2 minutes ago. Wait a moment and try again.' }, 429);
@@ -324,7 +429,7 @@ sites.post('/:id/scan', rateLimit('RL_STRICT', 'scan'), async (c) => {
   try { result = await scanSite(s.domain, s.key, !!s.last_seen_at && s.last_seen_at > now() - 7 * 86_400_000); } catch (e: any) { error = 'The scan could not finish. Check that the site is online and try again.'; console.error('scan', e?.message); }
   const id = await saveScan(c.env, s, result, error, { cookies: true });
   if (result) await alertNewTrackers(c.env, s, result, id).catch((e) => console.error('tracker alert', e?.message));
-  await audit(c.env, s.user_id, 'site.scan', s.domain);
+  await audit(c.env, c.get('user')!.id, 'site.scan', s.domain);
   return c.json({ ok: !error, error, result });
 });
 
@@ -335,13 +440,13 @@ const policyState = (env: any, s: any) => {
 };
 
 sites.get('/:id/policy', async (c) => {
-  const s = await ownSite(c);
+  const s = await siteFor(c, 'edit');
   if (!s) return notFound(c);
   return c.json(policyState(c.env, s));
 });
 
 sites.put('/:id/policy', async (c) => {
-  const s = await ownSite(c);
+  const s = await siteFor(c, 'edit');
   if (!s) return notFound(c);
   const b = await c.req.json<any>().catch(() => ({}));
   const company = clampStr(b.company, 120);
@@ -360,12 +465,12 @@ sites.put('/:id/policy', async (c) => {
     await c.env.DB.prepare('UPDATE sites SET config = ? WHERE id = ?').bind(s.config, s.id).run();
     await publishSite(c.env, s);
   }
-  await audit(c.env, s.user_id, s.policy_on ? 'site.policy_on' : 'site.policy_off', s.domain);
+  await audit(c.env, c.get('user')!.id, s.policy_on ? 'site.policy_on' : 'site.policy_off', s.domain);
   return c.json(policyState(c.env, s));
 });
 
 sites.put('/:id/cookies', async (c) => {
-  const s = await ownSite(c);
+  const s = await siteFor(c, 'edit');
   if (!s) return notFound(c);
   const b = await c.req.json<any>().catch(() => ({}));
   if (!isValidCookieName(b.name)) return c.json({ error: 'Enter the cookie name exactly as the browser shows it.', fields: { name: 'Invalid cookie name.' } }, 400);
@@ -379,7 +484,7 @@ sites.put('/:id/cookies', async (c) => {
 });
 
 sites.delete('/:id/cookies/:name', async (c) => {
-  const s = await ownSite(c);
+  const s = await siteFor(c, 'edit');
   if (!s) return notFound(c);
   await c.env.DB.prepare('DELETE FROM cookies WHERE site_id = ? AND name = ?').bind(s.id, c.req.param('name')).run(); // Hono already decodes the path parameter
   await publishSite(c.env, s);

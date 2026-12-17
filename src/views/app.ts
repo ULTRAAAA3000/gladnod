@@ -44,6 +44,8 @@ ${billingOn(env) ? '' : html`<div class="notice beta-note" id="beta-note"><p><b>
   <div class="add-grid">
     <div class="field"><label for="domain">Domain</label><input id="domain" name="domain" placeholder="shop.com" autocomplete="off" required>${err('domain')}</div>
     <div class="field"><label for="site-name">Name <span class="opt">optional</span></label><input id="site-name" name="name" placeholder="My shop" maxlength="80"></div>
+    <div class="field" id="add-client-field" hidden><label for="site-client-name">Client <span class="opt">optional</span></label><input id="site-client-name" name="client" placeholder="Acme GmbH" maxlength="60" list="client-names"></div>
+    <div class="field" id="add-owner-field" hidden><label for="add-owner">Add to</label><select id="add-owner" name="owner"></select></div>
     <button class="btn btn-primary" type="submit">Add site</button>
   </div>
 </form>
@@ -53,7 +55,21 @@ ${billingOn(env) ? '' : html`<div class="notice beta-note" id="beta-note"><p><b>
   <div class="field"><label class="sr" for="site-sort">Sort</label><select id="site-sort">
     <option value="created">Oldest first</option><option value="name">Name A to Z</option><option value="answers">Most answers</option>
     <option value="rate-high">Highest consent rate</option><option value="rate-low">Lowest consent rate</option></select></div>
+  <div class="field" id="client-filter-field" hidden><label class="sr" for="site-client">Client</label><select id="site-client"><option value="">All clients</option></select></div>
+  <div class="field" id="ws-filter-field" hidden><label class="sr" for="site-ws">Account</label><select id="site-ws"><option value="">All accounts</option><option value="me">My account</option></select></div>
   <span class="small muted" id="site-count" aria-live="polite"></span>
+  <a class="btn btn-small" id="client-report" href="/app/report" hidden>Client report</a>
+</div>
+<datalist id="client-names"></datalist>
+<div class="bulk-bar" id="bulk-bar" role="region" aria-label="Change many sites" hidden>
+  <label class="check"><input type="checkbox" id="bulk-all"> <span id="bulk-count">0 selected</span></label>
+  <div class="field"><label class="sr" for="bulk-action">Action</label><select id="bulk-action">
+    <option value="">Choose an action…</option><option value="template">Apply a banner template</option><option value="copy">Copy the banner from a site</option>
+    <option value="client">Set the client name</option><option value="reconsent">Ask all visitors again</option><option value="republish">Republish the banner script</option></select></div>
+  <div class="field" id="bulk-arg-field" hidden><label class="sr" for="bulk-arg">Source</label><select id="bulk-arg"></select></div>
+  <div class="field" id="bulk-text-field" hidden><label class="sr" for="bulk-text">Client name</label><input id="bulk-text" maxlength="60" placeholder="Client name (empty clears it)" list="client-names"></div>
+  <button class="btn btn-small btn-ink" type="button" id="bulk-apply">Apply</button>
+  <button class="btn btn-small btn-quiet" type="button" id="bulk-clear">Clear</button>
 </div>
 <ul class="site-grid" id="site-list" aria-label="Sites"></ul>
 <p class="empty-filter muted" id="no-match" hidden>No sites match. <button class="btn btn-quiet btn-small" type="button" id="clear-filter">Show all sites</button></p>`, ['/js/pages/sites.js']);
@@ -73,6 +89,36 @@ function siteShell(env: Env, user: SessionUser, siteId: string, tab: Tab, conten
 </nav>
 <div id="site-root" data-site-id="${siteId}">${content}</div>`, ['/js/pages/site-common.js', ...scripts]);
 }
+
+/** Consent numbers of one site: figures, tips (owners and managers only), chart, countries and devices. */
+const statsBlock = (full: boolean) => html`
+<div class="stats" id="stats">
+  <div class="stat hi"><span class="n" id="s-rate">–</span><span class="l">Consent rate, last 7 days</span><span class="d" id="s-rate-d"></span></div>
+  <div class="stat"><span class="n" id="s-total">0</span><span class="l">Answers, last 30 days</span></div>
+  <div class="stat"><span class="n" id="s-custom">0%</span><span class="l">Chose some</span></div>
+  <div class="stat"><span class="n" id="s-none">0%</span><span class="l">Rejected all</span></div>
+</div>
+${full ? html`<section class="panel tips" aria-labelledby="tips-h" id="tips-box" hidden>
+  <h2 id="tips-h">Raise your consent rate, fairly</h2>
+  <p class="sub">Consent rate is the share of visitors who accept all cookies. These changes help without hiding “Reject all”.</p>
+  <ol class="tip-list" id="tips"></ol>
+</section>` : ''}
+<section class="panel" aria-labelledby="chart-h">
+  <h2 id="chart-h">Answers per day</h2>
+  <div class="legend"><span><i class="a"></i>Accepted all</span><span><i class="c"></i>Chose some</span><span><i class="n"></i>Rejected all</span></div>
+  <div class="chart" id="chart" role="img" aria-label="Answers per day for the last 30 days"></div>
+  <div class="chart-axis"><span id="axis-start"></span><span id="axis-end"></span></div>
+  <p class="small muted" id="cat-line"></p>
+  ${full ? html`<div id="usage" class="usage" hidden><div class="usage-head"><b>This month</b><span id="usage-text"></span></div><div class="meter"><i id="usage-bar"></i></div><p class="small muted" id="usage-note"></p></div>` : ''}
+</section>
+<div class="split-cols">
+  <section class="panel" aria-labelledby="geo-h"><h2 id="geo-h">Countries</h2>
+    <p class="small muted">Answers and consent rate by visitor country, last 30 days.</p>
+    <ul class="breakdown" id="countries"></ul></section>
+  <section class="panel" aria-labelledby="dev-h"><h2 id="dev-h">Devices</h2>
+    <p class="small muted">Counted per answer. We keep totals only: no IP addresses, no visitor profiles.</p>
+    <ul class="breakdown" id="devices"></ul></section>
+</div>`;
 
 export function siteOverviewPage(env: Env, user: SessionUser, siteId: string) {
   return siteShell(env, user, siteId, 'overview', html`
@@ -96,33 +142,7 @@ export function siteOverviewPage(env: Env, user: SessionUser, siteId: string) {
   <ul class="check-list" id="check-list" hidden></ul>
   <p class="small muted" id="check-fix" hidden></p>
 </section>
-<div class="stats" id="stats">
-  <div class="stat hi"><span class="n" id="s-rate">–</span><span class="l">Consent rate, last 7 days</span><span class="d" id="s-rate-d"></span></div>
-  <div class="stat"><span class="n" id="s-total">0</span><span class="l">Answers, last 30 days</span></div>
-  <div class="stat"><span class="n" id="s-custom">0%</span><span class="l">Chose some</span></div>
-  <div class="stat"><span class="n" id="s-none">0%</span><span class="l">Rejected all</span></div>
-</div>
-<section class="panel tips" aria-labelledby="tips-h" id="tips-box" hidden>
-  <h2 id="tips-h">Raise your consent rate, fairly</h2>
-  <p class="sub">Consent rate is the share of visitors who accept all cookies. These changes help without hiding “Reject all”.</p>
-  <ol class="tip-list" id="tips"></ol>
-</section>
-<section class="panel" aria-labelledby="chart-h">
-  <h2 id="chart-h">Answers per day</h2>
-  <div class="legend"><span><i class="a"></i>Accepted all</span><span><i class="c"></i>Chose some</span><span><i class="n"></i>Rejected all</span></div>
-  <div class="chart" id="chart" role="img" aria-label="Answers per day for the last 30 days"></div>
-  <div class="chart-axis"><span id="axis-start"></span><span id="axis-end"></span></div>
-  <p class="small muted" id="cat-line"></p>
-  <div id="usage" class="usage" hidden><div class="usage-head"><b>This month</b><span id="usage-text"></span></div><div class="meter"><i id="usage-bar"></i></div><p class="small muted" id="usage-note"></p></div>
-</section>
-<div class="split-cols">
-  <section class="panel" aria-labelledby="geo-h"><h2 id="geo-h">Countries</h2>
-    <p class="small muted">Answers and consent rate by visitor country, last 30 days.</p>
-    <ul class="breakdown" id="countries"></ul></section>
-  <section class="panel" aria-labelledby="dev-h"><h2 id="dev-h">Devices</h2>
-    <p class="small muted">Counted per answer. We keep totals only: no IP addresses, no visitor profiles.</p>
-    <ul class="breakdown" id="devices"></ul></section>
-</div>`, ['/js/pages/site-overview.js']);
+${statsBlock(true)}`, ['/js/pages/site-overview.js']);
 }
 
 export function siteBannerPage(env: Env, user: SessionUser, siteId: string) {
@@ -206,9 +226,21 @@ export function siteSettingsPage(env: Env, user: SessionUser, siteId: string) {
     <textarea id="extraDomains" name="extraDomains"></textarea>${err('extraDomains')}</div>
   <button class="btn btn-primary" type="submit">Save</button>
 </form>
+<section class="panel" aria-labelledby="agency-h">
+  <h2 id="agency-h">Client and banner copies</h2>
+  <p class="sub">For agencies: group sites by client, reuse a banner across sites, or save this one as a template. Copies take everything but the privacy policy link, which stays per site.</p>
+  <div class="form-error" id="agency-error" role="alert" tabindex="-1"></div>
+  <div class="inline-form"><div class="field"><label for="client-name">Client</label><input id="client-name" maxlength="60" placeholder="Acme GmbH" list="client-names"></div>
+    <button class="btn" type="button" id="client-save">Save client</button></div>
+  <datalist id="client-names"></datalist>
+  <div class="inline-form"><div class="field"><label for="copy-from">Copy the banner from</label><select id="copy-from"><option value="">Choose a site or template…</option></select></div>
+    <button class="btn" type="button" id="copy-apply">Copy and publish</button></div>
+  <div class="inline-form"><div class="field"><label for="tpl-name">Save this banner as a template</label><input id="tpl-name" maxlength="60" placeholder="Shop banner, German"></div>
+    <button class="btn" type="button" id="tpl-save">Save template</button></div>
+</section>
 <section class="panel" aria-labelledby="logo-h">
   <h2 id="logo-h">Logo</h2>
-  <p class="sub">Helps you tell your sites apart in the dashboard. Only you see it. Without a logo we show the site’s own favicon, or the first letter of its name.</p>
+  <p class="sub">Helps you tell your sites apart in the dashboard. Only you and your team see it. Without a logo we show the site’s own favicon, or the first letter of its name.</p>
   <div class="logo-edit">
     <span id="logo-preview"></span>
     <div class="logo-actions">
@@ -224,12 +256,83 @@ export function siteSettingsPage(env: Env, user: SessionUser, siteId: string) {
   <p class="sub">Use this after you add a new tracking tool. Every visitor sees the banner again on their next visit. Earlier answers stay in the log.</p>
   <button class="btn" type="button" id="reconsent">Ask all visitors again</button>
 </section>
-<section class="panel">
+<section class="panel" id="delete-panel">
   <h2>Delete site</h2>
   <p class="sub">The banner stops loading and the consent log for this site is deleted. Export the log first if you need it.</p>
   <div class="field"><label for="confirm-domain">Type the domain to confirm</label><input id="confirm-domain" autocomplete="off"></div>
   <button class="btn btn-danger" type="button" id="delete-site">Delete this site</button>
 </section>`, ['/js/pages/site-settings.js']);
+}
+
+/** Read-only site page for a client of an agency: numbers and the PDF report, nothing to change. */
+export function siteClientPage(env: Env, user: SessionUser, siteId: string) {
+  return appShell(env, user, 'sites', 'Site', html`
+<a class="crumb" href="/app">All sites</a>
+<div class="page-head"><div class="site-head"><span id="site-mark"></span><div><h1 id="site-title">&nbsp;</h1><p class="sub" id="site-domain">&nbsp;</p></div></div>
+  <a class="btn btn-small" href="/app/report?site=${siteId}">PDF report</a></div>
+<p class="notice small" id="client-note">Read-only view. The team that runs this site’s cookie banner shared these numbers with you.</p>
+<div id="site-root" data-site-id="${siteId}">
+${statsBlock(false)}
+</div>`, ['/js/pages/site-common.js', '/js/pages/site-stats.js']);
+}
+
+/** Team, clients, white-label and templates (agency mode). */
+export function teamPage(env: Env, user: SessionUser) {
+  return appShell(env, user, 'team', 'Team', html`
+<div class="page-head"><div><h1>Team and clients</h1><p class="sub" id="team-plan">&nbsp;</p></div></div>
+<section class="panel" aria-labelledby="inv-h" id="invite-panel">
+  <h2 id="inv-h">Invite someone</h2>
+  <p class="sub"><b>Managers</b> edit every site in your account: banners, cookies, settings and the consent log. They can add sites, but can’t delete them, invite people or see billing.
+  <b>Clients</b> see only the sites you pick, read only: consent rate, charts and PDF reports. No visitor records.</p>
+  <form id="invite-form" novalidate>
+    <div class="form-error" id="form-error" role="alert" tabindex="-1"></div>
+    <div class="field"><label for="inv-email">Email</label><input id="inv-email" name="email" type="email" maxlength="254" autocomplete="off" required>${err('email')}</div>
+    <fieldset class="field"><legend>Role</legend>${seg('role', [['client', 'Client (read only)'], ['manager', 'Manager']])}</fieldset>
+    <fieldset class="field" id="inv-sites-field"><legend>Sites this client sees</legend><div class="check-grid" id="inv-sites"></div>${err('sites')}</fieldset>
+    <button class="btn btn-primary" type="submit">Send invitation</button>
+  </form>
+  <div class="notice" id="inv-link-box" hidden><p class="small"><b>Invitation sent.</b> <span id="inv-mailed"></span> You can also send this link yourself. It works for 7 days and only for that email address.</p>
+    <div class="code-box"><span id="inv-link"></span><button class="btn btn-small" type="button" id="inv-copy">Copy</button></div></div>
+  <p class="notice small" id="team-upgrade" hidden></p>
+</section>
+<section class="panel" aria-labelledby="people-h">
+  <h2 id="people-h">People</h2>
+  <div class="table-wrap"><table class="data"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Sites</th><th>Actions</th></tr></thead><tbody id="members"></tbody></table></div>
+  <p class="small muted" id="members-empty" hidden>Nobody yet. Invite a manager to share the work, or a client to share reports.</p>
+  <h3>Open invitations</h3>
+  <div class="table-wrap"><table class="data"><thead><tr><th>Email</th><th>Role</th><th>Sent</th><th>Status</th><th>Actions</th></tr></thead><tbody id="invites"></tbody></table></div>
+  <p class="small muted" id="invites-empty" hidden>No open invitations.</p>
+</section>
+<section class="panel" aria-labelledby="brand-h" id="brand-panel">
+  <h2 id="brand-h">White-label</h2>
+  <p class="sub">Your agency’s name and logo instead of Gladnod’s on PDF reports and on invitations to your clients. The cookie banner on your sites is not affected.</p>
+  <form id="brand-form" novalidate>
+    <div class="form-error" id="brand-error" role="alert" tabindex="-1"></div>
+    <div class="field"><label for="brand-name">Agency name</label><input id="brand-name" name="name" maxlength="60" placeholder="Acme Digital">${err('name')}</div>
+    <label class="check"><input type="checkbox" id="brand-on" name="on"> Use my brand on reports and client invitations</label>
+    <div class="logo-edit field">
+      <span id="brand-preview" class="brand-preview"></span>
+      <div class="logo-actions">
+        <input type="file" id="brand-file" class="sr" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml">
+        <label class="btn" for="brand-file" id="brand-pick">Upload logo</label>
+        <button class="btn btn-quiet" type="button" id="brand-remove" hidden>Remove</button>
+        <p class="hint small">A wide logo works best. We turn it into a picture up to 480 × 160 px.</p>
+      </div>
+    </div>
+    <button class="btn btn-primary" type="submit">Save</button> <a class="btn btn-quiet" href="/app/report" id="brand-report">See a report</a>
+  </form>
+  <p class="notice small" id="brand-upgrade" hidden>White-label is part of the Agency plan.</p>
+</section>
+<section class="panel" aria-labelledby="tpl-h">
+  <h2 id="tpl-h">Banner templates</h2>
+  <p class="sub">Save a banner under a site’s <b>Settings → Client and banner copies</b>, then apply it to many sites at once from the sites list. Templates are shared with your team.</p>
+  <ul class="tpl-list" id="templates"></ul>
+  <p class="small muted" id="templates-empty" hidden>No templates yet.</p>
+</section>
+<section class="panel" aria-labelledby="ws-h" id="ws-panel" hidden>
+  <h2 id="ws-h">Accounts you work for</h2>
+  <ul class="tpl-list" id="workspaces"></ul>
+</section>`, ['/js/pages/team.js']);
 }
 
 export function billingPage(env: Env, user: SessionUser) {
@@ -300,7 +403,7 @@ export function adminPage(env: Env, user: SessionUser) {
   <div class="stats mail-stats" id="mail-stats"></div>
   <form class="toolbar mail-filter" id="mail-filter">
     <select id="mail-status" aria-label="Status"><option value="">All statuses</option><option value="problems">Problems only</option><option value="sent">Sent</option><option value="delivered">Delivered</option><option value="delayed">Delayed</option><option value="failed">Failed</option><option value="bounced">Bounced</option><option value="complained">Complained</option><option value="suppressed">Suppressed</option></select>
-    <select id="mail-kind" aria-label="Type"><option value="">All types</option><option value="code">Sign-up code</option><option value="welcome">Welcome</option><option value="reset">Password reset</option><option value="weekly">Weekly summary</option><option value="tip">Setup tip</option><option value="tracker">New tracker alert</option><option value="banner">Banner not showing</option></select>
+    <select id="mail-kind" aria-label="Type"><option value="">All types</option><option value="code">Sign-up code</option><option value="welcome">Welcome</option><option value="reset">Password reset</option><option value="weekly">Weekly summary</option><option value="tip">Setup tip</option><option value="tracker">New tracker alert</option><option value="banner">Banner not showing</option><option value="invite">Team invite</option></select>
     <input type="search" id="mail-q" placeholder="Exact email address" aria-label="Email address" autocomplete="off">
     <button class="btn btn-small" type="submit">Show</button>
   </form>

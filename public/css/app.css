@@ -897,6 +897,35 @@ table.admin-mail td { vertical-align: top; }
 .tool-card span { color: var(--ink-2); font-size: .95rem; }
 .prose h1 code { background: var(--butter); padding: 0 .2em; font-size: .85em; }
 
+/* ---------- Agency mode: team, clients, bulk actions, white-label ---------- */
+.sc-pick { position: absolute; z-index: 3; top: 14px; right: 14px; width: 20px; height: 20px; margin: 0; accent-color: var(--ink); cursor: pointer; }
+.site-card:has(.sc-pick) .sc-head { padding-right: 28px; }
+.site-card.is-picked { box-shadow: 6px 6px 0 var(--yolk), 0 0 0 3px var(--ink); }
+.sc-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 -6px; padding-right: 28px; }
+.tag { display: inline-block; font-size: .78rem; font-weight: 700; padding: 2px 10px; border-radius: 99px; background: var(--butter); border: 1.5px solid var(--ink); }
+.tag-ws { background: var(--paper); border-style: dashed; }
+.bulk-bar { position: sticky; bottom: 14px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0 0 18px;
+  padding: 12px 16px; background: var(--yolk); border: 2px solid var(--ink); border-radius: var(--r-s); box-shadow: 5px 5px 0 var(--ink); }
+.bulk-bar .field { margin: 0; }
+.bulk-bar .check { margin: 0; font-weight: 700; }
+.bulk-bar select, .bulk-bar input:not([type=checkbox]) { min-height: 38px; padding: 6px 12px; }
+.check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 18px; }
+.check-grid .check { margin: 4px 0; }
+fieldset.field { border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
+fieldset.field legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
+.inline-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin: 0 0 14px; }
+.inline-form .field { flex: 1 1 260px; margin: 0; }
+.tpl-list { list-style: none; margin: 0; padding: 0; }
+.tpl-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.member-edit { display: inline-block; }
+.member-edit[open] { display: block; width: 100%; }
+.member-edit summary { list-style: none; cursor: pointer; }
+.member-edit summary::-webkit-details-marker { display: none; }
+.member-form { margin-top: 12px; padding: 14px; border: 2px solid var(--ink); border-radius: var(--r-s); background: var(--butter); min-width: 260px; }
+.brand-preview { display: inline-flex; align-items: center; justify-content: center; min-width: 160px; min-height: 64px; padding: 8px 14px; border: 2px dashed var(--ink); border-radius: var(--r-s); background: var(--paper); }
+.brand-preview img { max-width: 240px; max-height: 48px; width: auto; }
+.r-brand-logo { max-height: 36px; max-width: 160px; width: auto; height: auto; }
+.panel h3 { margin-top: 22px; }
 /* Switching guides (/migrate): steps and the markup converter. */
 .prose .steps-list > li { margin-bottom: 14px; }
 .prose .steps-list h3 { margin: .2em 0 .3em; font-size: 1.1em; }

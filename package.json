@@ -21,6 +21,7 @@
     "test:notify": "node test/notify-logic.mjs && node test/notify.mjs",
     "test:maillog": "node test/maillog.mjs",
     "test:tools": "node test/tools-logic.mjs",
+    "test:agency": "node test/agency.mjs",
     "wp:zip": "sh scripts/wp-zip.sh",
     "integrations:zip": "sh scripts/integrations-zip.sh",
     "gtm:build": "python3 integrations/gtm/build.py",

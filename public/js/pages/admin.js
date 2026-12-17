@@ -96,7 +96,7 @@ $('#republish').addEventListener('click', async (e) => {
 });
 
 /* ---------- Email log ---------- */
-const MAIL_KIND = { code: 'Sign-up code', welcome: 'Welcome', reset: 'Password reset', weekly: 'Weekly summary', tip: 'Setup tip', tracker: 'New tracker alert', banner: 'Banner not showing' };
+const MAIL_KIND = { code: 'Sign-up code', welcome: 'Welcome', reset: 'Password reset', weekly: 'Weekly summary', tip: 'Setup tip', tracker: 'New tracker alert', banner: 'Banner not showing', invite: 'Team invite' };
 const MAIL_STATUS = {
   sent: ['Sent', ''], delivered: ['Delivered', 'ok'], delayed: ['Delayed', 'warn'], failed: ['Failed', 'bad'],
   bounced: ['Bounced', 'bad'], complained: ['Marked as spam', 'bad'], suppressed: ['Suppressed', 'bad'],
