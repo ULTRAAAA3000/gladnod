@@ -56,6 +56,7 @@ No external LLM APIs, no paid third-party services except Paddle (takes a cut of
   a daily-rotating HMAC of the IP; IPs are never stored.
 - Consent beacon only accepted from the site's own domain (and listed extra
   domains). Stores no IP, no cookie values, no full user agent.
+- Agency mode (`src/lib/access.ts`): every site request checks the caller's role (owner, manager, client) on the server; unknown and forbidden sites both answer 404. Clients are read only and never get consent records, settings or install details. Invites are single-use hashed tokens, valid 7 days, only for the invited address, 20 a day per account; memberships count only while the owner's plan includes a team. `npm run test:agency` covers it.
 - Every dashboard query is scoped to the signed-in user. CSV export escapes
   spreadsheet formulas. Scanner only fetches the site's own domain (manual
   redirects, no IP literals, size and time limits).

@@ -126,24 +126,33 @@ export function tipsFor(siteId: string, cfg: BannerConfig, cookieCats: Record<st
 export async function breakdown(env: Env, siteIds: string[], days: number) {
   if (!siteIds.length) return { countries: [], devices: [] };
   const from = dayKey(now() - (days - 1) * DAY);
-  const marks = siteIds.map(() => '?').join(',');
   const rows = await env.DB.prepare(`SELECT dim, val, SUM(total) AS total, SUM(accept_all) AS accept_all, SUM(reject_all) AS reject_all
-    FROM consent_dims WHERE site_id IN (${marks}) AND day >= ? GROUP BY dim, val ORDER BY total DESC`).bind(...siteIds, from)
+    FROM consent_dims WHERE site_id IN (SELECT value FROM json_each(?)) AND day >= ? GROUP BY dim, val ORDER BY total DESC`).bind(JSON.stringify(siteIds), from)
     .all<{ dim: string; val: string; total: number; accept_all: number; reject_all: number }>();
   const pick = (dim: string) => rows.results.filter((r) => r.dim === dim).map(({ dim: _d, ...r }) => r);
   return { countries: pick('country'), devices: pick('device') };
 }
 
-/** Everything the sites list needs in three queries: sites, 30 days of daily counts, unknown cookies. */
-export async function accountOverview(env: Env, userId: string, days = 30) {
+/**
+ * Everything the sites list needs in three queries: sites, 30 days of daily counts, unknown cookies.
+ * Without `ids`: the account's own sites. With `ids`: exactly those sites (the caller checked access,
+ * see lib/access.ts), e.g. own sites plus sites of accounts this user works for.
+ */
+export async function accountOverview(env: Env, userId: string, days = 30, ids?: string[]) {
   const t = now();
-  const [sites, daily, unknown] = await env.DB.batch([
-    env.DB.prepare(`SELECT id, key, name, domain, config, last_seen_at, created_at, published_at, rejected_at, rejected_host, via, platform, logo_at, icon_at, icon_ok, check_at, check_ok, check_result
-      FROM sites WHERE user_id = ? ORDER BY created_at`).bind(userId),
+  const cols = 'id, user_id, key, name, domain, client, config, last_seen_at, created_at, published_at, rejected_at, rejected_host, via, platform, logo_at, icon_at, icon_ok, check_at, check_ok, check_result';
+  const idList = ids ? JSON.stringify(ids) : null;
+  const [sites, daily, unknown] = idList === null ? await env.DB.batch([
+    env.DB.prepare(`SELECT ${cols} FROM sites WHERE user_id = ? ORDER BY created_at`).bind(userId),
     env.DB.prepare(`SELECT d.site_id, d.day, d.accept_all, d.reject_all, d.custom FROM consent_daily d JOIN sites s ON s.id = d.site_id
       WHERE s.user_id = ? AND d.day >= ?`).bind(userId, dayKey(t - Math.max(days - 1, 13) * DAY)),
     env.DB.prepare(`SELECT c.site_id, COUNT(*) AS n FROM cookies c JOIN sites s ON s.id = c.site_id
       WHERE s.user_id = ? AND c.category = 'unknown' GROUP BY c.site_id`).bind(userId),
+  ]) : await env.DB.batch([
+    env.DB.prepare(`SELECT ${cols} FROM sites WHERE id IN (SELECT value FROM json_each(?)) ORDER BY created_at`).bind(idList),
+    env.DB.prepare(`SELECT site_id, day, accept_all, reject_all, custom FROM consent_daily WHERE site_id IN (SELECT value FROM json_each(?)) AND day >= ?`)
+      .bind(idList, dayKey(t - Math.max(days - 1, 13) * DAY)),
+    env.DB.prepare(`SELECT site_id, COUNT(*) AS n FROM cookies WHERE site_id IN (SELECT value FROM json_each(?)) AND category = 'unknown' GROUP BY site_id`).bind(idList),
   ]);
   const sum = summarise(daily.results as unknown as DailyRow[], days, t);
   const unk = new Map((unknown.results as { site_id: string; n: number }[]).map((r) => [r.site_id, r.n]));

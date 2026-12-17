@@ -1,4 +1,4 @@
-import { $, api, ApiError, formJSON, onSubmit, setBusy, siteMark, toast } from '../lib.js';
+import { $, api, ApiError, formJSON, h, onSubmit, setBusy, siteMark, toast } from '../lib.js';
 import { siteId, siteReady } from './site-common.js';
 
 const form = $('#settings');
@@ -90,4 +90,48 @@ $('#logo-remove').addEventListener('click', async (e) => {
     showLogo();
     toast('Logo removed.');
   } catch (err) { toast(err.message); } finally { setBusy(e.target, false); }
+});
+
+/* ---------- Agency: client name, copy a banner, save as template ---------- */
+
+const agencyError = (err) => { $('#agency-error').textContent = err ? err.message || String(err) : ''; };
+siteReady.then(async (d) => {
+  $('#client-name').value = d.site.client || '';
+  // Only the account owner can delete a site; managers see everything else.
+  $('#delete-panel').hidden = d.role !== 'owner';
+  const [list, team] = await Promise.all([api('/api/sites'), api('/api/team').catch(() => ({ templates: [] }))]);
+  const names = [...new Set(list.sites.map((s) => s.client).filter(Boolean))].sort();
+  $('#client-names').replaceChildren(...names.map((n) => h('option', { value: n })));
+  const sel = $('#copy-from');
+  const others = list.sites.filter((s) => s.id !== siteId && s.role !== 'client');
+  if (team.templates.length) sel.append(h('optgroup', { label: 'Templates' }, ...team.templates.map((t) => h('option', { value: `t:${t.id}` }, t.workspace ? `${t.name} (${t.workspace})` : t.name))));
+  if (others.length) sel.append(h('optgroup', { label: 'Sites' }, ...others.map((s) => h('option', { value: `s:${s.id}` }, `${s.name} (${s.domain})`))));
+}).catch(() => {});
+
+$('#client-save').addEventListener('click', async (e) => {
+  agencyError(null);
+  setBusy(e.target, true);
+  try { await api(`/api/sites/${siteId}/client`, { method: 'PUT', body: { client: $('#client-name').value } }); toast('Client saved.'); }
+  catch (err) { agencyError(err); } finally { setBusy(e.target, false); }
+});
+$('#copy-apply').addEventListener('click', async (e) => {
+  agencyError(null);
+  const v = $('#copy-from').value;
+  if (!v) { agencyError('Choose a site or template first.'); return; }
+  const from = v.startsWith('t:') ? { template: v.slice(2) } : { site: v.slice(2) };
+  setBusy(e.target, true, 'Copying…');
+  try {
+    const r = await api('/api/sites/bulk', { method: 'POST', body: { action: 'banner', ids: [siteId], from } });
+    if (r.skipped.length) throw new Error('This site could not be changed.');
+    toast('Banner copied and published.');
+  } catch (err) { agencyError(err); } finally { setBusy(e.target, false); }
+});
+$('#tpl-save').addEventListener('click', async (e) => {
+  agencyError(null);
+  setBusy(e.target, true);
+  try {
+    await api('/api/team/templates', { method: 'POST', body: { name: $('#tpl-name').value, site: siteId } });
+    $('#tpl-name').value = '';
+    toast('Template saved. Apply it to other sites from the sites list.');
+  } catch (err) { agencyError(err); } finally { setBusy(e.target, false); }
 });

@@ -65,7 +65,7 @@ admin.get('/overview', async (c) => {
 });
 
 const MAIL_STATUSES = ['sent', 'failed', 'delayed', 'delivered', 'bounced', 'complained', 'suppressed'];
-const MAIL_KINDS_LOG = ['code', 'welcome', 'reset', 'weekly', 'tip', 'tracker', 'banner'];
+const MAIL_KINDS_LOG = ['code', 'welcome', 'reset', 'weekly', 'tip', 'tracker', 'banner', 'invite'];
 const BAD = `('failed', 'bounced', 'complained', 'suppressed')`;
 
 /**

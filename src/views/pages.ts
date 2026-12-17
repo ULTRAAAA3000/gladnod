@@ -101,6 +101,18 @@ const FEATURE_GROUPS: { id: string; tab: string; title: string; intro: string; i
     ],
   },
   {
+    id: 'agencies', tab: 'Agencies', title: 'Many clients, one dashboard', intro: 'For agencies and freelancers who run banners for other people’s sites.',
+    items: [
+      ['Team roles', 'Invite managers who edit every site with you, and clients who only see their own reports. Every request is checked against the role on our server.'],
+      ['Read-only client access', 'Clients sign in and see the consent rate, charts and PDF reports of the sites you pick. No visitor records, no settings, nothing to break.'],
+      ['Invites by email', 'One link per person, valid for 7 days and only for the address you invited. Remove anyone with one click.'],
+      ['Banner templates and copies', 'Save a banner as a template, or copy one site’s banner to another. Each site keeps its own privacy policy link.'],
+      ['Bulk actions', 'Pick sites in the list and apply a template, copy a banner, ask every visitor again or set the client name, up to 50 sites at a time.'],
+      ['Overview by client', 'Name the client on each site, then filter the dashboard by client, account, health or consent rate, and print one report per client.'],
+      ['Light white-label', 'Your agency’s name and logo instead of ours on PDF reports and on invitations to your clients.'],
+    ],
+  },
+  {
     id: 'speed', tab: 'Speed', title: 'Light on your site, light on our servers', intro: 'Why we can charge a flat price per site.',
     items: [
       ['Served from Cloudflare’s network', 'Your banner script is cached close to your visitors. A page view doesn’t wait for our database.'],
@@ -112,7 +124,7 @@ const FEATURE_GROUPS: { id: string; tab: string; title: string; intro: string; i
 
 function featuresPage(env: Env, user: SessionUser | null) {
   return shell(env, user, '/features', html`
-${head('Everything a cookie banner owes you.', 'Gladnod asks your visitors, keeps trackers off until they say yes, and keeps proof of every answer. Every feature is in every plan.',
+${head('Everything a cookie banner owes you.', 'Gladnod asks your visitors, keeps trackers off until they say yes, and keeps proof of every answer. Every banner feature is in every plan.',
     html`<div class="ctas"><a class="btn btn-primary" href="/signup">Add your first site free</a><a class="btn btn-quiet" href="/pricing">${billingOn(env) ? 'See pricing' : 'Free beta'}</a></div>`)}
 <nav class="section-tabs" aria-label="On this page"><div class="wrap">
   ${FEATURE_GROUPS.map((g) => html`<a class="chip" href="#${g.id}">${g.tab}</a>`)}
@@ -128,7 +140,7 @@ ${FEATURE_GROUPS.map((g, i) => html`<section class="section ${i % 2 ? 'yolk' : '
     <li><b>IAB TCF v2.2.</b> To show personalised Google AdSense, Ad Manager or AdMob ads to visitors in the EU, UK or Switzerland, you need a Google-certified banner with TCF. Google Ads advertisers and Analytics users don’t: Consent Mode v2 is what Google checks for them. We plan TCF once Gladnod is bigger.</li>
     <li><b>A privacy policy generator.</b> We write your cookie policy page from the scan, but not your full privacy policy.</li>
     <li><b>A/B tests of the banner.</b> You see your consent rate, but you can’t split-test banner versions yet.</li>
-    <li><b>A public cookie checker.</b> The scanner works inside the dashboard today; a free checker for any address is planned.</li>
+    <li><b>Full white-label.</b> Reports and client invitations can carry your brand, but the dashboard itself still says Gladnod, and there is no custom domain for it yet.</li>
     <li><b>Legal advice.</b> Gladnod is a tool. You still choose the categories and texts that fit your site.</li>
   </ul>
   <p>See what changed recently in the <a href="/changelog">changelog</a>.</p>
@@ -143,6 +155,7 @@ const PRICE_FAQ: [string, H][] = [
   ['What happens when the beta ends?', html`<p>We email every account at least 30 days before anything costs money. A free plan for one site stays. Your banners keep working the whole time, whatever you decide.</p>`],
   ['What is Founding 100?', html`<p>The first ${FOUNDING_SEATS} accounts keep 50% off the paid plans for life. Your dashboard shows if your account has a seat.</p>`],
   ['Will prices depend on my traffic?', html`<p>No. Prices are per site, with no page or pageview limits. A banner costs us about the same on a quiet blog as on a busy shop, so we charge the same.</p>`],
+  ['Can my clients see their own reports?', html`<p>Yes. Invite a client by email and pick their sites: they sign in and see the consent rate, charts and PDF reports, read only. Managers on your team can edit every site. During the beta every account can invite ${BETA.team} people; on the Agency plan it is ${PLANS.agency.team}, with your own name and logo on reports.</p>`],
   ['How will I pay?', html`<p>When paid plans start, payments and invoices will go through a reseller that handles VAT and sales tax for you. Prices shown are before tax.</p>`],
 ];
 
@@ -168,6 +181,9 @@ ${beta ? betaSection(false) : pricingSection(false)}
       <tr><th scope="row">Pageview limits</th><td>None</td><td>None</td><td>None</td></tr>
       <tr><th scope="row">“Consent by Gladnod” link</th><td>Yes</td><td>No</td><td>No</td></tr>
       <tr><th scope="row">All banner features</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+      <tr><th scope="row">Team members and clients</th><td>No</td><td>${s.team}</td><td>${a.team}</td></tr>
+      <tr><th scope="row">Templates, bulk actions, client reports</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+      <tr><th scope="row">White-label reports</th><td>No</td><td>No</td><td>Yes</td></tr>
     </tbody>
   </table></div>
   <p class="muted small">Above the monthly answer limit the banner keeps working; we only keep daily counts instead of full records.</p>
@@ -345,7 +361,7 @@ const moreFaq = (env: Env): { title: string; items: [string, H][] }[] => [
     items: [
       ['How long does setup take?', html`<p>Usually about five minutes: add your site, paste one line into the page head, publish. Marking your tracking scripts so they wait for consent takes a few minutes more. See the <a href="/docs">install guide</a>.</p>`],
       ['Do I need to know how to code?', html`<p>No. On WordPress, Joomla, Drupal, Webflow and Framer you can use our plugin or app. On Wix, Squarespace and similar builders you paste one line into a settings box. <a href="/integrations">All integrations</a>.</p>`],
-      ['How many sites can I add?', html`<p>${billingOn(env) ? 'One on the free plan, up to 49 on Per site and up to 50 on Agency. ' : `During the beta, up to ${BETA.sites} sites per account. `}Write to us if you need more, for example as an agency.</p>`],
+      ['How many sites can I add?', html`<p>${billingOn(env) ? 'One on the free plan, up to 49 on Per site and up to 50 on Agency. ' : `During the beta, up to ${BETA.sites} sites per account. `}Write to us if you need more, for example as an agency. Agencies can also invite their team and their clients, see the <a href="/features#agencies">agency features</a>.</p>`],
     ],
   },
   {
@@ -369,6 +385,15 @@ ${ctaBand()}`);
 
 /** Newest first. Add an entry when a user-visible change ships. */
 export const CHANGELOG: { date: string; iso: string; title: string; items: string[] }[] = [
+  {
+    date: '17 December 2026', iso: '2026-12-17', title: 'Agency mode: team, clients and white-label reports',
+    items: [
+      'Invite people to your account by email: managers edit every site with you, clients see only the reports of the sites you pick, read only.',
+      'Save a banner as a template, copy a banner from one site to another, and change up to 50 sites at once from the sites list.',
+      'Give each site a client name, filter the dashboard by client or account, and print one PDF report per client.',
+      'Light white-label: your agency’s name and logo on PDF reports and on invitations to your clients.',
+    ],
+  },
   {
     date: '17 December 2026', iso: '2026-12-17', title: 'Free cookie scanner and Consent Mode checker for any site',
     items: [

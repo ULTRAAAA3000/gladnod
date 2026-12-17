@@ -1,5 +1,8 @@
 import { $, api, toast } from '../lib.js';
 
+// Signed in after opening a team invitation: go back to it.
+try { if (sessionStorage.getItem('gn_invite') && location.pathname.startsWith('/app')) location.replace('/invite'); } catch { /* storage off */ }
+
 $('#logout')?.addEventListener('click', async () => {
   try { await api('/api/auth/logout', { method: 'POST' }); } finally { location.href = '/'; }
 });

@@ -7,6 +7,8 @@ import { ensureSchema } from './lib/schema';
 import authApi from './routes/auth';
 import sitesApi from './routes/sites';
 import noticesApi from './routes/notices';
+import teamApi from './routes/team';
+import { siteAccess } from './lib/access';
 import billingApi from './routes/billing';
 import adminApi from './routes/admin';
 import embed from './routes/embed';
@@ -23,10 +25,10 @@ import { DIRECTORY_PATHS, cookieDirectory, cookiePage, servicePage } from './vie
 import { SITE_PAGES, securityTxt, sitePage } from './views/pages';
 import { abs } from './views/layout';
 import { CONTENT_UPDATED } from './lib/seo';
-import { forgotPage, loginPage, resetPage, signupPage, verifyEmailPage, verifyPage } from './views/auth';
+import { forgotPage, invitePage, loginPage, resetPage, signupPage, verifyEmailPage, verifyPage } from './views/auth';
 import { mailReady } from './lib/mail';
 import {
-  accountPage, adminPage, billingPage, notificationsPage, siteBannerPage, siteCookiesPage, siteLogPage, siteOverviewPage, siteSettingsPage, sitesPage,
+  accountPage, adminPage, billingPage, notificationsPage, siteBannerPage, siteClientPage, siteCookiesPage, siteLogPage, siteOverviewPage, siteSettingsPage, sitesPage, teamPage,
 } from './views/app';
 import { privacyPolicy } from './legal/privacy';
 import { LEGAL_DOCS } from './legal/common';
@@ -147,6 +149,7 @@ app.route('/', webflowApp);
 app.route('/api/auth', authApi);
 app.route('/api/sites', sitesApi);
 app.route('/api/notices', noticesApi);
+app.route('/api/team', teamApi);
 app.route('/api/billing', billingApi);
 app.route('/api/admin', adminApi);
 app.route('/api/tools', toolsApi);
@@ -191,6 +194,8 @@ app.get('/login', (c) => (c.get('user') ? c.redirect('/app') : c.html(loginPage(
 app.get('/forgot', (c) => c.html(forgotPage(c.env)));
 app.get('/reset', (c) => c.html(resetPage(c.env)));
 app.get('/verify', (c) => c.html(verifyPage(c.env)));
+// Team invite: the token is in the URL fragment (never sent to the server or in logs); the page's script posts it once signed in.
+app.get('/invite', (c) => c.html(invitePage(c.env, c.get('user'))));
 
 app.use('/app', requireUser);
 app.use('/app/*', requireUser);
@@ -203,18 +208,29 @@ app.use('/admin', async (c, next) => (needsCode(c) ? c.redirect('/verify-email')
 app.get('/verify-email', requireUser, (c) => (c.get('user')!.email_verified || !mailReady(c.env) ? c.redirect('/app') : c.html(verifyEmailPage(c.env, c.get('user')!))));
 const sid = (c: any) => String(c.req.param('id')).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
 app.get('/app', (c) => c.html(sitesPage(c.env, c.get('user')!)));
-app.get('/app/sites/:id', (c) => c.html(siteOverviewPage(c.env, c.get('user')!, sid(c))));
-app.get('/app/sites/:id/banner', (c) => c.html(siteBannerPage(c.env, c.get('user')!, sid(c))));
-app.get('/app/sites/:id/cookies', (c) => c.html(siteCookiesPage(c.env, c.get('user')!, sid(c))));
-app.get('/app/sites/:id/log', (c) => c.html(siteLogPage(c.env, c.get('user')!, sid(c))));
-app.get('/app/sites/:id/settings', (c) => c.html(siteSettingsPage(c.env, c.get('user')!, sid(c))));
+// Site pages: the role decides what is shown. Clients (read only) get the stats page only; other tabs send them there.
+// The API checks the role again on every request (lib/access.ts), so this is about the view, not the protection.
+const sitePageFor = (tab: 'overview' | 'banner' | 'cookies' | 'log' | 'settings', render: (env: Env, user: any, id: string) => any) => async (c: any) => {
+  const id = sid(c);
+  const s = await siteAccess(c.env, c.get('user')!, id, 'view');
+  if (!s) return c.html(notFound(c.env), 404);
+  if (s._role === 'client') return tab === 'overview' ? c.html(siteClientPage(c.env, c.get('user')!, id)) : c.redirect(`/app/sites/${id}`);
+  return c.html(render(c.env, c.get('user')!, id));
+};
+app.get('/app/sites/:id', sitePageFor('overview', siteOverviewPage));
+app.get('/app/sites/:id/banner', sitePageFor('banner', siteBannerPage));
+app.get('/app/sites/:id/cookies', sitePageFor('cookies', siteCookiesPage));
+app.get('/app/sites/:id/log', sitePageFor('log', siteLogPage));
+app.get('/app/sites/:id/settings', sitePageFor('settings', siteSettingsPage));
+app.get('/app/team', (c) => c.html(teamPage(c.env, c.get('user')!)));
 app.get('/app/billing', (c) => (billingOn(c.env) ? c.html(billingPage(c.env, c.get('user')!)) : c.redirect('/app')));
 app.get('/app/notifications', (c) => c.html(notificationsPage(c.env, c.get('user')!)));
 app.get('/app/account', (c) => c.html(accountPage(c.env, c.get('user')!)));
 app.get('/app/report', async (c) => {
   const days = [7, 30, 90].includes(Number(c.req.query('days'))) ? Number(c.req.query('days')) : 30;
-  const site = c.req.query('site') ? String(c.req.query('site')).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) : null;
-  const out = await reportPage(c.env, c.get('user')!, site, days);
+  const id = (k: string) => (c.req.query(k) ? String(c.req.query(k)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) : null);
+  const client = c.req.query('client') ? String(c.req.query('client')).slice(0, 60) : null;
+  const out = await reportPage(c.env, c.get('user')!, { site: id('site'), ws: id('ws'), client }, days);
   return out ? c.html(out) : c.html(notFound(c.env), 404);
 });
 // What this week's summary email would look like for the signed-in account.

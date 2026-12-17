@@ -21,6 +21,7 @@ ${legalNav('/legal/dpa')}
 <h2 id="instructions">3. Instructions</h2>
 <p>The processor processes the personal data only on the controller’s documented instructions. The Terms, this DPA and the controller’s settings in the dashboard (including the chosen plan, which sets the retention period) are the controller’s complete instructions at the time of signature; further instructions must be in writing and consistent with the service. The processor will tell the controller at once if, in its opinion, an instruction infringes data protection law, and may suspend that processing until the instruction is confirmed or changed. If Union or Member State law requires other processing, the processor will inform the controller before processing, unless that law forbids it.</p>
 <p>The controller is responsible for the lawfulness of the processing, for informing its visitors (including that it uses ${env.APP_NAME} as its processor) and for the accuracy of its settings.</p>
+<p>When the controller invites people to its account (team members with the manager role, or clients with read-only access to reports), giving them access is the controller’s instruction to show them the personal data their role allows: managers see consent records, clients see only totals. The controller is responsible for whom it invites and for removing access that is no longer needed.</p>
 
 <h2 id="obligations">4. Processor’s obligations</h2>
 <ul>

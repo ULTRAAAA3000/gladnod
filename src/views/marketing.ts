@@ -202,7 +202,7 @@ export function docsPage(env: Env, user: SessionUser | null) {
 <p class="toc">${platformLinks()}</p>
 <nav class="toc" aria-label="On this page">
   <a class="chip" href="#snippet">Snippet</a><a class="chip" href="#block">Blocking scripts</a><a class="chip" href="#gcm">Consent Mode</a>
-  <a class="chip" href="#reopen">Settings link</a><a class="chip" href="#declaration">Cookie list</a><a class="chip" href="#api">JavaScript API</a><a class="chip" href="#modes">EU and US modes</a><a class="chip" href="#wordpress">WordPress</a><a class="chip" href="#csp">Content Security Policy</a>
+  <a class="chip" href="#reopen">Settings link</a><a class="chip" href="#declaration">Cookie list</a><a class="chip" href="#api">JavaScript API</a><a class="chip" href="#modes">EU and US modes</a><a class="chip" href="#wordpress">WordPress</a><a class="chip" href="#csp">Content Security Policy</a><a class="chip" href="#agency">Agencies and teams</a>
 </nav>
 
 <h2 id="snippet">1. Add the snippet</h2>
@@ -269,7 +269,16 @@ window.addEventListener('gladnod:consent', (e) =&gt; console.log(e.detail));</co
 <h2 id="csp">9. Sites with a Content Security Policy</h2>
 <p>Most sites have no <code>Content-Security-Policy</code> header and need nothing here. If yours has one, it must allow the host the banner loads from, or the browser blocks the banner:</p>
 <pre><code>script-src ... ${new URL(env.APP_URL).origin}</code></pre>
-<p>That one host is enough: when the policy blocks direct connections, the banner sends answers through the same host. To skip that detour, you can also add <code>${new URL(env.APP_URL).origin}</code> to <code>connect-src</code>. If answers still don’t arrive, the banner writes a warning in the browser console that starts with “Gladnod:”.</p>`, DOCS_DESC, undefined, {
+<p>That one host is enough: when the policy blocks direct connections, the banner sends answers through the same host. To skip that detour, you can also add <code>${new URL(env.APP_URL).origin}</code> to <code>connect-src</code>. If answers still don’t arrive, the banner writes a warning in the browser console that starts with “Gladnod:”.</p>
+
+<h2 id="agency">10. Agencies and teams</h2>
+<p>Open <a href="/app/team">Team</a> in the dashboard to invite people by email. The link works for 7 days and only for the address you typed.</p>
+<ul>
+  <li><b>Manager:</b> edits every site in your account (banners, cookies, settings, consent log) and can add sites, which count against your plan. Managers can’t delete sites, invite people or see billing.</li>
+  <li><b>Client:</b> sees only the sites you tick, read only: consent rate, charts, countries, devices and the PDF report. No consent records and no settings.</li>
+</ul>
+<p>Give each site a <b>client name</b> (when you add it, or under the site’s <b>Settings</b>), then filter the sites list by client and open <b>Report for …</b> to print one PDF for that client. Under <b>Settings → Client and banner copies</b> you can copy another site’s banner or save this one as a template. To change many sites at once, tick them in the sites list and pick an action: apply a template, copy a banner, set the client name, ask every visitor again or republish. Copies take everything except the privacy policy link, which stays with each site.</p>
+<p><b>White-label:</b> under Team, add your agency’s name and logo and switch it on. PDF reports and the invitations you send to clients then show your brand instead of Gladnod’s. The banner on your sites doesn’t change.</p>`, DOCS_DESC, undefined, {
     path: '/docs', fullTitle: `Install a GDPR cookie banner: setup guide | ${env.APP_NAME}`,
     jsonLd: [breadcrumbs(env, [['Home', '/'], ['Install guide', '/docs']]), article(env, '/docs', 'Install guide', DOCS_DESC, CONTENT_UPDATED)],
   });

@@ -75,3 +75,15 @@ export const verifyEmailPage = (env: Env, user: SessionUser) => authShell(env, '
 <p class="auth-alt">No email? Check spam, or <button class="linkish" type="button" id="resend-code">send a new code</button>.<br>
 Wrong address? <button class="linkish" type="button" id="logout">Sign out</button> and create the account again.</p>`,
 { scripts: ['/js/pages/verify-code.js'], quote: 'One small code, then your banner is a minute away.' });
+
+/** Team invite. The token stays in the browser (URL fragment, then this tab's storage) until the invited person is signed in. */
+export const invitePage = (env: Env, user: SessionUser | null) => authShell(env, 'Invitation', html`
+<h1 id="inv-title">You’re invited</h1>
+<p class="sub" id="inv-msg">${user ? 'One moment…' : 'Someone invited you to work on their sites. Sign in, or create a free account with the address the invitation was sent to.'}</p>
+<div class="form-error" id="form-error" role="alert" tabindex="-1"></div>
+${user ? html`<p class="small muted" id="inv-who">Signed in as <b>${user.email}</b>.</p>
+<button class="btn btn-primary" type="button" id="inv-accept" hidden>Accept invitation</button>
+<p class="auth-alt" id="inv-switch" hidden>Wrong account? <button class="linkish" type="button" id="logout">Sign out</button> and sign in with the invited address.</p>`
+  : html`<div class="row-actions"><a class="btn btn-primary" href="/signup">Create an account</a><a class="btn" href="/login">Sign in</a></div>
+<p class="small muted">After you sign in we bring you back here.</p>`}`,
+{ scripts: ['/js/pages/invite.js'], quote: 'Teams that ask nicely get more yeses.' });

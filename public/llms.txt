@@ -11,9 +11,10 @@ What Gladnod does today (December 2026):
 - Cookie scanner: finds 40+ known services and their cookies, rescans live sites every week and alerts on new trackers. Builds a cookie policy page from the scan (every cookie with provider, purpose and duration) that updates itself.
 - Consent log: every answer with time, categories, banner version and page, no IP addresses, CSV export. Consent rate by day, country and device, weekly summary email, PDF report.
 - Integrations: WordPress plugin (tracker capture, video and map placeholders, WP Consent API), Shopify (Customer Privacy API), Joomla, Drupal, Google Tag Manager template, npm package, Webflow, Framer, and a one-line snippet for any site. A JavaScript API and a gladnod:consent event for single-page apps (React, Next.js).
+- Agency mode: invite managers (edit every site) and clients (read-only reports of the sites you pick) by email, banner templates and copying a banner between sites, bulk actions on up to 50 sites, filter by client and account, one PDF report per client, light white-label (agency name and logo on reports and client invitations). Roles are checked on the server for every request.
 - Free public tools, no account: a cookie scanner for any website (trackers, cookies, which consent banner is installed, cookies set before consent) at https://gladnod.cc/scanner, a Google Consent Mode v2 checker (four default signals, order before Google tags, GTM consent templates) at https://gladnod.cc/consent-mode-checker, and a cookie directory explaining 85+ common cookies at https://gladnod.cc/cookies.
 
-Not yet: IAB TCF v2.2 / Google-certified CMP status (needed only to show personalised AdSense, Ad Manager or AdMob ads in the EU, UK and Switzerland), a privacy policy generator, A/B tests of banner versions.
+Not yet: full white-label (custom dashboard domain), IAB TCF v2.2 / Google-certified CMP status (needed only to show personalised AdSense, Ad Manager or AdMob ads in the EU, UK and Switzerland), a privacy policy generator, A/B tests of banner versions.
 
 ## Pages
 

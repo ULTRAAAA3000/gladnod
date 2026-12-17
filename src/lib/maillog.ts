@@ -8,7 +8,7 @@ import { DAY, hmac, b64url, now, randomId, safeEqual } from './util';
  */
 export const MAIL_LOG_KEEP_DAYS = 30;
 
-export type MailLogKind = 'code' | 'welcome' | 'reset' | 'weekly' | 'tip' | 'tracker' | 'banner';
+export type MailLogKind = 'code' | 'welcome' | 'reset' | 'weekly' | 'tip' | 'tracker' | 'banner' | 'invite';
 export interface MailMeta { kind: MailLogKind; userId?: string | null }
 
 /** "artem@gmail.com" -> "ar***@gm***.com". Enough to recognise, not enough to reuse. */

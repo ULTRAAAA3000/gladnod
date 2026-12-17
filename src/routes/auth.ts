@@ -276,6 +276,7 @@ auth.post('/delete-account', requireUser, strict, async (c) => {
   const sites = await c.env.DB.prepare('SELECT id, key FROM sites WHERE user_id = ?').bind(user.id).all<{ id: string; key: string }>();
   for (const s of sites.results) await deleteSiteFiles(c.env, s.id, s.key);
   await c.env.FILES.delete(`shots/_user/${user.id}.json`);
+  await c.env.FILES.delete(`brand/${user.id}`);
   await c.env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id).run();
   await audit(c.env, null, 'user.deleted', user.id);
   await destroySession(c);
