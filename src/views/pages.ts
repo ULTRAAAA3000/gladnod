@@ -110,7 +110,8 @@ const FEATURE_GROUPS: { id: string; tab: string; title: string; intro: string; i
       ['Banner templates and copies', 'Save a banner as a template, or copy one site’s banner to another. Each site keeps its own privacy policy link.'],
       ['Bulk actions', 'Pick sites in the list and apply a template, copy a banner, ask every visitor again or set the client name, up to 50 sites at a time.'],
       ['Overview by client', 'Name the client on each site, then filter the dashboard by client, account, health or consent rate, and print one report per client.'],
-      ['Light white-label', 'Your agency’s name and logo instead of ours on PDF reports and on invitations to your clients.'],
+      ['Weekly email to clients', 'Each client gets a short weekly email with the consent rate and answers of their sites, and a link to the full report. One switch turns it off.'],
+      ['Light white-label', 'Your agency’s name and logo instead of ours on PDF reports, on invitations and on the weekly emails to your clients.'],
     ],
   },
   {
@@ -141,7 +142,7 @@ ${FEATURE_GROUPS.map((g, i) => html`<section class="section ${i % 2 ? 'yolk' : '
     <li><b>IAB TCF v2.2.</b> To show personalised Google AdSense, Ad Manager or AdMob ads to visitors in the EU, UK or Switzerland, you need a Google-certified banner with TCF. Google Ads advertisers and Analytics users don’t: Consent Mode v2 is what Google checks for them. We plan TCF once Gladnod is bigger.</li>
     <li><b>A privacy policy generator.</b> We write your cookie policy page from the scan, but not your full privacy policy.</li>
     <li><b>A/B tests of the banner.</b> You see your consent rate, but you can’t split-test banner versions yet.</li>
-    <li><b>Full white-label.</b> Reports and client invitations can carry your brand, but the dashboard itself still says Gladnod, and there is no custom domain for it yet.</li>
+    <li><b>Full white-label.</b> Reports, client invitations and client weekly emails can carry your brand, but the dashboard itself still says Gladnod, and there is no custom domain for it yet.</li>
     <li><b>Legal advice.</b> Gladnod is a tool. You still choose the categories and texts that fit your site.</li>
   </ul>
   <p>See what changed recently in the <a href="/changelog">changelog</a>.</p>

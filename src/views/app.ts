@@ -299,6 +299,8 @@ export function teamPage(env: Env, user: SessionUser) {
   <h2 id="people-h">People</h2>
   <div class="table-wrap"><table class="data"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Sites</th><th>Actions</th></tr></thead><tbody id="members"></tbody></table></div>
   <p class="small muted" id="members-empty" hidden>Nobody yet. Invite a manager to share the work, or a client to share reports.</p>
+  <label class="check" id="client-weekly-box"><input type="checkbox" id="client-weekly"> Email clients a weekly report of their sites</label>
+  <p class="small muted">Each client gets consent rate and answers for the sites you picked, every week when there were answers. With white-label on, the email carries your agency’s name instead of Gladnod’s. Clients can turn it off from the email.</p>
   <h3>Open invitations</h3>
   <div class="table-wrap"><table class="data"><thead><tr><th>Email</th><th>Role</th><th>Sent</th><th>Status</th><th>Actions</th></tr></thead><tbody id="invites"></tbody></table></div>
   <p class="small muted" id="invites-empty" hidden>No open invitations.</p>
@@ -476,6 +478,8 @@ export const bannerDesigner = () => html`
       <div class="field"><label class="check"><input type="checkbox" name="gcm"> Google Consent Mode v2</label>
         <label class="check"><input type="checkbox" name="google"> Say that data goes to Google for ads</label>
         <span class="hint">Turn on if you use Google Ads, or Google Analytics with ads features. Google’s consent check asks that the banner says so and links to how Google uses data.</span>
+        <label class="check"><input type="checkbox" name="ms"> Microsoft UET and Clarity consent</label>
+        <span class="hint">Sends the visitor’s choice to Microsoft Advertising (UET consent mode) and Microsoft Clarity (Consent API v2). Clarity needs this signal for visitors in the EEA, UK and Switzerland. Marketing controls ads storage, Analytics controls Clarity’s analytics storage.</span>
         <label class="check"><input type="checkbox" name="gpc"> Honour Global Privacy Control</label>
         <label class="check"><input type="checkbox" name="block"> Hold back known trackers until consent (beta)</label>
         <span class="hint">Meta Pixel, Hotjar, Clarity, Microsoft Ads, LinkedIn, TikTok, Pinterest and X wait for a yes. Google tags follow Consent Mode. Logins, maps, video, chat and payment scripts are never touched. Put the Gladnod snippet first in &lt;head&gt;, without async or defer, so it can catch scripts that load after it. It works in the browser, so a tracker file can still be downloaded, but it does not run and sets no cookies. To skip a script, add data-gn-allow to it.</span></div>

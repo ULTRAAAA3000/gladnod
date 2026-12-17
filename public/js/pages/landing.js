@@ -6,7 +6,7 @@ const readout = $('#demo-readout');
 const faceEl = $('#demo-face .nod-face');
 const cfg = {
   mode: 'optin', layout: 'box', position: 'left', theme: 'light', accent: '#1D1A5C', radius: 16, lang: 'en', texts: {},
-  categories: { preferences: true, analytics: true, marketing: true }, policyUrl: '', gcm: true, gpc: true, reopen: true, icon: true, expiryDays: 182,
+  categories: { preferences: true, analytics: true, marketing: true }, policyUrl: '', gcm: true, ms: true, gpc: true, reopen: true, icon: true, expiryDays: 182,
   badge: false, cookies: [['_ga', 'analytics', 'Google Analytics', 'Distinguishes visitors', '2 years'], ['_fbp', 'marketing', 'Meta Pixel', 'Ads on Facebook and Instagram', '3 months'],
     ['gn_consent', 'necessary', 'Gladnod', 'Remembers your cookie choices', '6 months'], ['lang', 'preferences', 'Juniper Bakery', 'Remembers your language', '1 year']],
 };
