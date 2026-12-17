@@ -375,6 +375,7 @@ export const CHANGELOG: { date: string; iso: string; title: string; items: strin
       'A summary of the cookie categories at the top, and a button that opens the cookie settings right on your site, so visitors can change or withdraw their choice in one tap.',
       'Your banner colour and your site logo, a dark mode, a clean printout, and cookie tables that turn into cards on phones instead of scrolling sideways.',
       'The page also says how long your site remembers a visitor’s choice.',
+      'The link to the page in your banner now carries the banner’s own language, so the page always matches the banner, even when the visitor’s browser is set to another language.',
     ],
   },
   {

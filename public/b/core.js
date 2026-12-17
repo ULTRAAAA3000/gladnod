@@ -124,6 +124,11 @@
     for (var i = 0; i < cands.length; i++) { var l = String(cands[i] || '').slice(0, 2).toLowerCase(); if (T[l]) return l; }
     return 'en';
   }
+  /* Our own cookie policy page (/policy/<key>) opens in the language this banner is showing, not the browser's. */
+  function policyHref(url, lang) {
+    if (!/^https?:\/\/[^/?#]+\/policy\/[A-Za-z0-9_-]+$/.test(url)) return url;
+    return url + '?lang=' + lang;
+  }
   function resolveMode(cfg) {
     if (cfg.mode !== 'auto') return cfg.mode;
     var tz = '';
@@ -163,7 +168,7 @@
 
     function footer() {
       var f = el('div', { 'class': 'foot' });
-      if (cfg.policyUrl) f.appendChild(el('a', { href: cfg.policyUrl, target: '_blank', rel: 'noopener', text: s.policy }));
+      if (cfg.policyUrl) f.appendChild(el('a', { href: policyHref(cfg.policyUrl, lang), target: '_blank', rel: 'noopener', text: s.policy }));
       if (cfg.badge) f.appendChild(el('a', { href: (cfg.home || 'https://gladnod.cc') + '/?ref=banner', target: '_blank', rel: 'noopener', text: s.by }));
       return f.childNodes.length ? f : null;
     }

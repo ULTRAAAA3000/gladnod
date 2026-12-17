@@ -56,7 +56,7 @@ try {
   assert((await api(`/api/sites/${siteId}/banner`, 'PUT', { config: { ...config, accent: '#2F6B4F', lang: 'auto' } })).status === 200, 'banner published');
   const off = await fetch(`${BASE}/policy/${key}`);
   assert(off.status === 404, 'page is off until published');
-  const pol = await api(`/api/sites/${siteId}/policy`, 'PUT', { on: true, company: 'Fern <b>Ltd</b>', email: 'privacy@example.com' });
+  const pol = await api(`/api/sites/${siteId}/policy`, 'PUT', { on: true, company: 'Fern <b>Ltd</b>', email: 'privacy@example.com', linkBanner: true });
   assert(pol.status === 200 && pol.json.on, 'policy on');
   ok('cookies added, banner published, page off until switched on');
 
@@ -108,8 +108,18 @@ try {
   const vp = await v.newPage();
   await vp.goto(`http://${DOMAIN}/#gladnod-settings`);
   await vp.waitForSelector('#gladnod .gn input[data-gn-cat="marketing"]', { timeout: 8000 });
-  ok('#gladnod-settings opens the banner settings on the site');
   await v.close();
+  // The banner's own policy link carries the banner's language, so the page matches it (browser language is Russian here).
+  const ru = await browser.newContext({ locale: 'ru-RU' });
+  await ru.route(`http://${DOMAIN}/**`, (r) => r.fulfill({ contentType: 'text/html', body: `<!doctype html><html lang="en"><head><meta charset="utf-8"><script src="${BASE}/s/${key}.js"></script></head><body></body></html>` }));
+  const rp = await ru.newPage();
+  await rp.goto(`http://${DOMAIN}/`);
+  await rp.waitForSelector('#gladnod .gn a[href*="/policy/"]', { timeout: 8000 });
+  const href = await rp.locator('#gladnod .gn a[href*="/policy/"]').first().getAttribute('href');
+  assert(href.endsWith(`/policy/${key}?lang=en`), `banner link keeps the banner language (${href})`);
+  await ru.close();
+  ok('banner policy link carries the banner language');
+  ok('#gladnod-settings opens the banner settings on the site');
 
   // A disabled account's page goes away (abuse takedown).
   execFileSync('npx', ['wrangler', 'd1', 'execute', 'gladnod', '--local', '--command', `UPDATE users SET disabled = 1 WHERE email = 'policy-${stamp}@example.com'`], { stdio: 'ignore' });
