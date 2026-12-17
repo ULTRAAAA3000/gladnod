@@ -56,6 +56,10 @@ try {
   assert((await api(`/api/sites/${siteId}/banner`, 'PUT', { config: { ...config, accent: '#2F6B4F', lang: 'auto' } })).status === 200, 'banner published');
   const off = await fetch(`${BASE}/policy/${key}`);
   assert(off.status === 404, 'page is off until published');
+  // Domain proof: a stranger can't publish a page for a domain they don't control.
+  const unproven = await api(`/api/sites/${siteId}/policy`, 'PUT', { on: true, company: 'X', email: 'a@example.com' });
+  assert(unproven.status === 409 && /gladnod-site-verification/.test(JSON.stringify(unproven.body ?? unproven.json ?? '')), `page refused without proof: ${unproven.status}`);
+  execFileSync('npx', ['wrangler', 'd1', 'execute', 'gladnod', '--local', '--command', `UPDATE sites SET verified_at = 1 WHERE id = '${siteId}'`], { stdio: 'ignore' });
   const pol = await api(`/api/sites/${siteId}/policy`, 'PUT', { on: true, company: 'Fern <b>Ltd</b>', email: 'privacy@example.com', linkBanner: true });
   assert(pol.status === 200 && pol.json.on, 'policy on');
   ok('cookies added, banner published, page off until switched on');

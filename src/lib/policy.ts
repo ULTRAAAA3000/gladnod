@@ -3,6 +3,8 @@ import type { Env } from '../env';
 import { LANGS, sanitizeConfig, type Lang } from './banner';
 import { ASSET_VERSION, FACE_SVG } from '../views/layout';
 import { limitsFor } from './plans';
+import { fetchPage, BROWSER_UA } from './scanner';
+import { hmacHex } from './util';
 import { LANG_NAMES, POLICY_TEXT, type PolicyText } from './policy-i18n';
 
 /**
@@ -67,7 +69,7 @@ export function policyThemeCss(hexParam: string): string | null {
 
 export async function policyLogo(env: Env, key: string): Promise<R2ObjectBody | null> {
   if (!KEY_RE.test(key)) return null;
-  const s = await env.DB.prepare('SELECT s.id, s.logo_at, s.icon_at, s.icon_ok FROM sites s JOIN users u ON u.id = s.user_id WHERE s.key = ? AND s.policy_on = 1 AND u.disabled = 0').bind(key).first<{ id: string; logo_at: number | null; icon_at: number | null; icon_ok: number }>();
+  const s = await env.DB.prepare('SELECT s.id, s.logo_at, s.icon_at, s.icon_ok FROM sites s JOIN users u ON u.id = s.user_id WHERE s.key = ? AND s.policy_on = 1 AND s.verified_at IS NOT NULL AND u.disabled = 0').bind(key).first<{ id: string; logo_at: number | null; icon_at: number | null; icon_ok: number }>();
   if (!s) return null;
   // Only images already stored: a public page never makes the Worker fetch anything.
   if (s.logo_at) { const o = await env.FILES.get(`logos/${s.id}/custom`); if (o) return o; }
@@ -84,7 +86,7 @@ interface Row { name: string; category: string; vendor: string | null; purpose: 
 /** Everything both forms of the policy need: the page on our domain and the embed on the customer's own page. */
 async function loadPolicy(env: Env, key: string, opts: { lang?: string; acceptLanguage?: string }) {
   if (!KEY_RE.test(key)) return null;
-  const s = await env.DB.prepare('SELECT s.id, s.name, s.domain, s.config, s.policy_company, s.policy_email, s.user_id, s.published_at, s.logo_at, s.icon_at, s.icon_ok FROM sites s JOIN users u ON u.id = s.user_id WHERE s.key = ? AND s.policy_on = 1 AND u.disabled = 0').bind(key).first<any>();
+  const s = await env.DB.prepare('SELECT s.id, s.name, s.domain, s.config, s.policy_company, s.policy_email, s.user_id, s.published_at, s.logo_at, s.icon_at, s.icon_ok FROM sites s JOIN users u ON u.id = s.user_id WHERE s.key = ? AND s.policy_on = 1 AND s.verified_at IS NOT NULL AND u.disabled = 0').bind(key).first<any>();
   if (!s) return null;
   const [cookies, scan, owner] = await env.DB.batch([
     // Unclassified names reported by visitors' browsers are left out until the owner sorts them: anyone holding the
@@ -248,4 +250,20 @@ ${vendors.length ? html`<h2>${t.servicesH}</h2>
 </main>
 </body>
 </html>`;
+}
+
+/** What the owner puts on the home page to prove the domain is theirs (instead of, or before, installing the banner). */
+export const verifyToken = async (env: Env, siteId: string) => (await hmacHex(env.PEPPER, `domain-proof:${siteId}`)).slice(0, 24);
+export const verifyMeta = (token: string) => `<meta name="gladnod-site-verification" content="${token}">`;
+
+/** True when the site's own home page shows this site's banner script or its verification tag: only the domain's owner can put either there. */
+export async function domainProven(env: Env, s: { id: string; key: string; domain: string }): Promise<boolean> {
+  const token = await verifyToken(env, s.id);
+  for (const host of [s.domain, `www.${s.domain}`]) {
+    let page = null;
+    try { page = await fetchPage(new URL(`https://${host}/`), s.domain, BROWSER_UA, true); } catch { /* next host */ }
+    const h = page?.html || '';
+    if (h.includes(`/s/${s.key}.js`) || h.includes(token)) return true;
+  }
+  return false;
 }
