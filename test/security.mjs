@@ -97,11 +97,11 @@ async function signup(name = 'Sam Tester') {
   const [u] = sql(`SELECT locked_until FROM users WHERE id = '${id}'`);
   assert(!u.locked_until, 'account itself not locked');
   // A wide attack from many networks still pauses the whole account.
-  sql(`UPDATE users SET failed_logins = 99 WHERE id = '${id}'`);
+  sql(`UPDATE users SET failed_logins = 299 WHERE id = '${id}'`);
   const wide = await post(client(), '/api/auth/login', { email: user.email, password: 'wrong-again-123' });
-  assert(wide.status === 401, 'hundredth failure');
+  assert(wide.status === 401, '300th failure');
   const after = await post(client('192.0.2.45'), '/api/auth/login', { email: user.email, password: user.password });
-  assert(after.status === 429, `account paused after 100 failures from many networks: ${after.status}`);
+  assert(after.status === 429, `account paused after 300 failures from many networks: ${after.status}`);
   ok('lockout per network: attacker locked out, owner still signs in; wide attacks still pause the account');
 }
 
