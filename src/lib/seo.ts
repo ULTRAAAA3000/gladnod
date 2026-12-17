@@ -34,13 +34,13 @@ export const softwareApp = (env: Env, description: string) => ({
   publisher: { '@id': abs(env, '/#org') },
   featureList: [
     'GDPR cookie consent banner', 'Google Consent Mode v2', 'Global Privacy Control', 'Consent log with CSV export',
-    'Cookie scanner with weekly rescans', 'Cookie policy page generated from the scan', 'Automatic blocking of known trackers', 'Video and map placeholders until consent', 'Rules by region (opt-in, opt-out, no banner)', 'Custom CSS', '13 languages', 'WordPress, Joomla and Drupal plugins', 'Google Tag Manager template',
+    'Cookie scanner with weekly rescans', 'Cookie policy page generated from the scan', 'Automatic blocking of known trackers', 'Video and map placeholders until consent', 'Rules by region (opt-in, opt-out, no banner)', 'Custom CSS', '13 languages', 'WordPress, Joomla and Drupal plugins', 'Google Tag Manager template', 'Free public cookie scanner and Consent Mode v2 checker',
   ],
   offers: billingOn(env)
     ? [
       { '@type': 'Offer', name: 'Free', price: '0', priceCurrency: 'EUR' },
-      { '@type': 'Offer', name: 'Per site', price: '2', priceCurrency: 'EUR', description: 'A month for each site' },
-      { '@type': 'Offer', name: 'Agency', price: '19', priceCurrency: 'EUR', description: 'A month for up to 50 sites' },
+      { '@type': 'Offer', name: 'Per site', price: '4', priceCurrency: 'EUR', description: 'A month for each site' },
+      { '@type': 'Offer', name: 'Agency', price: '39', priceCurrency: 'EUR', description: 'A month for up to 50 sites' },
     ]
     : { '@type': 'Offer', name: 'Public beta', price: '0', priceCurrency: 'EUR' },
 });

@@ -13,10 +13,13 @@ import embed from './routes/embed';
 import shopifyApp from './routes/shopify';
 import webflowApp from './routes/webflow';
 import mailHooks from './routes/mailhooks';
+import toolsApi from './routes/tools';
 import { docsPage, landing, notFound, proseShell } from './views/marketing';
 import { licensePage } from './views/license';
 import { GUIDES, guidePage } from './views/guides';
 import { TOPICS, topicPage } from './views/topics';
+import { TOOLS, toolPage, toolsIndex } from './views/tools';
+import { DIRECTORY_PATHS, cookieDirectory, cookiePage, servicePage } from './views/cookies';
 import { SITE_PAGES, securityTxt, sitePage } from './views/pages';
 import { abs } from './views/layout';
 import { CONTENT_UPDATED } from './lib/seo';
@@ -110,6 +113,8 @@ app.get('/sitemap.xml', (c) => {
     ['/', '1.0'], ...Object.entries(SITE_PAGES).map(([p, o]) => [p, o.priority] as [string, string]), ['/docs', '0.8'],
     ...Object.keys(TOPICS).map((p) => [p, p.startsWith('/alternatives/') ? '0.7' : '0.8'] as [string, string]),
     ...Object.keys(GUIDES).map((k) => [`/docs/${k}`, '0.7'] as [string, string]),
+    ['/tools', '0.7'], ...Object.keys(TOOLS).map((p) => [p, '0.9'] as [string, string]),
+    ...DIRECTORY_PATHS.map((p) => [p, p === '/cookies' ? '0.8' : '0.5'] as [string, string]),
     ['/legal', '0.3'], ...LEGAL_DOCS.map((d) => [d.path, '0.3'] as [string, string]),
   ];
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -144,6 +149,7 @@ app.route('/api/sites', sitesApi);
 app.route('/api/notices', noticesApi);
 app.route('/api/billing', billingApi);
 app.route('/api/admin', adminApi);
+app.route('/api/tools', toolsApi);
 app.get('/api/me', requireUser, (c) => c.json({ user: c.get('user'), superadmin: isSuperadmin(c.env, c.get('user')) }));
 
 app.get('/', (c) => c.html(landing(c.env, c.get('user'))));
@@ -169,6 +175,17 @@ app.get('/alternatives/:name', (c) => {
 for (const path of Object.keys(TOPICS).filter((p) => !p.startsWith('/alternatives'))) {
   app.get(path, (c) => c.html(topicPage(c.env, c.get('user'), path)!));
 }
+app.get('/tools', (c) => c.html(toolsIndex(c.env, c.get('user'))));
+for (const path of Object.keys(TOOLS)) app.get(path, (c) => c.html(toolPage(c.env, c.get('user'), path)!));
+app.get('/cookies', (c) => c.html(cookieDirectory(c.env, c.get('user'))));
+app.get('/cookies/:name', (c) => {
+  const p = cookiePage(c.env, c.get('user'), c.req.param('name'));
+  return p ? c.html(p) : c.html(notFound(c.env), 404);
+});
+app.get('/services/:slug', (c) => {
+  const p = servicePage(c.env, c.get('user'), c.req.param('slug'));
+  return p ? c.html(p) : c.html(notFound(c.env), 404);
+});
 app.get('/signup', (c) => (c.get('user') ? c.redirect('/app') : c.html(signupPage(c.env))));
 app.get('/login', (c) => (c.get('user') ? c.redirect('/app') : c.html(loginPage(c.env))));
 app.get('/forgot', (c) => c.html(forgotPage(c.env)));

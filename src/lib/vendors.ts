@@ -92,6 +92,12 @@ export function classifyCookie(name: string): { category: Category | 'unknown'; 
   return { category: 'unknown' };
 }
 
+/** The directory pattern (as written in VENDORS, * = any characters) that a cookie name matches, if any. */
+export function cookiePattern(name: string): string | null {
+  for (const v of VENDORS) for (const [n] of v.cookies) if (n === name || (n.includes('*') && globToRe(n).test(name))) return n;
+  return null;
+}
+
 export const isValidCookieName = (n: unknown): n is string => typeof n === 'string' && /^[\x21-\x7E]{1,80}$/.test(n) && !/[;,=\s"]/.test(n);
 
 export const HOLD_LIST: [Category, string[]][] = VENDORS.filter((v) => v.hold?.length && (v.category === 'analytics' || v.category === 'marketing')).map((v) => [v.category, v.hold!]);

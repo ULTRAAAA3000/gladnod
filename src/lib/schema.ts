@@ -11,9 +11,10 @@ import detectedPf from '../../migrations/0009_detected_platform.sql';
 import notifications from '../../migrations/0010_notifications.sql';
 import policy from '../../migrations/0011_policy.sql';
 import mailLog from '../../migrations/0012_mail_log.sql';
+import tools from '../../migrations/0013_tools.sql';
 
 /** Migrations after 0001, applied on the first request if missing. Each must be safe to run twice. */
-const LATER: [string, string][] = [['0002_shopify.sql', shopify], ['0003_integrations.sql', integrations], ['0004_signup_source.sql', signupSrc], ['0005_insights.sql', insights], ['0006_security.sql', security], ['0007_logos.sql', logos], ['0008_install_check.sql', installCheck], ['0009_detected_platform.sql', detectedPf], ['0010_notifications.sql', notifications], ['0011_policy.sql', policy], ['0012_mail_log.sql', mailLog]];
+const LATER: [string, string][] = [['0002_shopify.sql', shopify], ['0003_integrations.sql', integrations], ['0004_signup_source.sql', signupSrc], ['0005_insights.sql', insights], ['0006_security.sql', security], ['0007_logos.sql', logos], ['0008_install_check.sql', installCheck], ['0009_detected_platform.sql', detectedPf], ['0010_notifications.sql', notifications], ['0011_policy.sql', policy], ['0012_mail_log.sql', mailLog], ['0013_tools.sql', tools]];
 
 const split = (sql: string) => sql.replace(/--[^\n]*/g, '').split(';').map((s) => s.trim()).filter(Boolean);
 

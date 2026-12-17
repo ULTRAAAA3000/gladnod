@@ -96,6 +96,7 @@ ${gladnodColumn(env).map(([k, v], i) => html`<tr><td>${k}</td><td>${v}</td><td>$
 </ul>
 <h2>Switching from ${r.name}</h2>
 <ol>
+  <li>Run your site through the free <a href="/scanner">cookie scanner</a>: it shows ${r.name} and every tracker it finds.</li>
   <li><a href="/signup">Create a Gladnod account</a>, add your site and let the scanner list its cookies.</li>
   <li>Match the banner texts and categories to what you had. Categories are the same four: necessary, preferences, analytics, marketing.</li>
   <li>Replace the ${r.name} script with the Gladnod snippet as the first tag in <code>&lt;head&gt;</code>. Scripts you blocked with ${r.name} switch to <code>type="text/plain" data-gn="analytics"</code> (or the right category).</li>
@@ -120,6 +121,7 @@ export const TOPICS: Record<string, Topic> = {
     crumb: 'GDPR cookie banner',
     body: (env) => html`
 <p class="lede">Under the GDPR and the ePrivacy rules, a website must ask before it sets cookies that aren’t strictly necessary, and must be able to show that it asked. Gladnod is a cookie consent banner built around those rules.</p>
+<p>Start by finding out what your site sets: the free <a href="/scanner">cookie scanner</a> lists the trackers and cookies on any website, and the <a href="/cookies">cookie directory</a> explains each one.</p>
 <h2>What a compliant cookie banner needs</h2>
 <ul>
   <li><b>Consent before tracking.</b> Analytics and marketing tags stay off until the visitor says yes. Gladnod holds back any script or iframe you mark with <code>data-gn</code>.</li>
@@ -150,6 +152,7 @@ ${cta(env)}
     crumb: 'Google Consent Mode v2',
     body: (env) => html`
 <p class="lede">Since March 2024 Google expects two extra consent signals, <code>ad_user_data</code> and <code>ad_personalization</code>, from sites that use its ad and measurement tags with visitors in the EEA. Without them, remarketing and conversion measurement for those visitors stop working. Gladnod sends all of them.</p>
+<p>Not sure what your site sends today? Run it through the free <a href="/consent-mode-checker">Consent Mode v2 checker</a>.</p>
 <h2>What Gladnod does</h2>
 <ol>
   <li>Before any Google tag loads, it sets every consent type to <b>denied</b> (or to the visitor’s earlier answer).</li>

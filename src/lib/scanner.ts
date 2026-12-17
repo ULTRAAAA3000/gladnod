@@ -38,6 +38,8 @@ export interface ScanResult {
   unreadable?: boolean;
   blockedScripts: number;
   warnings: string[];
+  /** Cookie names the site's server set in its responses (before any consent). */
+  serverCookies?: string[];
 }
 
 function safeTarget(u: URL, domain: string) {
@@ -118,7 +120,8 @@ async function parse(html: string, key: string) {
 }
 
 /** `live`: the site sent visitor answers recently, which proves the banner is installed even if the HTML we get hides it. */
-export async function scanSite(domain: string, scriptKey: string, live = false): Promise<ScanResult> {
+/** `onHome`: gets the HTML of the first readable page (the free public checks read Consent Mode and banners from it). */
+export async function scanSite(domain: string, scriptKey: string, live = false, opts: { onHome?: (html: string) => void } = {}): Promise<ScanResult> {
   let readable = 0, walled = 0, wallBy = '';
   const result: ScanResult = { pages: [], vendors: [], cookies: [], installed: false, blockedScripts: 0, warnings: [] };
   const vendorHits = new Map<string, string>();
@@ -144,6 +147,7 @@ export async function scanSite(domain: string, scriptKey: string, live = false):
     }
     if (isBlockPage(page)) { walled++; wallBy ||= blockerName(page.html); continue; }
     if (!page.html || page.status >= 400) continue;
+    if (!readable) opts.onHome?.(page.html);
     readable++;
     const { srcs, inline, links, blocked, hasKey } = await parse(page.html, scriptKey);
     if (hasKey) result.installed = true;
@@ -172,6 +176,7 @@ export async function scanSite(domain: string, scriptKey: string, live = false):
     // Expected cookies of a detected service (exact names only; wildcards are learned from real browsers).
     for (const [n, purpose, duration] of v.cookies) if (!n.includes('*')) result.cookies.push({ name: n, category: v.category, vendor: v.name, purpose, duration, source: 'scan' });
   }
+  result.serverCookies = [...cookieNames];
   for (const n of cookieNames) {
     if (result.cookies.some((c) => c.name === n)) continue;
     result.cookies.push({ name: n, ...classifyCookie(n), source: 'scan' });

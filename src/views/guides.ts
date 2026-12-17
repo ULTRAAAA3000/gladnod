@@ -2,7 +2,7 @@ import { html } from 'hono/html';
 import type { Env, SessionUser } from '../env';
 import type { H } from './layout';
 import { proseShell } from './marketing';
-import { CONTENT_UPDATED, article, breadcrumbs } from '../lib/seo';
+import { CONTENT_UPDATED, article, breadcrumbs, faqPage } from '../lib/seo';
 
 /** Install guides per platform, at /docs/<slug>. Plain steps; one snippet everywhere. */
 interface Guide { name: string; title: string; description: string; body: H }
@@ -14,7 +14,7 @@ const after = html`<p>Then open your site in a private window: the banner shows.
 export const GUIDES: Record<string, Guide> = {
   wordpress: {
     name: 'WordPress', title: 'Cookie banner for WordPress',
-    description: 'Install the Gladnod cookie consent plugin on WordPress: banner first in head, trackers held back until consent, WP Consent API.',
+    description: 'Install the Gladnod cookie consent plugin on WordPress: banner first in head, Meta Pixel and other trackers held back until consent, WP Consent API, Consent Mode v2.',
     body: html`<ol>
   <li><a href="/downloads/gladnod-cookie-consent.zip">Download the plugin</a>. In WordPress go to <b>Plugins → Add New → Upload Plugin</b>, choose the file, <b>Install Now</b>, <b>Activate</b>. Once it is listed on WordPress.org you can search for “Gladnod” instead.</li>
   <li>Go to <b>Settings → Gladnod</b>, paste the snippet from your dashboard and save.</li>
@@ -23,7 +23,7 @@ export const GUIDES: Record<string, Guide> = {
   },
   gtm: {
     name: 'Google Tag Manager', title: 'Cookie banner with Google Tag Manager (Consent Mode v2)',
-    description: 'Add the Gladnod cookie banner through Google Tag Manager with the Gladnod CMP template and Google Consent Mode v2.',
+    description: 'Add a GDPR cookie banner through Google Tag Manager: the Gladnod CMP template sets Google Consent Mode v2 defaults on Consent Initialization and fires tags on consent.',
     body: html`<ol>
   <li>In Google Tag Manager open your container, <b>Tags → New → Tag Configuration → Discover more tag types in the Community Template Gallery</b>, search for <b>Gladnod</b> and add it. Until it is listed there, import <a href="https://github.com/ULTRAAAA3000/gladnod-gtm-template/blob/main/template.tpl">template.tpl</a> under <b>Templates → Tag Templates → New → ⋮ → Import</b>.</li>
   <li>Paste your <b>site key</b>: the part of the snippet between <code>/s/</code> and <code>.js</code>.</li>
@@ -35,7 +35,7 @@ export const GUIDES: Record<string, Guide> = {
   },
   react: {
     name: 'React and Next.js', title: 'Cookie consent for React and Next.js',
-    description: 'Gladnod for React and Next.js: npm package with a banner component, useConsent hook and ConsentGate.',
+    description: 'Cookie consent for React and Next.js: the gladnod npm package with a banner component, a useConsent hook and ConsentGate, plus Google Consent Mode v2.',
     body: html`<pre><code>npm install gladnod</code></pre>
 <p><b>Next.js (App Router)</b>, in <code>app/layout.tsx</code>:</p>
 <pre><code>import Script from 'next/script';
@@ -63,7 +63,7 @@ export const GUIDES: Record<string, Guide> = {
   },
   webflow: {
     name: 'Webflow', title: 'Cookie banner for Webflow',
-    description: 'Add the Gladnod cookie consent banner to Webflow with the Gladnod app or the head code setting.',
+    description: 'Add a GDPR cookie consent banner to Webflow with the Gladnod app or one line in head code: Consent Mode v2, blocked embeds, consent log, 13 languages.',
     body: html`<p><b>With the app:</b> install Gladnod from the Webflow Apps Marketplace (or open <a href="/webflow">gladnod.cc/webflow</a>), pick your site, paste the snippet, then publish the site.</p>
 <p><b>By hand</b> (needs a paid site plan for custom code):</p>
 <ol><li>${first}</li>
@@ -71,7 +71,7 @@ export const GUIDES: Record<string, Guide> = {
   },
   framer: {
     name: 'Framer', title: 'Cookie banner for Framer',
-    description: 'Add the Gladnod cookie consent banner to a Framer site with the Gladnod plugin or custom code.',
+    description: 'Add a GDPR cookie consent banner to a Framer site with the Gladnod plugin or custom code: Consent Mode v2, consent log and 13 languages.',
     body: html`<p><b>With the plugin:</b> in Framer open <b>Plugins</b>, search for <b>Gladnod Cookie Consent</b>, paste your snippet, click <b>Add banner</b> and publish.</p>
 <p><b>By hand:</b></p>
 <ol><li>${first}</li>
@@ -79,7 +79,7 @@ export const GUIDES: Record<string, Guide> = {
   },
   joomla: {
     name: 'Joomla', title: 'Cookie banner for Joomla',
-    description: 'Install the Gladnod cookie consent plugin for Joomla 4, 5 and 6.',
+    description: 'Install the free Gladnod cookie consent plugin for Joomla 4, 5 and 6: GDPR banner first in head, Google Consent Mode v2, consent log and cookie scanner.',
     body: html`<ol>
   <li><a href="/downloads/plg_system_gladnod.zip">Download the plugin</a>. In Joomla go to <b>System → Install → Extensions</b> and upload the file.</li>
   <li>Go to <b>System → Manage → Plugins</b>, search for <b>Gladnod</b>, open <b>System - Gladnod Cookie Consent</b>, paste your snippet (or the site key), set <b>Status</b> to <b>Enabled</b> and save.</li>
@@ -88,7 +88,7 @@ export const GUIDES: Record<string, Guide> = {
   },
   drupal: {
     name: 'Drupal', title: 'Cookie banner for Drupal',
-    description: 'Install the Gladnod cookie consent module for Drupal 10 and 11.',
+    description: 'Install the Gladnod cookie consent module for Drupal 10 and 11: a GDPR banner first in head, Google Consent Mode v2, consent log and a cookie scanner.',
     body: html`<ol>
   <li>Install the module: <code>composer require drupal/gladnod</code>, then enable it under <b>Extend</b>. Before it is on drupal.org, <a href="/downloads/gladnod-drupal.zip">download it</a> and unpack it into <code>modules/custom/</code>.</li>
   <li>Go to <b>Configuration → System → Gladnod Cookie Consent</b>, paste your snippet and save.</li>
@@ -97,7 +97,7 @@ export const GUIDES: Record<string, Guide> = {
   },
   wix: {
     name: 'Wix', title: 'Cookie banner for Wix',
-    description: 'Add the Gladnod cookie consent banner to a Wix site with Custom Code.',
+    description: 'Add a GDPR cookie consent banner to a Wix site with Custom Code in the head: Google Consent Mode v2, consent log, cookie scanner and 13 languages.',
     body: html`<p>Wix allows custom code on sites with a premium plan and a connected domain.</p>
 <ol><li>${first}</li>
 <li>In your site’s dashboard go to <b>Settings → Development &amp; integrations → Custom code</b> (in some accounts <b>Settings → Advanced → Custom Code</b>) and click <b>+ Add Custom Code</b>.</li>
@@ -106,7 +106,7 @@ export const GUIDES: Record<string, Guide> = {
   },
   squarespace: {
     name: 'Squarespace', title: 'Cookie banner for Squarespace',
-    description: 'Add the Gladnod cookie consent banner to Squarespace with Code Injection.',
+    description: 'Add a GDPR cookie consent banner to Squarespace with Code Injection in the header: Google Consent Mode v2, consent log, cookie scanner and 13 languages.',
     body: html`<p>Code Injection is on the Core, Plus and Advanced plans (on older plans: Business and Commerce).</p>
 <ol><li>${first}</li>
 <li>In Squarespace open <b>Settings → Developer tools → Code injection</b> (older menus: <b>Settings → Advanced → Code Injection</b>).</li>
@@ -115,14 +115,14 @@ export const GUIDES: Record<string, Guide> = {
   },
   ghost: {
     name: 'Ghost', title: 'Cookie banner for Ghost',
-    description: 'Add the Gladnod cookie consent banner to a Ghost site with Code injection.',
+    description: 'Add a GDPR cookie consent banner to a Ghost site with Code injection: Google Consent Mode v2, consent log, cookie scanner and 13 languages.',
     body: html`<ol><li>${first}</li>
 <li>In Ghost Admin open <b>Settings → Code injection → Open</b>.</li>
 <li>Paste the snippet at the very top of <b>Site header</b> and click <b>Save</b>.</li></ol>${after}`,
   },
   tilda: {
     name: 'Tilda', title: 'Cookie banner for Tilda',
-    description: 'Add the Gladnod cookie consent banner to a Tilda site through the HEAD code setting.',
+    description: 'Add a GDPR cookie consent banner to a Tilda site through the HEAD code setting: Google Consent Mode v2, consent log, cookie scanner and 13 languages.',
     body: html`<ol><li>${first}</li>
 <li>In Tilda open your project: <b>Site settings → More (Insert code) → HTML code for the HEAD section → Edit code</b>.</li>
 <li>Paste the snippet at the very top, save, then <b>Publish all pages</b> so the change reaches every page.</li></ol>
@@ -130,7 +130,7 @@ export const GUIDES: Record<string, Guide> = {
   },
   html: {
     name: 'Any website', title: 'Cookie banner for any website',
-    description: 'Add the Gladnod cookie consent banner to any HTML website.',
+    description: 'Add a GDPR cookie consent banner to any HTML website with one script tag: Google Consent Mode v2, blocked trackers, consent log and 13 languages.',
     body: html`<ol><li>${first}</li><li>Paste it as the first thing inside <code>&lt;head&gt;</code> on every page, before Google Tag Manager, gtag.js or any other tag.</li></ol>${after}`,
   },
 };
@@ -152,13 +152,23 @@ ${g.body}
   <li>A consent log with time, categories and banner version for each answer, exportable to CSV.</li>
   <li>A cookie scanner that lists the services on your pages and sorts their cookies into categories.</li>
 </ul>
+<h2>Check that it works</h2>
+<p>After you publish, run your site through the free <a href="/scanner">cookie scanner</a>: it should find the Gladnod banner and list your trackers. The <a href="/consent-mode-checker">Consent Mode checker</a> shows whether Google’s tags get the four consent signals. Open the site in a private window: the banner should appear, and after “Reject all” no analytics or marketing cookies should be set. The <a href="/cookies">cookie directory</a> explains each cookie you see.</p>
+<h2>Questions</h2>
+<div class="faq">${guideFaq(g.name).map(([q, a]) => html`<details><summary>${q}</summary>${a}</details>`)}</div>
 <h2>Other platforms</h2>
 <p>${Object.entries(GUIDES).filter(([k]) => k !== slug).map(([k, o], i) => html`${i ? ' · ' : ''}<a href="/docs/${k}">${o.name}</a>`)}</p>`, g.description, undefined, {
     path,
     fullTitle: g.title.length <= 32 ? `${g.title}: GDPR and Consent Mode v2 | ${env.APP_NAME}` : `${g.title} | ${env.APP_NAME}`,
     ogTitle: `${g.title} | ${env.APP_NAME}`,
-    jsonLd: [breadcrumbs(env, [['Home', '/'], ['Install guide', '/docs'], [g.name, path]]), article(env, path, g.title, g.description, CONTENT_UPDATED)],
+    jsonLd: [breadcrumbs(env, [['Home', '/'], ['Install guide', '/docs'], [g.name, path]]), article(env, path, g.title, g.description, CONTENT_UPDATED), faqPage(guideFaq(g.name))],
   });
 }
+
+const guideFaq = (name: string): [string, H][] => [
+  [`Does a ${name} site need a cookie banner?`, html`<p>If it uses analytics, advertising pixels, embedded videos or chat widgets and has visitors from the EU, the UK or Switzerland, yes. Check yours with the free <a href="/scanner">cookie scanner</a>.</p>`],
+  [`Does Gladnod slow down a ${name} site?`, html`<p>The banner script is about 21 KB compressed, served from Cloudflare’s cache, and draws itself in a shadow DOM so it doesn’t touch your styles.</p>`],
+  [`Is Gladnod free on ${name}?`, html`<p>Free during the public beta. After it, one site stays free, and more sites have a flat price per site with no pageview limits.</p>`],
+];
 
 export const platformLinks = () => html`${Object.entries(GUIDES).map(([k, o]) => html`<a class="chip" href="/docs/${k}">${o.name}</a> `)}`;

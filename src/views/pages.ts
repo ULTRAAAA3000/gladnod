@@ -97,6 +97,7 @@ const FEATURE_GROUPS: { id: string; tab: string; title: string; intro: string; i
       ['Learns from real visits', 'Cookies seen on your live site show up in the dashboard, so the list stays current.'],
       ['Cookie policy page, written for you', 'One switch publishes a cookie policy for your visitors, built from your cookie list and last scan: every cookie with its provider, purpose and duration. It updates itself.'],
       ['Cookie list for your own policy', 'Prefer your own page? Add one element and Gladnod fills it with a table in the visitor’s language.'],
+      ['Free tools for any site', 'Check any website without an account: the public cookie scanner, the Consent Mode v2 checker and the cookie directory are free for everyone.'],
     ],
   },
   {
@@ -368,6 +369,14 @@ ${ctaBand()}`);
 
 /** Newest first. Add an entry when a user-visible change ships. */
 export const CHANGELOG: { date: string; iso: string; title: string; items: string[] }[] = [
+  {
+    date: '17 December 2026', iso: '2026-12-17', title: 'Free cookie scanner and Consent Mode checker for any site',
+    items: [
+      'A free cookie scanner anyone can use without an account: enter a website and see its trackers, cookies, cookies set on the first visit and which consent banner it uses.',
+      'A free Google Consent Mode v2 checker: whether the four default signals are set, in the right order before Google’s tags, or by a consent template in Tag Manager.',
+      'A cookie directory that explains what each common cookie does, who sets it, how long it lasts and whether it needs consent.',
+    ],
+  },
   {
     date: '17 December 2026', iso: '2026-12-17', title: 'A cookie policy page that looks like your site',
     items: [

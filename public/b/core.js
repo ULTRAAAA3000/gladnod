@@ -719,6 +719,8 @@
           el('tbody', null, rows.map(function (r) { return el('tr', null, [r[0], r[2], r[3], r[4]].map(function (v) { return el('td', { text: v || '' }); })); }))
         ]));
       });
+      // Free plan: the same small credit as in the banner, under the table on the site's own cookie policy page.
+      if (cfg.badge) box.appendChild(el('p', { 'class': 'gn-decl-by' }, [el('a', { href: (cfg.home || 'https://gladnod.cc') + '/?ref=declaration', text: s.by })]));
     }
 
     w.Gladnod = {
