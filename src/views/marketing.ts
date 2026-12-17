@@ -248,6 +248,7 @@ Gladnod.open()       // open the settings
 Gladnod.consentId()  // the visitor's consent ID, also shown in the settings
 Gladnod.on(fn)       // called with { id, categories } now and after every change
 window.addEventListener('gladnod:consent', (e) =&gt; console.log(e.detail));</code></pre>
+<p>Without code: any element with <code>data-gn-open</code> opens the settings, and so does a link to any page of your site ending in <code>#gladnod-settings</code> (the cookie policy page uses it).</p>
 
 <h2 id="modes">7. EU and US modes</h2>
 <ul>
