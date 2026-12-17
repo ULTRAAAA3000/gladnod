@@ -375,6 +375,7 @@ export const CHANGELOG: { date: string; iso: string; title: string; items: strin
       'A free cookie scanner anyone can use without an account: enter a website and see its trackers, cookies, cookies set on the first visit and which consent banner it uses.',
       'A free Google Consent Mode v2 checker: whether the four default signals are set, in the right order before Google’s tags, or by a consent template in Tag Manager.',
       'A cookie directory that explains what each common cookie does, who sets it, how long it lasts and whether it needs consent.',
+      'Cookie law guides for Germany, France, the UK (with the 2026 changes), Italy and Spain, and comparisons with Termly, Usercentrics and CookieHub.',
     ],
   },
   {

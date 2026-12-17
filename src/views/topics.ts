@@ -43,7 +43,7 @@ const gladnodColumn = (env: Env): [string, string][] => [
   ['IAB TCF v2.2', 'Not yet'],
 ];
 
-interface Rival { name: string; slug: string; pricingUrl: string; model: string; limits: string; strengths: string; fit: string }
+interface Rival { name: string; slug: string; pricingUrl: string; model: string; limits: string; strengths: string; fit: string; /** Overrides for rows of the comparison table, by row index. */ col?: Record<number, string> }
 
 const RIVALS: Rival[] = [
   {
@@ -70,6 +70,27 @@ const RIVALS: Rival[] = [
     strengths: 'Runs inside WordPress, with a setup wizard and document templates.',
     fit: 'WordPress-only teams that prefer everything inside wp-admin.',
   },
+  {
+    name: 'Termly', limits: 'Banner views per month on lower plans', slug: 'termly', pricingUrl: 'https://termly.io/pricing/',
+    model: 'Priced per website, with monthly banner-view allowances on the free and Starter plans; Consent Mode v2 and regional rules come with the higher Pro+ plan.',
+    strengths: 'Policy generators for privacy policies and terms, plus the banner, in one account.',
+    fit: 'Small sites that also want generated legal policies from the same vendor.',
+    col: { 2: 'On the Pro+ plan', 8: 'On the Pro+ plan', 10: 'On the Pro+ plan' },
+  },
+  {
+    name: 'Usercentrics', limits: 'Monthly sessions and domains per plan', slug: 'usercentrics', pricingUrl: 'https://usercentrics.com/pricing/',
+    model: 'Plans sized by monthly sessions and number of domains, with banner languages and privacy laws also limited on lower plans.',
+    strengths: 'Enterprise features, app and TV consent, IAB TCF and many banner languages on higher plans.',
+    fit: 'Larger companies with apps, many domains and enterprise procurement.',
+    col: { 10: 'From the Pro plan' },
+  },
+  {
+    name: 'CookieHub', limits: 'Monthly sessions per plan', slug: 'cookiehub', pricingUrl: 'https://www.cookiehub.com/pricing',
+    model: 'Plans sized by monthly sessions; on the free plan the banner stops showing once the session limit is reached until the next month.',
+    strengths: 'Low entry price, Consent Mode v2 on every plan and IAB TCF on the Business plan.',
+    fit: 'Small sites with steady, low traffic.',
+    col: { 10: 'On the Business plan' },
+  },
 ];
 
 function rivalTopic(r: Rival): Topic {
@@ -82,7 +103,7 @@ function rivalTopic(r: Rival): Topic {
 <p class="lede">${r.name} is a capable consent tool. If its price or its limits don’t fit your sites, Gladnod covers what the law and Google ask for, at a flat price per site that doesn’t grow with your traffic.</p>
 <h2>How the two compare</h2>
 <table class="compare"><thead><tr><th></th><th>Gladnod</th><th>${r.name}</th></tr></thead><tbody>
-${gladnodColumn(env).map(([k, v], i) => html`<tr><td>${k}</td><td>${v}</td><td>${[r.model, r.limits, 'Yes', 'Check their docs', 'Yes', 'Yes', 'Yes', 'Yes', 'Yes', 'Check their plans', 'Yes'][i]}</td></tr>`)}
+${gladnodColumn(env).map(([k, v], i) => html`<tr><td>${k}</td><td>${v}</td><td>${r.col?.[i] ?? [r.model, r.limits, 'Yes', 'Check their docs', 'Yes', 'Yes', 'Yes', 'Yes', 'Yes', 'Check their plans', 'Yes'][i]}</td></tr>`)}
 </tbody></table>
 <p class="muted">${r.name} details as published on its website, December 2026. Check <a href="${r.pricingUrl}" rel="nofollow noopener" target="_blank">${r.name}’s pricing page</a> for current numbers.</p>
 <h2>Where ${r.name} is ahead</h2>
@@ -113,6 +134,111 @@ ${cta(env, 'Try Gladnod free')}
   };
 }
 
+interface Law {
+  slug: string; country: string; adjective: string; law: string; regulator: string; regulatorUrl: string; short: string;
+  intro: string; rules: string[]; sources: [string, string][];
+}
+
+/** Country pages. Facts only with a source; keep `sources` to official or well-known pages and re-check when edited. */
+const LAWS: Law[] = [
+  {
+    slug: 'germany', country: 'Germany', adjective: 'German', law: 'TDDDG §25 (formerly TTDSG) and GDPR', regulator: 'Federal and state data protection authorities (DSK)',
+    regulatorUrl: 'https://www.datenschutzkonferenz-online.de/', short: 'Consent rule in §25 TDDDG; courts and authorities expect “Reject” on the first layer',
+    intro: 'Germany wrote the ePrivacy cookie rule into §25 of the TDDDG, the law called TTDSG until May 2024. Storing or reading anything on a visitor’s device needs consent, unless it is strictly necessary for the service the visitor asked for.',
+    rules: [
+      'Consent before any non-essential cookie or similar technology, including pixels and local storage.',
+      'German authorities and courts expect rejecting to be as easy as accepting: a “Reject all” button on the first layer, not hidden behind “Settings”.',
+      'No pre-ticked boxes, and consent must be specific to purposes; continuing to browse is not consent.',
+      'Proof: you must be able to show that consent was given (GDPR Art. 7).',
+      'Since 2025 a consent management ordinance (EinwV) lets recognised services store choices centrally. It is voluntary.',
+    ],
+    sources: [['§25 TDDDG (gesetze-im-internet.de)', 'https://www.gesetze-im-internet.de/ttdsg/__25.html'], ['DSK guidance for providers of digital services', 'https://www.datenschutzkonferenz-online.de/orientierungshilfen.html']],
+  },
+  {
+    slug: 'france', country: 'France', adjective: 'French', law: 'Article 82 of the Loi Informatique et Libertés and GDPR', regulator: 'CNIL',
+    regulatorUrl: 'https://www.cnil.fr/', short: 'Refusing must be as easy as accepting; €210 million in fines to Google and Facebook in 2022',
+    intro: 'France’s regulator, the CNIL, set out its cookie rules in guidelines and a recommendation in 2020, and enforces them actively: in January 2022 it fined Google €150 million and Facebook €60 million because refusing cookies took more clicks than accepting them.',
+    rules: [
+      'Refusing must be as simple as accepting, on the first screen.',
+      'Consent before any non-essential tracker; closing the banner or continuing to browse is not consent.',
+      'Some audience measurement can run without consent if it is strictly limited to the site’s own statistics and meets the CNIL’s conditions (among them, trackers that last no more than 13 months); most analytics tools as usually installed don’t qualify.',
+      'The CNIL calls keeping a visitor’s choice for about 6 months good practice before asking again.',
+      'Proof of consent must be kept.',
+    ],
+    sources: [['CNIL: cookies FAQ', 'https://www.cnil.fr/fr/cookies-et-autres-traceurs/regles/cookies/FAQ'], ['CNIL: refusing cookies must be as easy as accepting', 'https://cnil.fr/fr/node/335']],
+  },
+  {
+    slug: 'uk', country: 'United Kingdom', adjective: 'UK', law: 'PECR regulation 6, as amended by the Data (Use and Access) Act 2025, and UK GDPR', regulator: 'Information Commissioner’s Office (ICO)',
+    regulatorUrl: 'https://ico.org.uk/', short: 'Since 5 February 2026 some analytics and appearance cookies can run with an opt-out; fines up to £17.5 million',
+    intro: 'In the UK, cookies fall under regulation 6 of PECR. The Data (Use and Access) Act 2025 changed it from 5 February 2026: a few low-risk purposes no longer need consent, and PECR fines now reach UK GDPR levels.',
+    rules: [
+      'Consent is still needed for advertising, tracking across sites and most third-party cookies.',
+      'New exemptions: cookies used only to collect statistics about your own service, or to adapt its appearance (such as language), can run without consent if you tell visitors clearly and give them a simple, free way to opt out.',
+      'Strictly necessary cookies stay exempt, now with examples such as authentication, security and fraud prevention.',
+      'Fines under PECR now go up to £17.5 million or 4% of global turnover, instead of £500,000.',
+      'Gladnod’s UK visitors get the opt-in banner by default; you can keep analytics as opt-in to stay on the safe side for visitors from the EU too.',
+    ],
+    sources: [['GOV.UK: Data (Use and Access) Act commencement', 'https://www.gov.uk/guidance/data-use-and-access-act-2025-plans-for-commencement'], ['ICO: guidance on cookies', 'https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/guidance-on-the-use-of-storage-and-access-technologies/']],
+  },
+  {
+    slug: 'italy', country: 'Italy', adjective: 'Italian', law: 'Article 122 of the Privacy Code and GDPR', regulator: 'Garante per la protezione dei dati personali',
+    regulatorUrl: 'https://www.garanteprivacy.it/', short: 'Closing the banner with an X means no; don’t ask again for 6 months',
+    intro: 'Italy’s Garante published cookie guidelines on 10 June 2021, in force since January 2022. They are among the most specific in Europe about the banner itself.',
+    rules: [
+      'The banner must have a clear way to refuse; closing it with an “X” counts as refusing, and nothing but technical cookies may run.',
+      'Scrolling is not consent.',
+      'After a refusal, don’t show the banner again for at least 6 months, unless something important changes (such as new purposes or third parties).',
+      'Analytics cookies can be treated like technical cookies only when the data is aggregated and not combined or shared, for example with IP masking and no cross-referencing.',
+      'Consent and choices must be recorded.',
+    ],
+    sources: [['Garante: cookie guidelines, 10 June 2021', 'https://www.garanteprivacy.it/home/docweb/-/docweb-display/print/9677876']],
+  },
+  {
+    slug: 'spain', country: 'Spain', adjective: 'Spanish', law: 'Article 22.2 of the LSSI and GDPR', regulator: 'Agencia Española de Protección de Datos (AEPD)',
+    regulatorUrl: 'https://www.aepd.es/', short: '“Reject” at the same level as “Accept” on the first layer since January 2024',
+    intro: 'Spain’s AEPD updated its cookie guide in July 2023 to follow the European Data Protection Board, with a deadline of 11 January 2024.',
+    rules: [
+      'Accept and reject must be shown in the same prominent place and format on the first layer; rejecting can’t be harder than accepting.',
+      'Preference cookies for choices the visitor makes themselves, such as language or currency, count as technical and need no consent.',
+      'A cookie wall is only allowed if visitors are told and offered another way in; that alternative doesn’t have to be free.',
+      'Consent must be informed, specific and recorded.',
+    ],
+    sources: [['AEPD: cookie guide update, July 2023', 'https://www.aepd.es/prensa-y-comunicacion/notas-de-prensa/aepd-actualiza-guia-cookies-para-adaptarla-a-nuevas-directrices-cepd']],
+  },
+];
+
+function lawTopic(law: Law): Topic {
+  const l = { ...law, country: law.slug === 'uk' ? 'the UK' : law.country };
+  return {
+    h1: `Cookie consent rules in ${l.country}`,
+    title: `Cookie law in ${l.country}: what your banner must do`,
+    description: `${l.adjective} cookie consent rules in plain words: ${l.law}, enforced by ${l.regulator.replace(/ \(.*\)$/, '')}. What a compliant cookie banner needs in ${l.country}.`,
+    crumb: law.country, parent: ['Cookie laws', '/cookie-laws'],
+    body: (env) => html`
+<p class="lede">${l.intro}</p>
+<table class="compare"><tbody>
+<tr><td>Law</td><td>${l.law}</td></tr>
+<tr><td>Regulator</td><td><a href="${l.regulatorUrl}" rel="nofollow noopener" target="_blank">${l.regulator}</a></td></tr>
+<tr><td>In short</td><td>${l.short}</td></tr>
+</tbody></table>
+<h2>What a cookie banner must do in ${l.country}</h2>
+<ul>${l.rules.map((r) => html`<li>${r}</li>`)}</ul>
+<h2>How Gladnod handles it</h2>
+<ul>
+  <li>“Accept all” and “Reject all” side by side on the first layer, same size and weight.</li>
+  <li>Scripts and embeds wait for consent; known trackers can be held back without code changes.</li>
+  <li>Every answer is logged with time, categories and banner version, without IP addresses.</li>
+  <li>The banner speaks ${l.slug === 'uk' ? 'English' : html`${l.adjective}`} and 12 other languages, picked per visitor.</li>
+  <li>Google Consent Mode v2 defaults to denied until the visitor answers.</li>
+</ul>
+<p>Check what your site sets today with the free <a href="/scanner">cookie scanner</a>.</p>
+<h2>Sources</h2>
+<ul>${l.sources.map(([t, u]) => html`<li><a href="${u}" rel="nofollow noopener" target="_blank">${t}</a></li>`)}</ul>
+<p class="muted">General information, checked ${CONTENT_UPDATED}, not legal advice. Other countries: ${LAWS.filter((o) => o.slug !== l.slug).map((o, i) => html`${i ? ' · ' : ''}<a href="/cookie-laws/${o.slug}">${o.country}</a>`)}.</p>
+${cta(env)}`,
+  };
+}
+
 export const TOPICS: Record<string, Topic> = {
   '/gdpr-cookie-banner': {
     h1: 'A GDPR cookie banner that does what the law asks',
@@ -121,7 +247,7 @@ export const TOPICS: Record<string, Topic> = {
     crumb: 'GDPR cookie banner',
     body: (env) => html`
 <p class="lede">Under the GDPR and the ePrivacy rules, a website must ask before it sets cookies that aren’t strictly necessary, and must be able to show that it asked. Gladnod is a cookie consent banner built around those rules.</p>
-<p>Start by finding out what your site sets: the free <a href="/scanner">cookie scanner</a> lists the trackers and cookies on any website, and the <a href="/cookies">cookie directory</a> explains each one.</p>
+<p>Start by finding out what your site sets: the free <a href="/scanner">cookie scanner</a> lists the trackers and cookies on any website, and the <a href="/cookies">cookie directory</a> explains each one. Country rules differ in the details: see <a href="/cookie-laws">cookie laws by country</a>.</p>
 <h2>What a compliant cookie banner needs</h2>
 <ul>
   <li><b>Consent before tracking.</b> Analytics and marketing tags stay off until the visitor says yes. Gladnod holds back any script or iframe you mark with <code>data-gn</code>.</li>
@@ -200,8 +326,8 @@ ${cta(env)}
   },
   '/alternatives': {
     h1: 'Cookie consent alternatives, compared',
-    title: 'Cookiebot, CookieYes, iubenda alternatives',
-    description: 'How Gladnod compares with Cookiebot, CookieYes, iubenda and Complianz: pricing model, pageview limits, Consent Mode v2, GPC and consent logs.',
+    title: 'Cookiebot, CookieYes, Termly alternatives compared',
+    description: 'How Gladnod compares with Cookiebot, CookieYes, iubenda, Complianz, Termly, Usercentrics and CookieHub: pricing model, traffic limits, Consent Mode v2, GPC and logs.',
     crumb: 'Alternatives',
     body: (env) => html`
 <p class="lede">Most cookie consent tools price by pages or pageviews, so the bill grows with your traffic. Gladnod charges one flat price per site. Here is how it compares, honestly, including where others are ahead.</p>
@@ -213,6 +339,21 @@ ${RIVALS.map((r) => html`<li><a href="/alternatives/${r.slug}"><b>${r.name} alte
 ${cta(env)}`,
   },
   ...Object.fromEntries(RIVALS.map((r) => [`/alternatives/${r.slug}`, rivalTopic(r)])),
+  '/cookie-laws': {
+    h1: 'Cookie laws by country',
+    title: 'Cookie consent laws by country: EU, UK, Germany, France',
+    description: 'What cookie consent rules apply in Germany, France, the UK, Italy and Spain, who enforces them, and what a cookie banner must do in each country.',
+    crumb: 'Cookie laws',
+    body: (env) => html`
+<p class="lede">In the EU, cookie consent comes from the ePrivacy Directive, written into each country’s own law, with the GDPR setting what valid consent is. The core is the same everywhere: ask before non-essential cookies, make “no” as easy as “yes”, and keep proof. The details differ by regulator.</p>
+<table><thead><tr><th>Country</th><th>Law</th><th>Regulator</th><th>Stands out</th></tr></thead><tbody>
+${LAWS.map((l) => html`<tr><td><a href="/cookie-laws/${l.slug}">${l.country}</a></td><td>${l.law}</td><td>${l.regulator}</td><td>${l.short}</td></tr>`)}
+</tbody></table>
+<p>Outside Europe, US state laws such as California’s work on opt-out instead: see <a href="/ccpa-cookie-banner">CCPA and Global Privacy Control</a>. Brazil’s LGPD expects opt-in, much like the GDPR.</p>
+<p class="muted">General information, checked ${CONTENT_UPDATED}, not legal advice.</p>
+${cta(env)}`,
+  },
+  ...Object.fromEntries(LAWS.map((l) => [`/cookie-laws/${l.slug}`, lawTopic(l)])),
 };
 
 export function topicPage(env: Env, user: SessionUser | null, path: string) {
