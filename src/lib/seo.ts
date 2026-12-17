@@ -73,3 +73,11 @@ export const article = (env: Env, path: string, headline: string, description: s
 
 /** Date shown as lastmod / dateModified for content pages. Bump when their text changes. */
 export const CONTENT_UPDATED = '2026-12-17';
+
+/** Step-by-step guide, for HowTo structured data. Step bodies are short HTML. */
+export const howTo = (env: Env, path: string, name: string, steps: [string, unknown][]) => ({
+  '@type': 'HowTo',
+  name,
+  url: abs(env, path),
+  step: steps.map(([title, body], i) => ({ '@type': 'HowToStep', position: i + 1, name: title, text: plain(body) })),
+});

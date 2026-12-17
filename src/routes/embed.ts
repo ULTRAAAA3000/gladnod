@@ -6,6 +6,7 @@ import { LANGS, scriptCacheKey, scriptsBucket, coreVersion, publishSite } from '
 import { limitsFor } from '../lib/plans';
 import { DAY, dayKey, hostMatches, now } from '../lib/util';
 import { selfBannerScript } from '../lib/selfbanner';
+import { policyEmbed } from '../lib/policy';
 
 /**
  * Endpoints that customer websites call: the banner script and the consent beacon.
@@ -54,6 +55,18 @@ embed.get('/b/self.js', async (c) => c.body(await selfBannerScript(c.env, new UR
   'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=3600',
 }));
 embed.post('/api/v1/noop', (c) => c.body(null, 204));
+
+/**
+ * The cookie policy as data, for public/b/policy.js to draw on the customer's own page. Public like /policy/<key>
+ * (same facts, same rules: only published policies of active accounts). Read-only, no cookies, any origin.
+ */
+embed.get('/api/v1/policy/:key', async (c) => {
+  const cors = { 'Access-Control-Allow-Origin': '*', 'X-Content-Type-Options': 'nosniff' };
+  if (await limited(c, 'RL_API', 'policy')) return c.json({ error: 'Too many requests.' }, 429, cors);
+  const data = await policyEmbed(c.env, c.req.param('key'), { lang: c.req.query('lang'), acceptLanguage: c.req.header('Accept-Language') });
+  if (!data) return c.json({ error: 'No published cookie policy for this key.' }, 404, { ...cors, 'Cache-Control': 'public, max-age=60' });
+  return c.json(data, 200, { ...cors, 'Cache-Control': 'public, max-age=300', Vary: 'Accept-Language' });
+});
 
 const BROWSERS: [RegExp, string][] = [[/Edg\//, 'Edge'], [/OPR\/|Opera/, 'Opera'], [/SamsungBrowser/, 'Samsung'], [/Firefox\//, 'Firefox'],
   [/Chrome\//, 'Chrome'], [/Safari\//, 'Safari']];

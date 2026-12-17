@@ -28,6 +28,7 @@ class Gladnod_Frontend {
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue_consent_bridge' ), 20 );
 		add_shortcode( 'gladnod_settings', array( __CLASS__, 'shortcode_settings' ) );
 		add_shortcode( 'gladnod_cookie_list', array( __CLASS__, 'shortcode_cookie_list' ) );
+		add_shortcode( 'gladnod_cookie_policy', array( __CLASS__, 'shortcode_cookie_policy' ) );
 
 		// WP Consent API: Gladnod is a registered consent plugin.
 		add_filter( 'wp_consent_api_registered_' . plugin_basename( GLADNOD_FILE ), '__return_true' );
@@ -246,6 +247,38 @@ class Gladnod_Frontend {
 	 */
 	public static function shortcode_cookie_list() {
 		return '<div id="gladnod-declaration"></div>';
+	}
+
+	/**
+	 * [gladnod_cookie_policy]: the whole cookie policy page from your Gladnod dashboard, drawn inside this page.
+	 * Turn the page on first in the dashboard (Cookies, Cookie policy page). Without JavaScript, or before the page
+	 * is published, a link to it shows instead.
+	 *
+	 * @param array|string $atts Shortcode attributes: heading (2 or 3), text (link text without JavaScript).
+	 * @return string
+	 */
+	public static function shortcode_cookie_policy( $atts ) {
+		$atts = shortcode_atts(
+			array(
+				'heading' => '2',
+				'text'    => __( 'Cookie policy', 'gladnod-cookie-consent' ),
+			),
+			$atts,
+			'gladnod_cookie_policy'
+		);
+		$opts = Gladnod_Settings::get();
+		if ( ! Gladnod_Settings::valid_key( $opts['site_key'] ) ) {
+			return '';
+		}
+		$server = Gladnod_Settings::server();
+		$host   = (string) wp_parse_url( $server, PHP_URL_HOST );
+		if ( 0 === strpos( $host, 'cdn.' ) ) {
+			// The CDN host serves only banner files; the policy page lives on the main address.
+			$server = 'https://' . substr( $host, 4 );
+		}
+		wp_enqueue_script( 'gladnod-policy', $server . '/b/policy.js', array(), null, true ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- served by Gladnod, cached for one hour.
+		return '<div data-gn-policy="' . esc_attr( $opts['site_key'] ) . '" data-gn-heading="' . ( '3' === (string) $atts['heading'] ? '3' : '2' ) . '">'
+			. '<a href="' . esc_url( $server . '/policy/' . $opts['site_key'] ) . '">' . esc_html( $atts['text'] ) . '</a></div>';
 	}
 
 	/**

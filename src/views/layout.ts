@@ -5,7 +5,7 @@ import { isSuperadmin, turnstileEnabled } from '../lib/security';
 import { billingOn } from '../lib/plans';
 
 export type H = HtmlEscapedString | Promise<HtmlEscapedString>;
-export const ASSET_VERSION = '20';
+export const ASSET_VERSION = '21';
 
 /** The Nod: Gladnod's face. Same drawing as the one inside the banner. */
 export const FACE_SVG = `<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="18" fill="#FFD23F" stroke="currentColor" stroke-width="2.5"/><path d="M11.5 17.5q3 -3.4 6 0M22.5 17.5q3 -3.4 6 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M14 24.5q6 5.5 12 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>`;
@@ -123,7 +123,7 @@ export function siteFooter(env: Env) {
     <div class="no-banner">${face()}<span>The banner on this site is Gladnod itself, running live. We set no tracking cookies: only a sign-in cookie for the dashboard and one that remembers your answer.</span></div>
   </div>
   ${col('Product', [['/features', 'Features'], ['/pricing', billingOn(env) ? 'Pricing' : 'Free beta'], ['/integrations', 'Integrations'], ['/security', 'Security'], ['/changelog', 'Changelog']])}
-  ${col('Guides', [['/docs', 'Install guide'], ['/gdpr-cookie-banner', 'GDPR cookie banner'], ['/google-consent-mode-v2', 'Consent Mode v2'], ['/ccpa-cookie-banner', 'CCPA and GPC'], ['/cookie-laws', 'Cookie laws by country'], ['/alternatives', 'Alternatives'], ['/faq', 'FAQ']])}
+  ${col('Guides', [['/docs', 'Install guide'], ['/gdpr-cookie-banner', 'GDPR cookie banner'], ['/google-consent-mode-v2', 'Consent Mode v2'], ['/ccpa-cookie-banner', 'CCPA and GPC'], ['/cookie-laws', 'Cookie laws by country'], ['/alternatives', 'Alternatives'], ['/migrate', 'Switch to Gladnod'], ['/faq', 'FAQ']])}
   ${col('Free tools', [['/scanner', 'Cookie scanner'], ['/consent-mode-checker', 'Consent Mode checker'], ['/cookies', 'Cookie directory'], ['/tools', 'All free tools']])}
   ${col('Platforms', [['/docs/wordpress', 'WordPress'], ['/docs/shopify', 'Shopify'], ['/docs/webflow', 'Webflow'], ['/docs/wix', 'Wix'], ['/docs/gtm', 'Google Tag Manager'], ['/integrations', 'All platforms']])}
   ${col('Company', [['/about', 'About'], ['/contact', 'Contact'], ['/legal/privacy', 'Privacy'], ['/legal/terms', 'Terms'], ['/legal/dpa', 'DPA'], ['/legal/cookies', 'Cookies'], ['/legal', 'All legal documents']])}
