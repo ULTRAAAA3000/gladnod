@@ -387,6 +387,15 @@ export const CHANGELOG: { date: string; iso: string; title: string; items: strin
     ],
   },
   {
+    date: '17 December 2026', iso: '2026-12-17', title: 'Safer tracker and embed hold-back',
+    items: [
+      'Trackers added from code with setAttributeNS or as an HTML fragment are now held until consent too.',
+      'Held scripts now start in page order after you accept, so an inline script never runs before the library it needs.',
+      'A script or embed marked with an unknown category never starts, and an embed address that is not http or https is never loaded.',
+      'Withdrawing consent now also clears cookies with wildcard names such as _ga_*, and a leftover older consent cookie can no longer hide the newest answer.',
+    ],
+  },
+  {
     date: '17 December 2026', iso: '2026-12-17', title: 'Install steps for the platform your site runs on',
     items: [
       'Gladnod now recognises more than 30 platforms, from WordPress, Shopify, Wix and Squarespace to PrestaShop, Magento, Tilda, Next.js and static site generators, and the install page shows the exact place to paste the snippet, or our plugin on WordPress, Joomla and Drupal.',

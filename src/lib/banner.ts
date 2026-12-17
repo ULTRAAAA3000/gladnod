@@ -48,7 +48,7 @@ export const CSS_MAX = 8000;
  */
 export function sanitizeCss(v: unknown): string {
   if (typeof v !== 'string') return '';
-  return v.replace(/\r\n?/g, '\n').replace(/@import[^;]*;?/gi, '').replace(/<\/?(style|script)/gi, '').trim().slice(0, CSS_MAX);
+  return v.replace(/\r\n?/g, '\n').replace(/@[\w\\-]*\\[^\s{;]*[^;{]*;?/g, '').replace(/@import[^;]*;?/gi, '').replace(/<\/?(style|script)/gi, '').trim().slice(0, CSS_MAX);
 }
 
 /** Validate untrusted config from the dashboard; anything unknown falls back to defaults. */
