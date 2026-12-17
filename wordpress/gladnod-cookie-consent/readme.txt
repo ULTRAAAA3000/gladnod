@@ -1,5 +1,5 @@
 === Gladnod Cookie Consent ===
-Contributors: gladnod
+Contributors: gladnodofficial
 Tags: cookie banner, cookie consent, gdpr, consent mode, ccpa
 Requires at least: 5.7
 Tested up to: 7.2
@@ -12,17 +12,23 @@ Cookie consent banner with Google Consent Mode v2, Global Privacy Control, cooki
 
 == Description ==
 
-Gladnod shows a clear cookie banner, keeps trackers off until the visitor says yes, and keeps a record of every answer. This plugin connects your WordPress site to your Gladnod account in two steps: create a free account, then paste your site key.
+Gladnod shows a clear cookie banner, asks before optional cookies and keeps a record of every answer. This plugin connects your WordPress site to your Gladnod account in two steps: create a free account, then paste your site key.
+
+**What happens before the visitor answers**
+
+* Known third-party trackers that plugins add to your pages (Meta Pixel, LinkedIn, TikTok, Pinterest, X, Microsoft Ads, HubSpot, Hotjar, Clarity and others) are not loaded until the visitor allows their category.
+* Google tags (Analytics, Ads, Tag Manager) are not blocked. The banner sets Google Consent Mode v2 to “denied” before they run, so they do not set or read cookies. Depending on how your Google tags are set up (Google’s “advanced” consent mode), they may still send cookieless pings without identifiers. To hold Google tags back completely instead, see the FAQ.
+* In the US opt-out mode, which you can choose in your Gladnod dashboard, optional categories start on and the visitor can switch them off. Opt-in for Europe is the default.
 
 **What you get**
 
 * A banner with equal “Accept all” and “Reject all” buttons, in 13 languages picked per visitor: English, German, French, Spanish, Italian, Dutch, Polish, Czech, Portuguese, Swedish, Danish, Ukrainian and Russian.
-* Google Consent Mode v2: the four consent signals Google Ads and Analytics need in the EU are set before any tag fires.
+* Google Consent Mode v2: the four consent signals Google Ads and Analytics need in the EU are set to “denied” before any Google tag runs, and updated when the visitor answers.
 * Global Privacy Control: the browser signal that US state laws ask you to honour switches marketing off.
 * EU and US modes: opt-in for Europe, a lighter opt-out notice for the US, or automatic by the visitor’s time zone.
 * A consent log with time, categories, banner version and page for each answer. No IP addresses.
 * A cookie scanner that finds 40+ known services and sorts their cookies into categories.
-* Holds back known trackers that other plugins add (Meta Pixel, LinkedIn, TikTok, Pinterest, X, Microsoft Ads, HubSpot, Hotjar, Clarity and more) until the visitor allows their category.
+* Holds back known trackers that other plugins add (Meta Pixel, LinkedIn, TikTok, Pinterest, X, Microsoft Ads, HubSpot, Hotjar, Clarity and more) until the visitor allows their category. You can turn this off in Settings → Gladnod.
 * YouTube and Vimeo videos and Google Maps in your posts wait for consent behind a placeholder with an Allow button.
 * A cookie policy page built from the scan, with every cookie, its provider, purpose and duration, kept up to date by weekly rescans.
 * Your own CSS for the banner, and an optional line that tells visitors data goes to Google for ads, as Google's consent check asks.
@@ -38,15 +44,18 @@ Gladnod is a tool, not legal advice. You decide which categories and texts fit y
 
 == External services ==
 
-This plugin is a connector for the Gladnod cookie consent service, which runs outside your WordPress site. Without a Gladnod account it shows nothing.
+This plugin is a connector for the Gladnod cookie consent service, which runs outside your WordPress site. It is needed to show the banner and to keep the consent log. Without a Gladnod account and a saved site key the plugin shows nothing and contacts nothing.
 
-* **Banner script.** On every front-end page, visitors’ browsers load your site’s banner script from the Gladnod service (`https://gladnod.cc/s/YOUR-KEY.js`, or `https://cdn.gladnod.cc/s/YOUR-KEY.js` when served from our CDN). Loading it sends the usual request data (IP address, browser user agent, page address as referrer) to the service, which does not store it.
-* **Consent record.** When a visitor makes or changes a choice, the banner sends to Gladnod: the chosen categories, a random consent ID that is also kept in the visitor’s `gn_consent` cookie, the time, the page path, the banner mode and language, whether a Global Privacy Control signal was present, and the names (never the contents) of cookies the site has set. Gladnod also records the visitor’s country and browser family. IP addresses are not stored. This record is what lets you prove consent.
-* **Key check.** When you save a new site key in Settings → Gladnod, your server requests the banner script once to check that the key exists.
+* **Banner script.** On every front-end page, the visitor’s browser loads your site’s banner script from the Gladnod service (`https://gladnod.cc/s/YOUR-KEY.js`, or `https://cdn.gladnod.cc/s/YOUR-KEY.js` when served from our CDN). This sends the usual request data (IP address, browser user agent, and the page address as referrer). Gladnod uses it to deliver the script and does not store it.
+* **Consent record.** Only when a visitor makes or changes a choice, the banner sends to Gladnod: the chosen categories, a random consent ID that is also kept in the visitor’s `gn_consent` cookie, the time, the page address, the banner mode, version and language, whether a Global Privacy Control signal was present, the names (never the contents) of cookies the site has set, and that the banner came from the WordPress plugin. From the request, Gladnod records the visitor’s country, browser family and device type. IP addresses are not stored. This record is what lets you prove consent.
+* **Key check.** When you save a new site key in Settings → Gladnod, your server requests the banner script once to check that the key exists. Only the key is sent.
 
-The service is provided by Gladnod (https://gladnod.cc). Terms of service: https://gladnod.cc/legal/terms
+The service is provided by Gladnod, operated by AKERR-SHY s.r.o. (Czech Republic): https://gladnod.cc
+Terms of service: https://gladnod.cc/legal/terms
 Privacy policy: https://gladnod.cc/legal/privacy
 Data processing agreement: https://gladnod.cc/legal/dpa
+
+**Other services named in the code.** The plugin contains a list of address fragments of third-party tracking services (for example `connect.facebook.net`, `snap.licdn.com`, `static.hotjar.com`, `embed.tawk.to`, `widget.intercom.io`). The plugin never contacts these services and sends them no data. It only uses the list to recognise their scripts when another plugin or your theme adds them, and to hold those scripts back until the visitor allows their category. Whether those services load after consent depends on what you have installed on your site, under their own terms.
 
 == Installation ==
 
@@ -71,7 +80,7 @@ Yes. The banner, its settings and the consent log live in your Gladnod dashboard
 
 = Does the plugin block Google Analytics and Google Ads? =
 
-It leaves Google tags on and sets Google Consent Mode v2 instead, which is what Google asks for in the EU. Until the visitor agrees, Google tags send cookieless pings only. If you want to hold Google tags back completely, add `data-gn` to them as described in the install guide, or use the `gladnod_tracker_patterns` filter.
+No, not by default. Google tags still load, but the banner first sets Google Consent Mode v2 to “denied”, so they set and read no cookies until the visitor agrees. With Google’s “advanced” consent mode they may send cookieless pings without identifiers; with “basic” consent mode they send nothing until consent. If you want to hold Google tags back completely, add `type="text/plain" data-gn="analytics"` (or `marketing`) to them as described in the install guide, or add their address to the `gladnod_tracker_patterns` filter.
 
 = Can I change which scripts are held back? =
 

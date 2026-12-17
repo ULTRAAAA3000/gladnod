@@ -138,7 +138,7 @@ class Gladnod_Settings {
 			$server = strtolower( $m[1] );
 			return array(
 				'key'    => strtolower( $m[2] ),
-				'server' => $server === self::default_server() ? '' : $server,
+				'server' => self::default_server() === $server ? '' : $server,
 			);
 		}
 		return null;

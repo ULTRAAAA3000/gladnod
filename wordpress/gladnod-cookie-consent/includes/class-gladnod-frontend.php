@@ -251,23 +251,23 @@ class Gladnod_Frontend {
 	/**
 	 * Add the banner to the exclusion lists of WP Rocket, LiteSpeed and SiteGround Optimizer.
 	 *
-	 * @param mixed $list Existing exclusions.
+	 * @param mixed $exclusions Existing exclusions.
 	 * @return array
 	 */
-	public static function exclude_from_optimizers( $list ) {
-		$list   = is_array( $list ) ? $list : array();
-		$list[] = '/s/[a-z2-9]+\.js';
-		$list[] = 'gladnod';
-		return $list;
+	public static function exclude_from_optimizers( $exclusions ) {
+		$exclusions   = is_array( $exclusions ) ? $exclusions : array();
+		$exclusions[] = '/s/[a-z2-9]+\.js';
+		$exclusions[] = 'gladnod';
+		return $exclusions;
 	}
 
 	/**
 	 * Autoptimize uses a comma-separated string.
 	 *
-	 * @param string $list Existing exclusions.
+	 * @param string $exclusions Existing exclusions.
 	 * @return string
 	 */
-	public static function exclude_from_autoptimize( $list ) {
-		return trim( (string) $list . ', gladnod', ', ' );
+	public static function exclude_from_autoptimize( $exclusions ) {
+		return trim( (string) $exclusions . ', gladnod', ', ' );
 	}
 }

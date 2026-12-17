@@ -38,12 +38,12 @@ export const pricingSection = (heading = true) => html`<section class="section" 
       <a class="btn" href="/signup">Start free</a>
     </div>
     <div class="plan featured">
-      <h3>Per site</h3><div class="price">€2 <span class="usd">≈ $2.50</span></div><p class="per">A month for each site. Add or remove sites any time.</p>
+      <h3>Per site</h3><div class="price">€4 <span class="usd">≈ $4.70</span></div><p class="per">A month for each site. Add or remove sites any time.</p>
       <ul><li>1 to 49 sites</li><li>No Gladnod link</li><li>12-month consent log, no limits</li><li>No pageview limits</li></ul>
       <a class="btn btn-primary" href="/signup">Start free, upgrade later</a>
     </div>
     <div class="plan">
-      <h3>Agency</h3><div class="price">€19 <span class="usd">≈ $22</span></div><p class="per">A month for up to 50 client sites.</p>
+      <h3>Agency</h3><div class="price">€39 <span class="usd">≈ $45</span></div><p class="per">A month for up to 50 client sites.</p>
       <ul><li>Up to 50 sites in one dashboard</li><li>No Gladnod link</li><li>24-month consent log, no limits</li><li>No pageview limits</li></ul>
       <a class="btn" href="/signup">Start free, upgrade later</a>
     </div>
@@ -63,11 +63,11 @@ export const betaSection = (heading = true) => html`<section class="section" id=
     </div>
     <div class="plan">
       <h3>Founding ${FOUNDING_SEATS}</h3><div class="price">50%</div><p class="per">Off for life, for the first ${FOUNDING_SEATS} accounts.</p>
-      <ul><li>When paid plans start, you keep half price forever</li><li>Your banners keep working the whole time</li><li>We tell you by email at least 30 days before anything costs money</li></ul>
+      <ul><li>When paid plans start, you keep half price forever: €2 a site instead of €4</li><li>Your banners keep working the whole time</li><li>We tell you by email at least 30 days before anything costs money</li></ul>
       <a class="btn" href="/signup">Claim a seat</a>
     </div>
     <div class="plan">
-      <h3>After the beta</h3><div class="price">€2 <span class="usd">≈ $2.50</span></div><p class="per">A month per site, planned. Any traffic.</p>
+      <h3>After the beta</h3><div class="price">€4 <span class="usd">≈ $4.70</span></div><p class="per">A month per site, planned. Any traffic.</p>
       <ul><li>A free plan for one site stays</li><li>No pageview limits, ever</li><li>Agency plan for up to 50 client sites</li></ul>
       <a class="btn" href="/docs#wordpress">Using WordPress?</a>
     </div>
@@ -78,7 +78,7 @@ export const betaSection = (heading = true) => html`<section class="section" id=
 export function landing(env: Env, user: SessionUser | null) {
   const beta = !billingOn(env);
   const description = beta ? 'GDPR cookie consent banner with Google Consent Mode v2, GPC, cookie scanner and consent log. Free during the public beta. Plugins for WordPress, Joomla, Drupal.'
-    : 'GDPR cookie consent banner with Google Consent Mode v2, GPC, cookie scanner and consent log. €2 (about $2.50) per site a month, no pageview limits.';
+    : 'GDPR cookie consent banner with Google Consent Mode v2, GPC, cookie scanner and consent log. €4 (about $4.70) per site a month, no pageview limits.';
   return page({
     env, title: `${env.APP_NAME}: GDPR cookie banner with Consent Mode v2, flat price`,
     ogTitle: `${env.APP_NAME}: the cookie banner that takes no for an answer`,
@@ -96,7 +96,7 @@ export function landing(env: Env, user: SessionUser | null) {
         <a class="btn btn-primary" href="/signup">Add your first site free</a>
         <a class="btn btn-quiet" href="#pricing">${beta ? 'Free beta' : 'See pricing'}</a>
       </div>
-      <p class="fine">${beta ? `Public beta: free, no card. First ${FOUNDING_SEATS} accounts keep 50% off for life.` : 'Free for one site. Then €2 (about $2.50) a month per site, any traffic.'}</p>
+      <p class="fine">${beta ? `Public beta: free, no card. First ${FOUNDING_SEATS} accounts keep 50% off for life.` : 'Free for one site. Then €4 (about $4.70) a month per site, any traffic.'}</p>
     </div>
     <div class="stage">
       <div class="stage-face" id="demo-face" aria-hidden="true">${face()}</div>
@@ -139,11 +139,11 @@ export function landing(env: Env, user: SessionUser | null) {
     </div>
     <div>
       <h3>Gladnod</h3>
-      <div class="big">€2 <small>(≈ $2.50) a month, per site</small></div>
+      <div class="big">€4 <small>(≈ $4.70) a month, per site</small></div>
       <ul>
         <li>No page or pageview limits.</li>
         <li>Consent log, scanner and all languages included.</li>
-        <li>Agencies: up to 50 sites for €19 (about $22) a month.</li>
+        <li>Agencies: up to 50 sites for €39 (about $45) a month.</li>
       </ul>
     </div>
   </div>
