@@ -37,7 +37,7 @@ const gladnodColumn = (env: Env): [string, string][] => [
   ['Global Privacy Control', 'Yes, honoured and logged'],
   ['Consent log', 'Yes, CSV export, no IP addresses'],
   ['Cookie scanner', 'Yes, with weekly rescans and new-tracker alerts'],
-  ['Cookie policy page from the scan', 'Yes, updates itself'],
+  ['Cookie policy page from the scan', 'Yes, updates itself, hosted or inside your own page'],
   ['Blocks trackers before consent', 'Yes: marked scripts, known trackers (beta), embeds with placeholders'],
   ['Rules by region', 'Yes: EU/UK/Brazil opt-in, US opt-out, optional no banner elsewhere'],
   ['Custom CSS', 'Yes'],

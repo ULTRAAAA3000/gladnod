@@ -96,7 +96,8 @@ const FEATURE_GROUPS: { id: string; tab: string; title: string; intro: string; i
       ['Weekly rescans and alerts', 'Live sites are scanned again every week. When a new tracking service shows up, you get a notice and, if you like, an email.'],
       ['Learns from real visits', 'Cookies seen on your live site show up in the dashboard, so the list stays current.'],
       ['Cookie policy page, written for you', 'One switch publishes a cookie policy for your visitors, built from your cookie list and last scan: every cookie with its provider, purpose and duration. It updates itself.'],
-      ['Cookie list for your own policy', 'Prefer your own page? Add one element and Gladnod fills it with a table in the visitor’s language.'],
+      ['Cookie policy inside your own page', 'Prefer your own address? Two lines of HTML, or the WordPress shortcode [gladnod_cookie_policy], show the whole policy inside your page, in your fonts and the visitor’s language. It updates itself.'],
+      ['Switching from another banner', 'Guides for moving from Cookiebot, CookieYes, Complianz and iubenda, with a free converter that rewrites their blocked-tag markup for Gladnod.'],
       ['Free tools for any site', 'Check any website without an account: the public cookie scanner, the Consent Mode v2 checker and the cookie directory are free for everyone.'],
     ],
   },
@@ -345,6 +346,8 @@ const moreFaq = (env: Env): { title: string; items: [string, H][] }[] => [
     items: [
       ['How long does setup take?', html`<p>Usually about five minutes: add your site, paste one line into the page head, publish. Marking your tracking scripts so they wait for consent takes a few minutes more. See the <a href="/docs">install guide</a>.</p>`],
       ['Do I need to know how to code?', html`<p>No. On WordPress, Joomla, Drupal, Webflow and Framer you can use our plugin or app. On Wix, Squarespace and similar builders you paste one line into a settings box. <a href="/integrations">All integrations</a>.</p>`],
+      ['Can I switch from Cookiebot, CookieYes, Complianz or iubenda?', html`<p>Yes. There is no automatic import: the scanner rebuilds your cookie list, you map the categories, and a free converter rewrites your blocked tags. Old consent records stay with the old tool, so export them first. <a href="/migrate">Switching guides</a>.</p>`],
+      ['Can the cookie policy be on my own site?', html`<p>Yes. Turn on the cookie policy page, then paste two lines of HTML (or the WordPress shortcode <code>[gladnod_cookie_policy]</code>) into your own page. <a href="/cookie-policy-embed">How it works</a>.</p>`],
       ['How many sites can I add?', html`<p>${billingOn(env) ? 'One on the free plan, up to 49 on Per site and up to 50 on Agency. ' : `During the beta, up to ${BETA.sites} sites per account. `}Write to us if you need more, for example as an agency.</p>`],
     ],
   },
@@ -369,6 +372,14 @@ ${ctaBand()}`);
 
 /** Newest first. Add an entry when a user-visible change ships. */
 export const CHANGELOG: { date: string; iso: string; title: string; items: string[] }[] = [
+  {
+    date: '17 December 2026', iso: '2026-12-17', title: 'Your cookie policy inside your own page, and switching guides',
+    items: [
+      'Show the cookie policy Gladnod builds inside a page of your own site: copy two lines from the Cookies tab, or use the new [gladnod_cookie_policy] shortcode in the WordPress plugin 0.3.0. It takes your page’s language and fonts and updates itself.',
+      'Step-by-step guides for switching from Cookiebot, CookieYes, Complianz and iubenda: what moves, what doesn’t, how their categories map, and where to export their consent records.',
+      'A free converter on those guides rewrites tags held back by Cookiebot, CookieYes, Complianz or iubenda into Gladnod’s markup, in your browser.',
+    ],
+  },
   {
     date: '17 December 2026', iso: '2026-12-17', title: 'Free cookie scanner and Consent Mode checker for any site',
     items: [
