@@ -895,3 +895,12 @@ table.admin-mail td { vertical-align: top; }
 .prose a.tool-card:hover { background: var(--butter); }
 .tool-card span { color: var(--ink-2); font-size: .95rem; }
 .prose h1 code { background: var(--butter); padding: 0 .2em; font-size: .85em; }
+
+/* Switching guides (/migrate): steps and the markup converter. */
+.prose .steps-list > li { margin-bottom: 14px; }
+.prose .steps-list h3 { margin: .2em 0 .3em; font-size: 1.1em; }
+.prose .migrate-tool { border: 2px solid var(--ink); border-radius: 18px; padding: 20px 22px; margin: 32px 0; background: #FFFDF3; }
+.prose .migrate-tool h2 { margin-top: 0; }
+.prose .migrate-tool textarea { width: 100%; font: 13px/1.5 var(--mono); }
+.prose .migrate-tool #conv-warn:empty { display: none; }
+.prose td code { word-break: break-word; }
