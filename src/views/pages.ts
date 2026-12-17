@@ -5,7 +5,7 @@ import { FAQ, TICK, betaSection, pricingSection } from './marketing';
 import { GUIDES } from './guides';
 import { BETA, FOUNDING_SEATS, PLANS, billingOn } from '../lib/plans';
 import { LEGAL } from '../legal/config';
-import { breadcrumbs, faqPage, organization } from '../lib/seo';
+import { CONTENT_UPDATED, breadcrumbs, faqPage, organization } from '../lib/seo';
 
 /**
  * The marketing site's own pages: features, pricing, integrations, about, security, FAQ,
@@ -287,6 +287,23 @@ ${head('A small banner company with one rule.', 'Saying no should be as easy as 
     <li>${TICK}<div><h3>Plain words</h3><p>Short texts for visitors, honest claims for customers. If we don’t do something yet, we say so.</p></div></li>
     <li>${TICK}<div><h3>Built in public</h3><p>Every change goes into the <a href="/changelog">changelog</a>.</p></div></li>
   </ul>
+</div></section>
+<section class="section" aria-labelledby="glance-h"><div class="wrap split">
+  <div><h2 id="glance-h">Gladnod at a glance.</h2><p class="muted">The plain facts, in one place. Checked ${new Date(`${CONTENT_UPDATED}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}.</p></div>
+  <dl class="facts">
+    <dt>What it is</dt><dd>A cookie consent banner (consent management platform, CMP) with a cookie scanner, consent log and cookie policy page</dd>
+    <dt>Made by</dt><dd>${LEGAL.companyName}, Czech Republic</dd>
+    <dt>Launched</dt><dd>December 2026, as a public beta</dd>
+    <dt>Price</dt><dd>${billingOn(env) ? 'Free for one site; €4 (about $4.70) a month per site; €39 (about $45) a month for up to 50 sites' : 'Free during the public beta (up to 3 sites). Planned after it: a free plan for one site, €4 (about $4.70) a month per site, €39 (about $45) for up to 50 sites'}</dd>
+    <dt>Traffic limits</dt><dd>None on the banner: no pageview, session or subpage limits</dd>
+    <dt>Laws covered</dt><dd>GDPR and ePrivacy (EU), UK GDPR and PECR, Swiss FADP, Brazil’s LGPD (opt-in), US state laws such as CCPA/CPRA (opt-out, Global Privacy Control)</dd>
+    <dt>Google</dt><dd>Consent Mode v2 built in, all four signals denied by default. Not a Google-certified CMP and no IAB TCF yet</dd>
+    <dt>Languages</dt><dd>13 banner languages, picked per visitor</dd>
+    <dt>Platforms</dt><dd>WordPress, Shopify, Webflow, Wix, Squarespace, Framer, Ghost, Joomla, Drupal, Google Tag Manager, React and Next.js, any HTML site</dd>
+    <dt>Data</dt><dd>Stored in the EU on Cloudflare; no IP addresses in the consent log</dd>
+    <dt>Best for</dt><dd>Small businesses, online shops and agencies who want a fair banner at a price that doesn’t grow with traffic</dd>
+    <dt>Not the best fit</dt><dd>Sites that need IAB TCF to show personalised AdSense or Ad Manager ads in Europe</dd>
+  </dl>
 </div></section>
 <section class="section" aria-labelledby="who-h"><div class="wrap split">
   <div><h2 id="who-h">Who’s behind it.</h2></div>
@@ -668,8 +685,8 @@ export const SITE_PAGES: Record<string, SitePage> = {
   },
   '/about': {
     title: 'About Gladnod', crumb: 'About', priority: '0.5', render: aboutPage,
-    description: 'Why we built a cookie banner with a flat price per site and an equal “Reject all”, and the company behind Gladnod.',
-    jsonLd: (env) => [{ ...organization(env), email: LEGAL.contactEmail, legalName: LEGAL.companyName, address: LEGAL.address }],
+    description: 'Gladnod at a glance: what it is, price, laws and platforms covered, who it suits, and the Czech company behind it. Why we built a fair, flat-price cookie banner.',
+    jsonLd: (env) => [{ ...organization(env), email: LEGAL.contactEmail, legalName: LEGAL.companyName, address: LEGAL.address, taxID: LEGAL.companyId }],
   },
   '/changelog': {
     title: 'Changelog', crumb: 'Changelog', priority: '0.5', render: changelogPage,
