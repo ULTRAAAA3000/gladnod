@@ -16,6 +16,7 @@
     "test:security": "node test/security.mjs",
     "test:logos": "node test/logos.mjs",
     "test:block": "node test/block.mjs",
+    "test:policy": "node test/policy.mjs",
     "test:notify": "node test/notify-logic.mjs && node test/notify.mjs",
     "wp:zip": "sh scripts/wp-zip.sh",
     "integrations:zip": "sh scripts/integrations-zip.sh",
