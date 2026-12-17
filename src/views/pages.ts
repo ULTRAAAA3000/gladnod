@@ -369,6 +369,15 @@ ${ctaBand()}`);
 /** Newest first. Add an entry when a user-visible change ships. */
 export const CHANGELOG: { date: string; iso: string; title: string; items: string[] }[] = [
   {
+    date: '17 December 2026', iso: '2026-12-17', title: 'A cookie policy page that looks like your site',
+    items: [
+      'The cookie policy page now speaks your visitors’ language: the 13 banner languages, picked from the banner setting or the browser, with a language switcher.',
+      'A summary of the cookie categories at the top, and a button that opens the cookie settings right on your site, so visitors can change or withdraw their choice in one tap.',
+      'Your banner colour and your site logo, a dark mode, a clean printout, and cookie tables that turn into cards on phones instead of scrolling sideways.',
+      'The page also says how long your site remembers a visitor’s choice.',
+    ],
+  },
+  {
     date: '17 December 2026', iso: '2026-12-17', title: 'Email delivery checks',
     items: [
       'We now keep a short log of each email we send you (type, time, delivery result, never the text or codes) for 30 days, so we can spot and fix delivery problems fast. The Privacy policy lists it.',
@@ -382,6 +391,15 @@ export const CHANGELOG: { date: string; iso: string; title: string; items: strin
       'The DPA now covers the EU Standard Contractual Clauses for transfers, US state privacy laws, breach notice within 48 hours, audits and a full list of security measures.',
       'New pages: Sub-processors, Cookie policy, Acceptable use policy and Billing and refund policy, all linked from one Legal page.',
       'The Privacy policy now has a section for the UK, California and other US states, Brazil and Canada, and a full table of how long each kind of data is kept.',
+    ],
+  },
+  {
+    date: '17 December 2026', iso: '2026-12-17', title: 'Safer tracker and embed hold-back',
+    items: [
+      'Trackers added from code with setAttributeNS or as an HTML fragment are now held until consent too.',
+      'Held scripts now start in page order after you accept, so an inline script never runs before the library it needs.',
+      'A script or embed marked with an unknown category never starts, and an embed address that is not http or https is never loaded.',
+      'Withdrawing consent now also clears cookies with wildcard names such as _ga_*, and a leftover older consent cookie can no longer hide the newest answer.',
     ],
   },
   {

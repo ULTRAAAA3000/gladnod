@@ -29,8 +29,8 @@ export const securityHeaders: MiddlewareHandler<AppEnv> = async (c, next) => {
     h.set('Referrer-Policy', 'no-referrer');
     return;
   }
-  // Site logos: owner-only images. Even if a stored file were not an image, it could run nothing.
-  if (/^\/api\/sites\/[^/]+\/logo$/.test(c.req.path) && c.req.method === 'GET') {
+  // Site logos (owner-only in the dashboard, public on the site's policy page). Even if a stored file were not an image, it could run nothing.
+  if ((/^\/api\/sites\/[^/]+\/logo$/.test(c.req.path) || /^\/policy\/[^/]+\/logo$/.test(c.req.path)) && c.req.method === 'GET') {
     h.set('Content-Security-Policy', "default-src 'none'; sandbox");
     h.set('Cross-Origin-Resource-Policy', 'same-origin');
     h.set('Content-Disposition', 'inline; filename="logo"');
