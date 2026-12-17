@@ -202,6 +202,13 @@ export const emails = {
     after: ['The code works for 15 minutes.'],
     small: `If you didn’t create a ${env.APP_NAME} account, ignore this email. Nobody can use the account without this code.`,
   }),
+  alreadyRegistered: (env: Env, name: string) => build(env, `You already have a ${env.APP_NAME} account`, 'Someone tried to sign up with this address. Sign in instead.', {
+    heading: `Hi ${greetName(name, 'there')}, you already have an account`,
+    intro: `Someone (maybe you) tried to create a ${env.APP_NAME} account with this email address. It already has one, so nothing was created or changed.`,
+    after: ['Sign in with your password. If you forgot it, choose “Forgot password” on the sign-in page.'],
+    button: { url: `${env.APP_URL.replace(/\/$/, '')}/login`, label: 'Sign in' },
+    small: 'If this wasn’t you, ignore this email. Your account is safe.',
+  }),
   welcome: (env: Env, name: string) => build(env, `Welcome to ${env.APP_NAME}`, 'Your email is confirmed. Add your first site in two minutes.', {
     heading: `Welcome aboard, ${greetName(name, 'friend')}!`,
     intro: 'Your email is confirmed. Three steps and your site has a banner that takes no for an answer:',

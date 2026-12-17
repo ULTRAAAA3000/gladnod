@@ -8,7 +8,7 @@ import { scriptsBucket } from '../lib/banner';
 const MAX_FAILS = 5;
 const LOCK_MS = 15 * 60 * 1000;
 /** Failures from all networks together before the whole account pauses (a wide, distributed attack). */
-const MAX_FAILS_ALL = 100;
+const MAX_FAILS_ALL = 300;
 /** Without Turnstile: at most this many new accounts per hour on the whole platform (protects the mail quota). */
 const SIGNUPS_PER_HOUR_NO_CAPTCHA = 30;
 /** Verification codes: sends and wrong guesses per account per day. */
@@ -93,8 +93,17 @@ auth.post('/signup', strict, async (c) => {
   if (pwErr) errors.password = pwErr;
   if (b.terms !== true) errors.terms = 'Accept the terms to continue.';
   if (Object.keys(errors).length) return c.json({ error: 'Check the highlighted fields.', fields: errors }, 400);
-  if (await c.env.DB.prepare('SELECT 1 FROM users WHERE email = ?').bind(email).first())
-    return c.json({ error: 'An account with this email already exists. Sign in instead.', fields: { email: 'Already registered.' } }, 409);
+  const existing = await c.env.DB.prepare('SELECT id, name FROM users WHERE email = ? AND disabled = 0').bind(email).first<{ id: string; name: string }>();
+  if (existing || await c.env.DB.prepare('SELECT 1 FROM users WHERE email = ?').bind(email).first()) {
+    // With mail working the answer is the same as for a new address, so the form can't be used to find out who has
+    // an account; the owner gets a mail instead (at most one per 2 minutes). Without mail there is nobody to tell.
+    if (!mailReady(c.env)) return c.json({ error: 'An account with this email already exists. Sign in instead.', fields: { email: 'Already registered.' } }, 409);
+    if (existing && !(await c.env.DB.prepare(`SELECT 1 FROM audit_log WHERE user_id = ? AND action = 'signup.existing_mail' AND created_at > ?`).bind(existing.id, now() - RESET_GAP).first())) {
+      await audit(c.env, existing.id, 'signup.existing_mail');
+      c.executionCtx.waitUntil(sendMail(c.env, email, emails.alreadyRegistered(c.env, existing.name), { kind: 'code', userId: existing.id }));
+    }
+    return c.json({ ok: true, verify: true });
+  }
   const id = randomId();
   const salt = randomId();
   const src = typeof b.src === 'string' ? b.src.toLowerCase().replace(/[^a-z0-9._:-]/g, '').slice(0, 60) || null : null;
