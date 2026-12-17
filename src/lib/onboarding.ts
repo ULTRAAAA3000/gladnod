@@ -1,7 +1,7 @@
 import type { Env } from '../env';
 import { build, greetName, mailReady, sendMail } from './mail';
 import { addNotice, unsubscribeHeaders, unsubscribeUrl, type NoticeKind } from './notify';
-import { PLUGIN_PLATFORMS, platformOf } from './platform';
+import { PLATFORM_NAMES, PLUGIN_PLATFORMS, platformOf } from './platform';
 import { DAY, now } from './util';
 
 /**
@@ -13,7 +13,7 @@ const WINDOW = 30 * DAY;
 const GAP = 2 * DAY;
 const MAX_USERS = 100;
 const MAX_MAILS = 40;
-const PF_NAMES: Record<string, string> = { wordpress: 'WordPress', joomla: 'Joomla', drupal: 'Drupal' };
+const PF_NAMES = PLATFORM_NAMES;
 
 interface U { id: string; email: string; name: string; notify_tips: number; created_at: number }
 interface S { id: string; name: string; domain: string; created_at: number; last_seen_at: number | null; check_ok: number | null; platform: string | null; detected_pf: string | null; config: string; policy_on: number }

@@ -369,6 +369,14 @@ ${ctaBand()}`);
 /** Newest first. Add an entry when a user-visible change ships. */
 export const CHANGELOG: { date: string; iso: string; title: string; items: string[] }[] = [
   {
+    date: '17 December 2026', iso: '2026-12-17', title: 'Install steps for the platform your site runs on',
+    items: [
+      'Gladnod now recognises more than 30 platforms, from WordPress, Shopify, Wix and Squarespace to PrestaShop, Magento, Tilda, Next.js and static site generators, and the install page shows the exact place to paste the snippet, or our plugin on WordPress, Joomla and Drupal.',
+      'Sites behind bot protection are recognised too: we also look at where the domain points and, when needed, open the page in a real browser.',
+      'When we still can’t tell, you pick your platform in one click and get its steps. Picked the wrong one? Change it any time.',
+    ],
+  },
+  {
     date: '17 December 2026', iso: '2026-12-17', title: 'Video placeholders, your own CSS, Google’s ads line and a no-banner option',
     items: [
       'Held embeds (iframes with data-gn-src) now show a placeholder that says where the content comes from, with a button that allows its category and loads it.',

@@ -301,6 +301,7 @@ input[type=range] { width: 100%; accent-color: var(--ink); }
 .plugin-tip h3 { margin: 0 0 6px; font-size: 1.08rem; }
 .plugin-tip p { margin: 0 0 12px; }
 .plugin-tip .row-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.plugin-tip select { width: auto; min-width: 170px; padding: 7px 14px; border-radius: 999px; border-color: var(--ink); font-weight: 650; font-size: .88rem; }
 .manual-note { margin-top: 10px; }
 .check-plugin { margin-top: 8px; }
 .code-box { position: relative; background: var(--ink); color: #FFF4C2; border-radius: var(--r-s); padding: 16px 120px 16px 18px; font: 14px/1.5 var(--mono); overflow-x: auto; white-space: pre; }
