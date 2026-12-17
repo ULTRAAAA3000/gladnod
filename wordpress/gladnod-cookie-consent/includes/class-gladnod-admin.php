@@ -69,6 +69,7 @@ class Gladnod_Admin {
 			'site_key'    => $old['site_key'],
 			'server'      => $old['server'],
 			'autoblock'   => empty( $input['autoblock'] ) ? 0 : 1,
+			'embeds'      => empty( $input['embeds'] ) ? 0 : 1,
 			'consent_api' => empty( $input['consent_api'] ) ? 0 : 1,
 		);
 		// WordPress can run this callback a second time on already clean values.
@@ -177,6 +178,11 @@ class Gladnod_Admin {
 							<?php esc_html_e( 'Wait for consent before loading scripts that plugins add for Meta Pixel, LinkedIn, TikTok, Pinterest, X, Microsoft Ads, HubSpot, Hotjar, Clarity and similar services.', 'gladnod-cookie-consent' ); ?></label>
 							<p class="description"><?php esc_html_e( 'Google tags are left on: they follow Google Consent Mode v2, which the banner sets. Scripts pasted into your theme need the data-gn attribute described in the install guide.', 'gladnod-cookie-consent' ); ?>
 							<a href="<?php echo esc_url( Gladnod_Settings::default_server() . '/docs#block' ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Install guide', 'gladnod-cookie-consent' ); ?></a></p></td>
+					</tr>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Hold video and map embeds', 'gladnod-cookie-consent' ); ?></th>
+						<td><label><input type="checkbox" name="<?php echo esc_attr( Gladnod_Settings::OPTION ); ?>[embeds]" value="1" <?php checked( ! empty( $opts['embeds'] ) ); ?>>
+							<?php esc_html_e( 'YouTube and Vimeo videos and Google Maps in your posts and pages show a placeholder with an Allow button until the visitor agrees to their cookies.', 'gladnod-cookie-consent' ); ?></label></td>
 					</tr>
 					<tr>
 						<th scope="row"><?php esc_html_e( 'WP Consent API', 'gladnod-cookie-consent' ); ?></th>

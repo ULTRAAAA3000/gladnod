@@ -55,6 +55,7 @@ const FEATURE_GROUPS: { id: string; tab: string; title: string; intro: string; i
       ['13 languages, picked per visitor', 'English, German, French, Spanish, Italian, Dutch, Polish, Czech, Portuguese, Swedish, Danish, Ukrainian and Russian. You can rewrite any text.'],
       ['A way to change your mind', 'A small round button stays in the corner after the answer. Or put a “Cookie settings” link anywhere with one attribute.'],
       ['Sealed off from your CSS', 'The banner draws itself in a shadow DOM, so your theme can’t break it and it can’t break your theme.'],
+      ['Your own CSS', 'Restyle the banner to match your brand: paste your CSS in the designer and it applies to the banner only, with a live preview.'],
       ['Keyboard and screen reader friendly', 'Real buttons, visible focus, a labelled dialog and no motion when the visitor asks for reduced motion.'],
     ],
   },
@@ -62,9 +63,10 @@ const FEATURE_GROUPS: { id: string; tab: string; title: string; intro: string; i
     id: 'blocking', tab: 'Blocking', title: 'Trackers wait for a yes', intro: 'Nothing optional runs before the visitor allows it. You decide which category each script belongs to.',
     items: [
       ['Script and iframe blocking', 'Mark a script with data-gn and type text/plain. Gladnod turns it on only when its category is allowed.'],
-      ['Embeds stay quiet', 'YouTube, maps and other iframes load from data-gn-src once their category is allowed.'],
+      ['Known trackers held automatically (beta)', 'One switch holds back Meta Pixel, Hotjar, Microsoft Clarity, Microsoft Ads, LinkedIn, TikTok, Pinterest and X until the visitor allows them, with no changes to your code.'],
+      ['Embeds wait behind a placeholder', 'YouTube, Vimeo, maps and other iframes marked with data-gn-src show a placeholder that says where they come from, with a button that allows them and loads them. The WordPress plugin does this on its own for videos and maps in your posts.'],
       ['Clean take-backs', 'When a visitor withdraws a category, Gladnod deletes its known cookies and reloads the page so the scripts stop.'],
-      ['WordPress tracker capture', 'The WordPress plugin holds back trackers that other plugins add, such as Meta Pixel, Hotjar and Clarity.'],
+      ['WordPress tracker capture', 'The WordPress plugin holds back trackers that other plugins add, such as Meta Pixel, Hotjar, Clarity, HubSpot and Yandex Metrica.'],
     ],
   },
   {
@@ -73,7 +75,8 @@ const FEATURE_GROUPS: { id: string; tab: string; title: string; intro: string; i
       ['Google Consent Mode v2', 'All four signals (ad_storage, ad_user_data, ad_personalization, analytics_storage) default to denied and update on the answer.'],
       ['Google Tag Manager template', 'Use the Gladnod template in GTM, or fire your own tags on the gladnod_consent event.'],
       ['Global Privacy Control', 'A GPC signal switches marketing off on its own, and the log records that it did.'],
-      ['EU and US modes', 'Opt-in for Europe and Brazil, a lighter opt-out notice for the US and elsewhere, or automatic by the visitor’s time zone.'],
+      ['Rules by region', 'Opt-in for Europe and Brazil, a lighter opt-out notice for the US, or automatic by the visitor’s time zone. In automatic mode you can show no banner at all outside Europe, Brazil and the Americas.'],
+      ['Google’s ads disclosure', 'One switch adds the line Google’s consent check looks for: that data goes to Google for ads, with a link to how Google uses it.'],
       ['WP Consent API', 'On WordPress, the visitor’s choice is passed on, so WooCommerce and Site Kit follow it.'],
     ],
   },
@@ -83,22 +86,24 @@ const FEATURE_GROUPS: { id: string; tab: string; title: string; intro: string; i
       ['Consent log', 'Time, categories, mode, language, banner version and page for every answer. Search it by consent ID.'],
       ['No IP addresses', 'Each visitor gets a random consent ID in their own cookie. We keep the country and browser family, nothing more.'],
       ['CSV export', 'Download the log as a spreadsheet, for your records or an auditor.'],
-      ['Live stats', 'See how visitors answer on each site, so you know how the banner is doing.'],
+      ['Consent rate and reports', 'See the share of visitors who accept, by day, country and device, with a weekly summary and a printable PDF report.'],
     ],
   },
   {
     id: 'scanner', tab: 'Scanner', title: 'A scanner that knows the usual suspects', intro: 'Find out what your pages load before a regulator does.',
     items: [
-      ['Finds 40+ known services', 'Google Analytics, Meta Pixel, Hotjar, TikTok, LinkedIn and more, with their cookies sorted into categories.'],
+      ['Finds 40+ known services', 'Google Analytics, Meta Pixel, Hotjar, TikTok, LinkedIn and more, with their cookies, purposes and lifetimes sorted into categories.'],
+      ['Weekly rescans and alerts', 'Live sites are scanned again every week. When a new tracking service shows up, you get a notice and, if you like, an email.'],
       ['Learns from real visits', 'Cookies seen on your live site show up in the dashboard, so the list stays current.'],
-      ['Cookie list for your policy', 'Add one element to your cookie policy page and Gladnod fills it with a table in the visitor’s language.'],
+      ['Cookie policy page, written for you', 'One switch publishes a cookie policy for your visitors, built from your cookie list and last scan: every cookie with its provider, purpose and duration. It updates itself.'],
+      ['Cookie list for your own policy', 'Prefer your own page? Add one element and Gladnod fills it with a table in the visitor’s language.'],
     ],
   },
   {
     id: 'speed', tab: 'Speed', title: 'Light on your site, light on our servers', intro: 'Why we can charge a flat price per site.',
     items: [
       ['Served from Cloudflare’s network', 'Your banner script is cached close to your visitors. A page view doesn’t wait for our database.'],
-      ['One small script', 'About 15 KB compressed, loaded once and cached.'],
+      ['One small script', 'About 21 KB compressed, loaded once and cached.'],
       ['Works with strict security policies', 'Sites with a Content Security Policy only need to allow one host. Trusted Types sites work too.'],
     ],
   },
@@ -119,7 +124,9 @@ ${FEATURE_GROUPS.map((g, i) => html`<section class="section ${i % 2 ? 'yolk' : '
   <h2 id="not-h">What Gladnod doesn’t do yet.</h2>
   <p class="intro">So you can decide before you sign up.</p>
   <ul class="plain-list">
-    <li><b>IAB TCF v2.2.</b> If you run Google AdSense or Ad Manager in the EU, you need a TCF-certified banner. We plan to add it once Gladnod is bigger.</li>
+    <li><b>IAB TCF v2.2.</b> To show personalised Google AdSense, Ad Manager or AdMob ads to visitors in the EU, UK or Switzerland, you need a Google-certified banner with TCF. Google Ads advertisers and Analytics users don’t: Consent Mode v2 is what Google checks for them. We plan TCF once Gladnod is bigger.</li>
+    <li><b>A privacy policy generator.</b> We write your cookie policy page from the scan, but not your full privacy policy.</li>
+    <li><b>A/B tests of the banner.</b> You see your consent rate, but you can’t split-test banner versions yet.</li>
     <li><b>A public cookie checker.</b> The scanner works inside the dashboard today; a free checker for any address is planned.</li>
     <li><b>Legal advice.</b> Gladnod is a tool. You still choose the categories and texts that fit your site.</li>
   </ul>
@@ -368,6 +375,16 @@ export const CHANGELOG: { date: string; iso: string; title: string; items: strin
       'The DPA now covers the EU Standard Contractual Clauses for transfers, US state privacy laws, breach notice within 48 hours, audits and a full list of security measures.',
       'New pages: Sub-processors, Cookie policy, Acceptable use policy and Billing and refund policy, all linked from one Legal page.',
       'The Privacy policy now has a section for the UK, California and other US states, Brazil and Canada, and a full table of how long each kind of data is kept.',
+    ],
+  },
+  {
+    date: '17 December 2026', iso: '2026-12-17', title: 'Video placeholders, your own CSS, Google’s ads line and a no-banner option',
+    items: [
+      'Held embeds (iframes with data-gn-src) now show a placeholder that says where the content comes from, with a button that allows its category and loads it.',
+      'WordPress plugin 0.2.0: YouTube and Vimeo videos and Google Maps in posts and pages wait behind that placeholder on their own.',
+      'Your own CSS: restyle the banner in the designer. It applies to the banner only, never to your page.',
+      'A switch that adds the line Google’s consent check looks for: data goes to Google for ads, with a link to how Google uses it.',
+      'Automatic mode can now show no banner outside Europe, Brazil and the Americas.',
     ],
   },
   {
