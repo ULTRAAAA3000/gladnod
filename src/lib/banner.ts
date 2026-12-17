@@ -21,6 +21,12 @@ export interface BannerConfig {
   gcm: boolean;
   gpc: boolean;
   block: boolean;
+  /** First layer says data is shared with Google for ads, with a link to Google's page (Google's EU user consent policy). */
+  google: boolean;
+  /** Automatic mode outside Europe and Brazil: 'notice' = opt-out notice everywhere; 'none' = no banner outside the Americas. */
+  elsewhere: 'notice' | 'none';
+  /** The site's own CSS for the banner, applied inside its shadow root. */
+  css: string;
   reopen: boolean;
   icon: boolean;
   expiryDays: number;
@@ -28,11 +34,22 @@ export interface BannerConfig {
 
 export const DEFAULT_CONFIG: BannerConfig = {
   mode: 'optin', layout: 'box', position: 'left', theme: 'light', accent: '#1D1A5C', radius: 16, lang: 'auto', texts: {},
-  categories: { preferences: true, analytics: true, marketing: true }, policyUrl: '', gcm: true, gpc: true, block: false, reopen: true, icon: true, expiryDays: 182,
+  categories: { preferences: true, analytics: true, marketing: true }, policyUrl: '', gcm: true, gpc: true, block: false, google: false, elsewhere: 'notice', css: '', reopen: true, icon: true, expiryDays: 182,
 };
 
 const pick = <T extends string>(v: unknown, allowed: readonly T[], d: T): T => (allowed.includes(v as T) ? (v as T) : d);
 const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
+
+export const CSS_MAX = 8000;
+/**
+ * The owner's custom CSS. It only ever lives inside the banner's shadow root, so it cannot restyle the host page.
+ * @import is dropped (it would load other files on every page view), and so is anything that could end the
+ * stylesheet in an HTML context.
+ */
+export function sanitizeCss(v: unknown): string {
+  if (typeof v !== 'string') return '';
+  return v.replace(/\r\n?/g, '\n').replace(/@import[^;]*;?/gi, '').replace(/<\/?(style|script)/gi, '').trim().slice(0, CSS_MAX);
+}
 
 /** Validate untrusted config from the dashboard; anything unknown falls back to defaults. */
 export function sanitizeConfig(input: any): BannerConfig {
@@ -67,6 +84,9 @@ export function sanitizeConfig(input: any): BannerConfig {
     gcm: bool(i.gcm, d.gcm),
     gpc: bool(i.gpc, d.gpc),
     block: bool(i.block, d.block),
+    google: bool(i.google, d.google),
+    elsewhere: pick(i.elsewhere, ['notice', 'none'] as const, d.elsewhere),
+    css: sanitizeCss(i.css),
     reopen: bool(i.reopen, d.reopen),
     icon: bool(i.icon, d.icon),
     expiryDays: Number.isFinite(Number(i.expiryDays)) ? Math.max(30, Math.min(395, Math.round(Number(i.expiryDays)))) : d.expiryDays,

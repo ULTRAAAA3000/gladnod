@@ -22,6 +22,9 @@ class Gladnod_Frontend {
 		// The banner must run before any other tag so Google Consent Mode defaults are set first.
 		add_action( 'wp_head', array( __CLASS__, 'print_banner' ), -1000 );
 		add_filter( 'script_loader_tag', array( __CLASS__, 'hold_trackers' ), 20, 3 );
+		add_filter( 'embed_oembed_html', array( __CLASS__, 'hold_embeds' ), 20 );
+		add_filter( 'the_content', array( __CLASS__, 'hold_embeds' ), 20 );
+		add_filter( 'widget_text_content', array( __CLASS__, 'hold_embeds' ), 20 );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue_consent_bridge' ), 20 );
 		add_shortcode( 'gladnod_settings', array( __CLASS__, 'shortcode_settings' ) );
 		add_shortcode( 'gladnod_cookie_list', array( __CLASS__, 'shortcode_cookie_list' ) );
@@ -136,6 +139,62 @@ class Gladnod_Frontend {
 				return '<script type="text/plain" data-gn="' . esc_attr( $category ) . '"' . $keep . $attrs . '>';
 			},
 			$tag
+		);
+	}
+
+	/**
+	 * Embed hosts and the Gladnod category that must allow them.
+	 *
+	 * @return array<string,string> Host and path fragment => category.
+	 */
+	public static function embed_patterns() {
+		$patterns = array(
+			'youtube.com/embed/'          => 'marketing',
+			'youtube-nocookie.com/embed/' => 'marketing',
+			'player.vimeo.com/video/'     => 'analytics',
+			'google.com/maps/embed'       => 'preferences',
+			'maps.google.com/maps'        => 'preferences',
+		);
+		/**
+		 * Filters the iframes that Gladnod holds back until the visitor allows their category.
+		 *
+		 * @param array<string,string> $patterns Fragment of the iframe URL => preferences, analytics or marketing.
+		 */
+		return (array) apply_filters( 'gladnod_embed_patterns', $patterns );
+	}
+
+	/**
+	 * Move src to data-gn-src on known video and map iframes, so they load only after consent.
+	 * The banner shows a placeholder with an Allow button in their place.
+	 *
+	 * @param string $html Post content or embed HTML.
+	 * @return string
+	 */
+	public static function hold_embeds( $html ) {
+		if ( ! is_string( $html ) || false === stripos( $html, '<iframe' ) || is_admin() || is_feed() || ( function_exists( 'wp_is_json_request' ) && wp_is_json_request() ) ) {
+			return $html;
+		}
+		$opts = Gladnod_Settings::get();
+		if ( empty( $opts['embeds'] ) || ! Gladnod_Settings::script_url() ) {
+			return $html;
+		}
+		$patterns = self::embed_patterns();
+		return (string) preg_replace_callback(
+			'/<iframe\b([^>]*)>/i',
+			static function ( $m ) use ( $patterns ) {
+				$attrs = $m[1];
+				if ( preg_match( '/\sdata-gn(-src|-allow)?(=|\s|$)/i', $attrs ) || ! preg_match( '/\ssrc=([\'"])([^\'"]+)\1/i', $attrs, $src ) ) {
+					return $m[0];
+				}
+				foreach ( $patterns as $fragment => $cat ) {
+					if ( false !== stripos( $src[2], $fragment ) && in_array( $cat, array( 'preferences', 'analytics', 'marketing' ), true ) ) {
+						$attrs = str_replace( $src[0], ' data-gn-src=' . $src[1] . $src[2] . $src[1], $attrs );
+						return '<iframe data-gn="' . esc_attr( $cat ) . '"' . $attrs . '>';
+					}
+				}
+				return $m[0];
+			},
+			$html
 		);
 	}
 

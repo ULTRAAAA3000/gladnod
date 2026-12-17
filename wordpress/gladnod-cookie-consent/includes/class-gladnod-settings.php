@@ -26,6 +26,7 @@ class Gladnod_Settings {
 			'site_key'    => '',
 			'server'      => '',
 			'autoblock'   => 1,
+			'embeds'      => 1,
 			'consent_api' => 1,
 		);
 	}
