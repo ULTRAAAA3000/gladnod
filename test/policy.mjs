@@ -1,9 +1,11 @@
 // Cookie policy page (/policy/<key>) against a running `wrangler dev` (default http://localhost:8787).
 // Signs up, adds a site, adds cookies, publishes the page, then checks: language choice (?lang, banner language,
 // Accept-Language), escaping, the site's accent stylesheet, no logo -> letter, phones without sideways scrolling,
-// dark mode, the "Open cookie settings" link opening the banner's settings on the site, and 404 when the page is off.
+// dark mode, the "Open cookie settings" link opening the banner's settings on the site, 404 when the page is off
+// or the account is disabled, and that names reported by browsers (anyone can send them) stay off the page until sorted.
 // Run: npm run dev, then npm run test:policy   (SHOTS_DIR=<dir> saves screenshots)
 import { createRequire } from 'module';
+import { execFileSync } from 'child_process';
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
 
@@ -45,6 +47,10 @@ try {
     { name: '_fbp', category: 'marketing', vendor: 'Meta Pixel', purpose: 'Tracks visits for Facebook and Instagram ads', duration: '3 months' },
     { name: 'a_really_long_cookie_name_without_breaks_1234567890', category: 'necessary', vendor: '', purpose: 'Keeps the cart', duration: 'Session' },
   ]) assert((await api(`/api/sites/${siteId}/cookies`, 'PUT', c)).status === 200, `cookie ${c.name}`);
+  assert((await api(`/api/sites/${siteId}/cookies`, 'PUT', { name: '<b>bold</b>', category: 'preferences', vendor: '<i>v</i>', purpose: '<script>alert(1)</script>', duration: '1 day' })).status === 200, 'markup cookie');
+  // Anyone with the public key can report cookie names (forged beacon, no Origin, hn = the site).
+  const forged = await fetch(`${BASE}/api/v1/consent`, { method: 'POST', body: JSON.stringify({ k: key, id: 'x'.repeat(24), o: 1, hn: DOMAIN, ck: ['visit-spam-example-com', '_ga'] }) });
+  assert(forged.status === 204, `forged report accepted by the beacon (${forged.status})`);
   const cfg = (await api(`/api/sites/${siteId}`)).json;
   const config = cfg.config || cfg.site?.config;
   assert((await api(`/api/sites/${siteId}/banner`, 'PUT', { config: { ...config, accent: '#2F6B4F', lang: 'auto' } })).status === 200, 'banner published');
@@ -64,6 +70,8 @@ try {
   assert(en.includes('<html lang="en">'), 'bad lang falls back to English');
   assert(!en.includes('<b>Ltd</b>') && en.includes('Fern &lt;b&gt;Ltd&lt;/b&gt;') && en.includes('Fern &amp; &lt;Co&gt;'), 'owner text is escaped');
   assert(en.includes(`href="https://${DOMAIN}/#gladnod-settings"`), 'settings link to the site');
+  assert(!en.includes('<b>bold</b>') && en.includes('&lt;b&gt;bold&lt;/b&gt;') && !en.includes('<script>alert') && !en.includes('<i>v</i>'), 'cookie fields escaped');
+  assert(!en.includes('visit-spam-example-com'), 'unclassified browser-reported names are not public');
   ok('language choice, escaping, settings link');
 
   const css = await fetch(`${BASE}/policy/theme/2F6B4F.css`);
@@ -76,7 +84,7 @@ try {
 
   await a.goto(`${BASE}/policy/${key}`);
   await a.waitForSelector('.pp-letter');
-  assert(await a.locator('.pp-glance li').count() === 3, 'three categories at a glance');
+  assert(await a.locator('.pp-glance li').count() === 4, 'four categories at a glance');
   const btnBg = await a.locator('.pp-choice .pp-btn').evaluate((e) => getComputedStyle(e).backgroundColor);
   assert(btnBg === 'rgb(47, 107, 79)', `button uses the banner accent (${btnBg})`);
   if (SHOTS) await a.screenshot({ path: `${SHOTS}/policy-desktop.png`, fullPage: true });
@@ -103,6 +111,10 @@ try {
   ok('#gladnod-settings opens the banner settings on the site');
   await v.close();
 
+  // A disabled account's page goes away (abuse takedown).
+  execFileSync('npx', ['wrangler', 'd1', 'execute', 'gladnod', '--local', '--command', `UPDATE users SET disabled = 1 WHERE email = 'policy-${stamp}@example.com'`], { stdio: 'ignore' });
+  assert((await fetch(`${BASE}/policy/${key}`)).status === 404, 'disabled account -> 404');
+  execFileSync('npx', ['wrangler', 'd1', 'execute', 'gladnod', '--local', '--command', `UPDATE users SET disabled = 0 WHERE email = 'policy-${stamp}@example.com'`], { stdio: 'ignore' });
   await api(`/api/sites/${siteId}/policy`, 'PUT', { on: false });
   assert((await fetch(`${BASE}/policy/${key}`)).status === 404, 'off again');
   await api(`/api/sites/${siteId}`, 'DELETE');

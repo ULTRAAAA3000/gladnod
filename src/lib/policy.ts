@@ -66,7 +66,7 @@ export function policyThemeCss(hexParam: string): string | null {
 
 export async function policyLogo(env: Env, key: string): Promise<R2ObjectBody | null> {
   if (!KEY_RE.test(key)) return null;
-  const s = await env.DB.prepare('SELECT id, logo_at, icon_at, icon_ok FROM sites WHERE key = ? AND policy_on = 1').bind(key).first<{ id: string; logo_at: number | null; icon_at: number | null; icon_ok: number }>();
+  const s = await env.DB.prepare('SELECT s.id, s.logo_at, s.icon_at, s.icon_ok FROM sites s JOIN users u ON u.id = s.user_id WHERE s.key = ? AND s.policy_on = 1 AND u.disabled = 0').bind(key).first<{ id: string; logo_at: number | null; icon_at: number | null; icon_ok: number }>();
   if (!s) return null;
   // Only images already stored: a public page never makes the Worker fetch anything.
   if (s.logo_at) { const o = await env.FILES.get(`logos/${s.id}/custom`); if (o) return o; }
@@ -82,10 +82,12 @@ interface Row { name: string; category: string; vendor: string | null; purpose: 
 
 export async function policyPage(env: Env, key: string, opts: { lang?: string; acceptLanguage?: string } = {}) {
   if (!KEY_RE.test(key)) return null;
-  const s = await env.DB.prepare('SELECT s.id, s.name, s.domain, s.config, s.policy_company, s.policy_email, s.user_id, s.published_at, s.logo_at, s.icon_at, s.icon_ok FROM sites s WHERE s.key = ? AND s.policy_on = 1').bind(key).first<any>();
+  const s = await env.DB.prepare('SELECT s.id, s.name, s.domain, s.config, s.policy_company, s.policy_email, s.user_id, s.published_at, s.logo_at, s.icon_at, s.icon_ok FROM sites s JOIN users u ON u.id = s.user_id WHERE s.key = ? AND s.policy_on = 1 AND u.disabled = 0').bind(key).first<any>();
   if (!s) return null;
   const [cookies, scan, owner] = await env.DB.batch([
-    env.DB.prepare('SELECT name, category, vendor, purpose, duration, last_seen FROM cookies WHERE site_id = ? ORDER BY name LIMIT 300').bind(s.id),
+    // Unclassified names reported by visitors' browsers are left out until the owner sorts them: anyone holding the
+    // public site key can send such names, and this page is public. The dashboard still lists them.
+    env.DB.prepare(`SELECT name, category, vendor, purpose, duration, last_seen FROM cookies WHERE site_id = ? AND NOT (source = 'browser' AND category = 'unknown') ORDER BY name LIMIT 300`).bind(s.id),
     env.DB.prepare(`SELECT finished_at, result FROM scans WHERE site_id = ? AND status = 'done' ORDER BY started_at DESC LIMIT 1`).bind(s.id),
     env.DB.prepare('SELECT plan FROM users WHERE id = ?').bind(s.user_id),
   ]);
