@@ -353,10 +353,32 @@ export function billingPage(env: Env, user: SessionUser) {
 
 export function notificationsPage(env: Env, user: SessionUser) {
   return appShell(env, user, 'notifications', 'Notifications', html`
-<div class="page-head"><div><h1>Notifications</h1><p class="sub">Your weekly summary and anything worth a look on your sites. <a href="/app/account">Choose which ones also reach your inbox</a>.</p></div></div>
-<div id="feed" class="feed" aria-live="polite"></div>
-<div id="feed-empty" class="empty" hidden>
-  ${face()}<h2>All quiet.</h2><p class="muted">Your weekly summary shows up here once a week, along with news about new trackers and reminders while you set up.</p>
+<div class="page-head"><div><h1>Notifications</h1><p class="sub">Your weekly summary and anything worth a look on your sites. Everything lands here first; tick a box to get a copy by email too.</p></div></div>
+<div class="nf-layout">
+  <div class="nf-main">
+    <div id="feed" class="feed" aria-live="polite"></div>
+    <section id="feed-empty" class="nf-empty" hidden aria-labelledby="nf-empty-h">
+      <div class="nf-hero">
+        ${face()}
+        <div><h2 id="nf-empty-h">All quiet.</h2><p class="muted">Nothing needs you right now. Here is what will show up on this page.</p></div>
+      </div>
+      <ul class="nf-kinds">
+        <li class="nf-kind"><span class="nf-ico" aria-hidden="true">1</span><div><h3>Weekly summary</h3><p>Once a week: answers, consent rate per site, and anything that needs a look.</p></div></li>
+        <li class="nf-kind"><span class="nf-ico" aria-hidden="true">2</span><div><h3>New trackers</h3><p>When we find a new tracker on one of your sites, so you can put it in the right category.</p></div></li>
+        <li class="nf-kind"><span class="nf-ico" aria-hidden="true">3</span><div><h3>Banner not showing</h3><p>If a banner stops appearing on a site, with a link to the fix.</p></div></li>
+        <li class="nf-kind"><span class="nf-ico" aria-hidden="true">4</span><div><h3>Setup reminders</h3><p>A few short nudges while you get your first site running. They stop on their own.</p></div></li>
+      </ul>
+      <p class="nf-go"><a class="btn btn-primary" href="/app">Go to your sites</a></p>
+    </section>
+  </div>
+  <aside class="nf-side panel" aria-labelledby="nf-mail-h">
+    <h2 id="nf-mail-h">Also by email</h2>
+    <p class="small muted">Off means it only shows here.</p>
+    <label class="nf-switch"><input type="checkbox" id="weekly-email"><span class="nf-track" aria-hidden="true"></span><span class="nf-lab"><b>Weekly summary</b><small>Answers and consent rate</small></span></label>
+    <label class="nf-switch"><input type="checkbox" id="alerts-email"><span class="nf-track" aria-hidden="true"></span><span class="nf-lab"><b>Alerts</b><small>New trackers, banner problems</small></span></label>
+    <label class="nf-switch"><input type="checkbox" id="tips-email"><span class="nf-track" aria-hidden="true"></span><span class="nf-lab"><b>Setup tips</b><small>Short reminders at the start</small></span></label>
+    <p class="small muted" id="nf-note">Every email has a one-click unsubscribe. <a href="/app/account/weekly-preview" target="_blank" rel="noopener">See this week’s summary</a></p>
+  </aside>
 </div>`, ['/js/pages/notifications.js']);
 }
 
