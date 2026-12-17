@@ -27,6 +27,11 @@ export const PRIVACY: Record<string, string> = {
 const EMAIL = /^[^\s@<>"]{1,64}@[^\s@<>"]{1,200}\.[A-Za-z]{2,}$/;
 export const validPolicyEmail = (v: unknown) => typeof v === 'string' && v.length <= 120 && EMAIL.test(v);
 export const policyUrl = (env: Env, key: string) => `${env.APP_URL.replace(/\/$/, '')}/policy/${key}`;
+/** What the owner pastes into their own cookie policy page. The link inside is what shows without JavaScript. */
+export const policyEmbedSnippet = (env: Env, key: string) => {
+  const app = env.APP_URL.replace(/\/$/, '');
+  return `<div data-gn-policy="${key}"><a href="${app}/policy/${key}">Cookie policy</a></div>\n<script src="${app}/b/policy.js" async></script>`;
+};
 const KEY_RE = /^[A-Za-z0-9_-]{6,40}$/;
 /** Visitors are sent here from the policy page; the banner opens its settings when it sees it (public/b/core.js). */
 export const SETTINGS_HASH = '#gladnod-settings';
@@ -56,12 +61,8 @@ function lum(hex: string) {
 const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 /** Small stylesheet with the site's colour, at /policy/theme/<hex>.css, so the page itself needs no inline style. */
 export function policyThemeCss(hexParam: string): string | null {
-  const m = HEX.exec(hexParam);
-  if (!m) return null;
-  const hex = m[1].toUpperCase(), L = lum(hex);
-  const onWhite = contrast(L, 1) >= 4.5; // dark enough for links and text on white
-  const ink = contrast(L, 1) >= contrast(L, lum('14121F')) ? '#FFFFFF' : '#14121F'; // text on a filled accent
-  return `:root{--accent:#${hex};--accent-on-white:${onWhite ? `#${hex}` : '#1D1A5C'};--on-accent:${ink}}`;
+  const c = accentColours(hexParam);
+  return c ? `:root{--accent:${c.accent};--accent-on-white:${c.onWhite};--on-accent:${c.on}}` : null;
 }
 
 export async function policyLogo(env: Env, key: string): Promise<R2ObjectBody | null> {
@@ -80,7 +81,8 @@ const dateOf = (ms: number, lang: Lang) => {
 
 interface Row { name: string; category: string; vendor: string | null; purpose: string | null; duration: string | null; last_seen: number }
 
-export async function policyPage(env: Env, key: string, opts: { lang?: string; acceptLanguage?: string } = {}) {
+/** Everything both forms of the policy need: the page on our domain and the embed on the customer's own page. */
+async function loadPolicy(env: Env, key: string, opts: { lang?: string; acceptLanguage?: string }) {
   if (!KEY_RE.test(key)) return null;
   const s = await env.DB.prepare('SELECT s.id, s.name, s.domain, s.config, s.policy_company, s.policy_email, s.user_id, s.published_at, s.logo_at, s.icon_at, s.icon_ok FROM sites s JOIN users u ON u.id = s.user_id WHERE s.key = ? AND s.policy_on = 1 AND u.disabled = 0').bind(key).first<any>();
   if (!s) return null;
@@ -99,17 +101,80 @@ export async function policyPage(env: Env, key: string, opts: { lang?: string; a
   let vendors: { id: string; name: string; category: string }[] = [];
   try { vendors = last ? JSON.parse(last.result).vendors ?? [] : []; } catch { /* old row */ }
   vendors = vendors.filter((v) => !NOT_LISTED.has(v.id));
-  const updated = Math.max(last?.finished_at ?? 0, ...list.map((c) => c.last_seen));
+  const updated = Math.max(last?.finished_at ?? 0, ...list.map((c) => c.last_seen)) || Date.now();
   const badge = limitsFor(env, (owner.results[0] as { plan: string } | undefined)?.plan || 'free').badge;
-  const label = s.name || s.domain;
-  const who = s.policy_company || label;
-  const home = `https://${s.domain}/`;
-  const site = html`<a href="${home}">${s.domain}</a>`;
+  const label: string = s.name || s.domain;
   const catOf = (c: string): Cat => (ORDER.includes(c as Cat) ? (c as Cat) : 'unknown');
   const groups = ORDER.map((k) => [k, list.filter((c) => catOf(c.category) === k)] as const).filter(([, l]) => l.length);
-  const live = Boolean(s.published_at); // a banner that can open its settings is on the site
   const consent = cfg.mode === 'optout' ? t.consentOptout : cfg.mode === 'auto' ? t.consentAuto : t.consentOptin;
   const state = (k: Cat) => (k === 'necessary' ? t.always : k === 'unknown' ? '' : cfg.mode === 'optout' ? t.optout : cfg.mode === 'auto' ? t.auto : t.optin);
+  return {
+    s, cfg, lang, t, list, vendors, updated, badge, label, catOf, groups, consent, state,
+    who: (s.policy_company || label) as string, home: `https://${s.domain}/`, live: Boolean(s.published_at), // a banner that can open its settings is on the site
+  };
+}
+
+/* ---------- Embed: the policy drawn on the customer's own page (public/b/policy.js) ---------- */
+
+/** A run of text for the embed: plain strings, links and dates. The script turns it into DOM nodes, never HTML. */
+export type Part = string | { a: string; t: string } | { time: string; t: string };
+const parts = (s: string, vals: Record<string, Part>): Part[] => s.split(/\{(\w+)\}/).map((p, i) => (i % 2 ? (vals[p] ?? '') : p)).filter((p) => p !== '');
+
+/** The banner's accent colour, kept readable: links and text on white, and text on a filled accent. */
+export function accentColours(hexParam: string) {
+  const m = HEX.exec(hexParam);
+  if (!m) return null;
+  const hex = m[1].toUpperCase(), L = lum(hex);
+  return {
+    accent: `#${hex}`,
+    onWhite: contrast(L, 1) >= 4.5 ? `#${hex}` : '#1D1A5C',
+    on: contrast(L, 1) >= contrast(L, lum('14121F')) ? '#FFFFFF' : '#14121F',
+  };
+}
+
+/**
+ * The policy as data for the embed script. Same facts and words as the page at /policy/<key>, in the visitor's
+ * language, without our page furniture (logo header, print, language list): the customer's page has its own.
+ */
+export async function policyEmbed(env: Env, key: string, opts: { lang?: string; acceptLanguage?: string } = {}) {
+  const p = await loadPolicy(env, key, opts);
+  if (!p) return null;
+  const { s, cfg, t, lang } = p;
+  const site: Part = { a: p.home, t: s.domain };
+  return {
+    v: 1, lang, url: policyUrl(env, key), domain: s.domain, colours: accentColours(cfg.accent),
+    lede: parts(t.lede, { site }),
+    checked: parts(t.checked, { date: { time: new Date(p.updated).toISOString().slice(0, 10), t: dateOf(p.updated, lang) } }),
+    cookiesN: `${t.cookiesN}: ${p.list.length}`,
+    choice: {
+      h: t.changeH, p: `${p.consent} ${t.changeP}`,
+      btn: p.live ? t.changeBtn.replace('{site}', s.domain) : null, noBanner: p.live ? null : t.changeNoBanner,
+      items: [t.kept.replace('{site}', s.domain).replace('{days}', String(cfg.expiryDays)), ...(cfg.gpc ? [t.gpc] : []), t.browser],
+    },
+    listH: t.listH, th: t.th, none: t.none,
+    groups: p.groups.map(([k, l]) => ({
+      id: k, name: t.cat[k][0], desc: t.cat[k][1], state: p.state(k),
+      rows: l.map((c) => [c.name, c.vendor || s.domain, c.purpose || '—', c.duration || '—']),
+    })),
+    services: p.vendors.length ? {
+      h: t.servicesH, p: t.servicesP, privacy: t.privacy,
+      items: p.vendors.map((x) => ({ name: x.name, cat: p.catOf(x.category), catName: t.cat[p.catOf(x.category)][0], url: PRIVACY[x.id] || null })),
+    } : null,
+    more: [
+      { h: t.whatH, p: [t.whatP] as Part[] },
+      { h: t.whoH, p: [...parts(t.whoP, { who: p.who, site }), ...(s.policy_email ? [' ', ...parts(t.emailP, { email: { a: `mailto:${s.policy_email}`, t: s.policy_email } })] : [])] },
+      { h: t.changesH, p: [t.changesP] as Part[] },
+    ],
+    // Free plan: the same small credit as on the hosted page. On the customer's page this is a plain link to us.
+    by: p.badge ? parts(t.by, { gladnod: { a: 'https://gladnod.cc/cookie-policy-embed', t: 'Gladnod' } }) : null,
+  };
+}
+
+export async function policyPage(env: Env, key: string, opts: { lang?: string; acceptLanguage?: string } = {}) {
+  const p = await loadPolicy(env, key, opts);
+  if (!p) return null;
+  const { s, cfg, lang, t, list, vendors, updated, badge, label, who, home, groups, consent, state, catOf, live } = p;
+  const site = html`<a href="${home}">${s.domain}</a>`;
   const logo = s.logo_at || (s.icon_ok && s.icon_at) ? `/policy/${key}/logo?v=${s.logo_at || `a${s.icon_at}`}` : '';
   const self = `/policy/${key}`;
   const v = ASSET_VERSION;
@@ -138,7 +203,7 @@ export async function policyPage(env: Env, key: string, opts: { lang?: string; a
 
 <h1>${t.title}</h1>
 <p class="pp-lede">${fill(t.lede, { site })}</p>
-<p class="pp-meta"><span>${fill(t.checked, { date: html`<time datetime="${new Date(updated || Date.now()).toISOString().slice(0, 10)}">${dateOf(updated || Date.now(), lang)}</time>` })}</span><span>${t.cookiesN}: ${list.length}</span></p>
+<p class="pp-meta"><span>${fill(t.checked, { date: html`<time datetime="${new Date(updated).toISOString().slice(0, 10)}">${dateOf(updated, lang)}</time>` })}</span><span>${t.cookiesN}: ${list.length}</span></p>
 
 ${groups.length ? html`<section class="pp-glance" aria-labelledby="pp-glance-h"><h2 id="pp-glance-h" class="pp-vh">${t.glance}</h2>
 <ul>${groups.map(([k, l]) => html`<li class="pp-cat-${k}"><a href="#cat-${k}"><span class="pp-n">${l.length}</span><b>${t.cat[k][0]}</b>${state(k) ? html`<small>${state(k)}</small>` : ''}</a></li>`)}</ul></section>` : ''}

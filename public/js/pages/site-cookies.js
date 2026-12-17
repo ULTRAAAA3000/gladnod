@@ -84,6 +84,9 @@ function showPolicy(p) {
   $('#policy-copy').hidden = !p.on;
   $('#policy-copy').onclick = (e) => copyText(p.url, e.target);
   $('#policy-link').hidden = !p.on || p.linked;
+  $('#policy-embed').hidden = !p.on;
+  $('#policy-embed-code').textContent = p.embed || '';
+  $('#policy-embed-copy').onclick = (e) => copyText(p.embed || '', e.target);
   $('#policy-note').textContent = !p.on ? 'The page is off. Visitors who open its link see “not found”.' : p.linked ? 'Your banner links to this page.' : p.url;
 }
 onSubmit(policyForm, async () => {
