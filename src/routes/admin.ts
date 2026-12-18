@@ -5,6 +5,7 @@ import { DAY, dayKey, now } from '../lib/util';
 import { betaMaxSites, billingOn, siteQuota } from '../lib/plans';
 import { publishSite } from '../lib/banner';
 import { mailReady } from '../lib/mail';
+import { loadSelfChecks, mailOperator, runSelfChecks, saveSelfChecks } from '../lib/selfcheck';
 import { MAIL_LOG_KEEP_DAYS, addressHash } from '../lib/maillog';
 
 /** Platform admin for the operator (SUPERADMIN_EMAILS). */
@@ -72,6 +73,15 @@ const BAD = `('failed', 'bounced', 'complained', 'suppressed')`;
  * Email log: did mail go out, to which account, what happened. Filters: status, kind, q (an exact email
  * address: matched by its keyed hash and by the account that has it now).
  */
+admin.get('/integrations/checks', async (c) => c.json({ checks: await loadSelfChecks(c.env) }));
+
+admin.post('/integrations/checks', async (c) => {
+  const last = await c.env.DB.prepare('SELECT MAX(checked_at) AS t FROM integration_checks').first<{ t: number | null }>();
+  if (last?.t && now() - last.t < 30_000) return c.json({ checks: await loadSelfChecks(c.env) });
+  await mailOperator(c.env, await saveSelfChecks(c.env, await runSelfChecks(c.env)));
+  return c.json({ checks: await loadSelfChecks(c.env) });
+});
+
 admin.get('/mail', async (c) => {
   const db = c.env.DB;
   const t = now();

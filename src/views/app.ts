@@ -35,6 +35,11 @@ ${billingOn(env) ? '' : html`<div class="notice beta-note" id="beta-note"><p><b>
     <div class="chart-axis"><span id="ov-axis-start"></span><span>Today</span></div>
   </div>
 </section>
+<section class="panel conn-panel" id="connections" aria-labelledby="conn-h" hidden>
+  <h2 id="conn-h">How your sites are connected</h2>
+  <p class="sub">Each way of installing the banner, and whether it is still sending answers.</p>
+  <ul class="conn-list" id="conn-list"></ul>
+</section>
 <div id="sites-empty" class="empty" hidden>
   ${face()}<h2>Add your first site.</h2><p class="muted">Type the domain where the banner should appear. You can restyle the banner afterwards.</p>
 </div>
@@ -132,6 +137,7 @@ export function siteOverviewPage(env: Env, user: SessionUser, siteId: string) {
     <p class="small">Most sites don’t, and then there is nothing to do. If yours does, add <code>${new URL(env.APP_URL).origin}</code> to <code>script-src</code>. That is all the banner needs. <a href="/docs#csp">More</a></p>
   </details>
   <p class="status-line" id="live-status"><span class="dot wait"></span><span>Checking…</span></p>
+  <p class="small conn-fix" id="conn-fix" hidden></p>
 </section>
 <section class="panel install-test" id="check" aria-labelledby="check-h">
   <div class="check-head"><div><h2 id="check-h">Is the banner showing?</h2>
@@ -432,6 +438,11 @@ export function adminPage(env: Env, user: SessionUser) {
     <button class="btn btn-small" type="submit">Show</button>
   </form>
   <div class="table-wrap"><table class="data admin-mail"><thead><tr><th>When</th><th>Type</th><th>To</th><th>Account</th><th>Status</th><th>Details</th></tr></thead><tbody id="mail-rows"></tbody></table></div>
+</section>
+<section class="panel"><h2>Integration self-checks</h2>
+  <p class="sub">Every day the Worker fetches what each integration publishes: the banner core, a real site script, the update feeds and downloads, WordPress.org, npm and the GTM template repository. Two failures in a row email you once. Manual listings (Framer, Drupal.org, the GTM Gallery) can’t be polled, so customer answers tell the story for those below.</p>
+  <div class="table-wrap"><table class="data admin-self"><thead><tr><th>Integration</th><th>Status</th><th>Details</th><th>Live / this deploy</th><th>Checked</th></tr></thead><tbody id="selfchecks"></tbody></table></div>
+  <p><button class="btn btn-small btn-ink" type="button" id="selfcheck-run">Check now</button></p>
 </section>
 <section class="panel"><h2>Integrations</h2>
   <p class="sub">How each banner was installed, as the banner reports it with every answer. This is about sites, not where people came from: see “Where accounts came from” below. “Not reported yet” means the site has had no answers since this was added. Live = answers in the last 7 days; silent = published but no answers in 7 days; errors = answers refused in 7 days because the page was on a domain the site doesn’t list.</p>

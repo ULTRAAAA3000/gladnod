@@ -39,7 +39,25 @@ function renderIntegrations(d) {
   for (const p of d.problems) pr.append(h('tr', {}, h('td', {}, p.domain), h('td', {}, p.email), h('td', {}, viaName(p.via)), h('td', {}, p.rejected_host || '(no address)'), h('td', {}, relTime(p.rejected_at))));
 }
 
+const CHECK = { core: 'Banner core', script: 'Published site script', wordpress: 'WordPress plugin (WordPress.org)', npm: 'npm package', gtm: 'GTM template repository', joomla: 'Joomla update feed', drupal: 'Drupal module download', framer: 'Framer plugin', webflow: 'Webflow app keys', shopify: 'Shopify app keys' };
+function renderChecks(rows) {
+  const body = $('#selfchecks');
+  body.textContent = '';
+  if (!rows.length) { body.append(h('tr', {}, h('td', { colspan: 5, class: 'muted' }, 'No run yet. The daily job does the first one, or press Check now.'))); return; }
+  const order = Object.keys(CHECK);
+  for (const r of [...rows].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))) {
+    const chip = r.status === 'ok' ? h('span', { class: 'chip ok' }, 'Working') : r.status === 'warn' ? h('span', { class: 'chip warn' }, 'Look') : r.status === 'bad' ? h('span', { class: 'chip bad' }, 'Failing') : h('span', { class: 'chip' }, 'Manual');
+    body.append(h('tr', {}, h('td', {}, CHECK[r.id] || r.id), h('td', {}, chip), h('td', {}, r.detail),
+      h('td', {}, r.live_version ? `${r.live_version} / ${r.expected_version}` : '—'), h('td', {}, relTime(r.checked_at))));
+  }
+}
+$('#selfcheck-run').addEventListener('click', async (e) => {
+  e.target.disabled = true;
+  try { renderChecks((await api('/api/admin/integrations/checks', { method: 'POST', body: {} })).checks); toast('Checks done.'); } catch (err) { toast(err.message || 'Check failed.'); } finally { e.target.disabled = false; }
+});
+
 async function load() {
+  api('/api/admin/integrations/checks').then((r) => renderChecks(r.checks)).catch(() => {});
   const d = await api('/api/admin/overview');
   $('#a-users').textContent = num(d.users.n);
   $('#a-new').textContent = num(d.users.new30);

@@ -16,6 +16,7 @@ import { deleteShot, loadShot, shotFresh, shotMeta, shotsReady, takeShot } from 
 import { checkInstall, saveCheck } from '../lib/installcheck';
 import { isPlatform, platformOf, sniffPlatform } from '../lib/platform';
 import { LOGO_MAX_BYTES, checkUpload, decodeBase64, loadLogo, logoUrl } from '../lib/logo';
+import { connectionSummary, siteConnection } from '../lib/integrations';
 
 const sites = new Hono<AppEnv>();
 sites.use('*', requireUser, rateLimit('RL_API', 'app'));
@@ -37,7 +38,9 @@ sites.get('/', async (c) => {
   }
   const own = rows.filter((r) => r.user_id === u.id).length;
   const names = new Map(reach.workspaces.map((w) => [w.owner_id, w.brand_name || w.owner_name]));
+  const connections = connectionSummary(rows.filter((r) => reach.role.get(r.id) !== 'client'), now());
   return c.json({
+    connections,
     sites: rows.map(({ rejected_host, icon_at, icon_ok, user_id, ...r }) => {
       const role = reach.role.get(r.id)!;
       const base = { ...r, logo: logoUrl({ ...r, icon_at, icon_ok }), role, workspace: user_id === u.id ? null : { id: user_id, name: names.get(user_id) || '' } };
@@ -121,6 +124,7 @@ sites.get('/:id', async (c) => {
     snippet: snippet(c.env, s.key),
     rejected: await c.env.FILES.get(`diag/${s.id}.json`).then((o) => (o ? o.json() : null)).catch(() => null),
     badge: limitsFor(c.env, s._ownerPlan).badge,
+    connection: siteConnection(s, now()),
     check: s.check_at ? { at: s.check_at, ok: s.check_ok === 1, ...JSON.parse(s.check_result || '{}') } : null,
   });
 });

@@ -7,7 +7,7 @@ import { hmacHex, randomId, safeEqual, now } from './util';
  * under Account. Each kind of email has its own switch and its own one-click unsubscribe.
  */
 
-export type NoticeKind = 'weekly' | 'tracker' | 'banner' | 'onb_site' | 'onb_install' | 'onb_policy';
+export type NoticeKind = 'weekly' | 'tracker' | 'banner' | 'silent' | 'onb_site' | 'onb_install' | 'onb_policy';
 
 /** The email switches: name in links and the API, column on the users table. */
 export const MAIL_KINDS = { weekly: 'weekly_email', alerts: 'notify_alerts', tips: 'notify_tips' } as const;

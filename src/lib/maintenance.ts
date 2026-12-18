@@ -6,6 +6,7 @@ import { checkQuietSites } from './installcheck';
 import { sendOnboarding } from './onboarding';
 import { rescanSites } from './scans';
 import { purgeMailLog } from './maillog';
+import { dailySelfChecks } from './selfcheck';
 
 const HOT_DAYS = 25; // consent records stay in D1 this long, then move to R2 as gzipped NDJSON per site and day
 
@@ -70,6 +71,7 @@ export async function dailyMaintenance(env: Env) {
   await rescanSites(env).catch((e) => console.error('rescans', e?.message));
   // Before the weekly email, so a broken banner shows up in it.
   await checkQuietSites(env).catch((e) => console.error('install checks', e?.message));
+  await dailySelfChecks(env).catch((e) => console.error('integration checks', e?.message));
   await sendWeeklySummaries(env).catch((e) => console.error('weekly summaries', e?.message));
   await sendOnboarding(env).catch((e) => console.error('onboarding', e?.message));
 }
