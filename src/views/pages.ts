@@ -407,6 +407,14 @@ ${ctaBand()}`);
 /** Newest first. Add an entry when a user-visible change ships. */
 export const CHANGELOG: { date: string; iso: string; title: string; items: string[] }[] = [
   {
+    date: '18 December 2026', iso: '2026-12-18', title: 'The WordPress plugin is in the WordPress.org directory',
+    items: [
+      'Gladnod Cookie Consent is now listed on WordPress.org: in your WordPress dashboard go to Plugins → Add New and search for “Gladnod”. Updates arrive like for any other plugin.',
+      'For WordPress sites, the dashboard’s install step now opens the plugin search in your own WordPress admin, with Gladnod already typed in.',
+      'Plugin 0.3.1: the settings page lists all three shortcodes and links to the plugin’s support forum.',
+    ],
+  },
+  {
     date: '17 December 2026', iso: '2026-12-17', title: 'Gladnod in German and French',
     items: [
       'The home page in German (gladnod.cc/de) and French (gladnod.cc/fr), with a live demo banner in that language.',
@@ -603,7 +611,7 @@ export const CHANGELOG: { date: string; iso: string; title: string; items: strin
 const NEXT = [
   'A free public cookie checker for any website.',
   'Shopify app in the Shopify App Store.',
-  'Listings in the WordPress.org, Joomla and Google Tag Manager directories.',
+  'Listings in the Joomla and Google Tag Manager directories.',
   'Paid plans, with at least 30 days’ notice by email.',
   'IAB TCF v2.2, later, for sites that run ad networks.',
 ];

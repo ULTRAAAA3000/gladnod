@@ -1,9 +1,9 @@
 <?php
 /**
- * Plugin Name:       Gladnod Cookie Consent
+ * Plugin Name:       Gladnod Cookie Consent – GDPR Cookie Banner & Consent Mode v2
  * Plugin URI:        https://gladnod.cc/docs/wordpress
  * Description:       Connects your site to Gladnod: a GDPR and CCPA cookie consent banner with Google Consent Mode v2, Global Privacy Control, a cookie scanner and a consent log.
- * Version:           0.3.0
+ * Version:           0.3.1
  * Requires at least: 5.7
  * Requires PHP:      7.4
  * Author:            Gladnod
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'GLADNOD_VERSION', '0.3.0' );
+define( 'GLADNOD_VERSION', '0.3.1' );
 define( 'GLADNOD_FILE', __FILE__ );
 define( 'GLADNOD_DIR', plugin_dir_path( __FILE__ ) );
 define( 'GLADNOD_URL', plugin_dir_url( __FILE__ ) );

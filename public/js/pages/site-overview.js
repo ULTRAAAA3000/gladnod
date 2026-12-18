@@ -18,15 +18,19 @@ const PLUGINS = {
   drupal: { name: 'Drupal', file: '/downloads/gladnod-drupal.zip', kind: 'module', where: 'Configuration → System → Gladnod Cookie Consent', speed: 'caching and JavaScript aggregation settings' },
 };
 
-// The page in the site's own admin where the .zip is installed. Our plugins are not in the CMS directories yet,
-// so there is nothing to search for there: the owner downloads the file and uploads it.
+// The page in the site's own admin where the plugin is installed. The WordPress plugin is in the WordPress.org
+// directory, so its admin link opens the plugin search with "Gladnod" filled in; Joomla and Drupal take the .zip.
 const ADMIN = {
-  wordpress: { path: '/wp-admin/plugin-install.php?tab=upload', steps: 'choose the .zip, press Install Now, then Activate' },
+  wordpress: { path: '/wp-admin/plugin-install.php?s=gladnod&tab=search&type=term', steps: 'press Install Now next to Gladnod, then Activate', directory: 'https://wordpress.org/plugins/gladnod-cookie-consent/' },
   joomla: { path: '/administrator/index.php?option=com_installer&view=install', steps: 'upload the .zip, then enable it under System → Plugins' },
   drupal: { path: '/admin/modules', steps: 'add the module from the .zip, then enable it' },
 };
 
-const pluginLinks = (p, pf, domain) => [
+const pluginLinks = (p, pf, domain) => ADMIN[pf].directory ? [
+  h('a', { class: 'btn btn-small btn-ink', href: `https://${domain}${ADMIN[pf].path}`, target: '_blank', rel: 'noopener' }, `Find Gladnod in your ${p.name} admin`),
+  h('a', { class: 'btn btn-small', href: ADMIN[pf].directory, target: '_blank', rel: 'noopener' }, `${p.name}.org page`),
+  h('a', { class: 'btn btn-small', href: `/docs/${pf}` }, 'Step-by-step guide'),
+] : [
   h('a', { class: 'btn btn-small btn-ink', href: p.file, download: '' }, `1. Download the ${p.kind} (.zip)`),
   h('a', { class: 'btn btn-small btn-ink', href: `https://${domain}${ADMIN[pf].path}`, target: '_blank', rel: 'noopener' }, `2. Open your ${p.name} admin`),
   h('a', { class: 'btn btn-small', href: `/docs/${pf}` }, 'Step-by-step guide'),
@@ -141,7 +145,7 @@ function showPluginTip(d) {
   }
   tip.replaceChildren(
     h('h3', {}, `Your site runs on ${p.name}. Use our ${p.kind}, it’s the smoothest way.`),
-    h('p', {}, `The Gladnod ${p.kind} puts the banner first in <head> on every page, for every visitor, and keeps it there when caching or optimizing kicks in. Download it, open your admin and ${ADMIN[pf].steps}. Then paste the snippet below into `, h('b', {}, p.where), '.'),
+    h('p', {}, `The Gladnod ${p.kind} puts the banner first in <head> on every page, for every visitor, and keeps it there when caching or optimizing kicks in. ${ADMIN[pf].directory ? `It’s in the official ${p.name}.org directory: open the plugin search in your admin and ${ADMIN[pf].steps}.` : `Download it, open your admin and ${ADMIN[pf].steps}.`} Then paste the snippet below into `, h('b', {}, p.where), '.'),
     h('div', { class: 'row-actions' }, ...pluginLinks(p, pf, d.site.domain), changeLink(d, pf)));
   $('#install-sub').replaceChildren('Your snippet. Paste it into the ', p.kind, ' settings, or, if you prefer to add it by hand, as the first line inside ', h('code', {}, '<head>'), ' on every page.');
   note.textContent = `About adding it by hand on ${p.name}: it works, but ${p.speed} can cache, move or delay the snippet, and then visitors may not see the banner even though you do. We can’t control those from our side, so if the banner goes missing, switch to the ${p.kind}.`;
