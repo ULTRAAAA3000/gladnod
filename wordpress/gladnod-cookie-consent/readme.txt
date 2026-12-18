@@ -56,7 +56,7 @@ Terms of service: https://gladnod.cc/legal/terms
 Privacy policy: https://gladnod.cc/legal/privacy
 Data processing agreement: https://gladnod.cc/legal/dpa
 
-**Other services named in the code.** The plugin contains a list of address fragments of third-party tracking services (for example `connect.facebook.net`, `snap.licdn.com`, `static.hotjar.com`, `embed.tawk.to`, `widget.intercom.io`). The plugin never contacts these services and sends them no data. It only uses the list to recognise their scripts when another plugin or your theme adds them, and to hold those scripts back until the visitor allows their category. Whether those services load after consent depends on what you have installed on your site, under their own terms.
+**Other services named in the code.** The plugin contains a list of address fragments of third-party tracking services (for example `connect.facebook.net`, `snap.licdn.com`, `static.hotjar.com`, `embed.tawk.to`, `widget.intercom.io`) and of video and map embeds (`youtube.com/embed/`, `youtube-nocookie.com/embed/`, `player.vimeo.com/video/`, `google.com/maps/embed`). The plugin never contacts these services and sends them no data. It only uses the list to recognise their scripts and embeds when another plugin, your theme or your content adds them, and to hold them back until the visitor allows their category. Whether those services load after consent depends on what you have installed on your site, under their own terms.
 
 == Installation ==
 

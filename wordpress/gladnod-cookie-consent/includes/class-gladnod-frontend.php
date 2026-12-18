@@ -59,13 +59,13 @@ class Gladnod_Frontend {
 		}
 		wp_print_script_tag(
 			array(
-				'src'               => esc_url( $url ),
-				'id'                => 'gladnod-banner-js',
-				'data-cfasync'      => 'false',
-				'data-gn-via'       => 'wordpress',
-				'data-no-optimize'  => '1',
-				'data-no-defer'     => '1',
-				'data-no-minify'    => '1',
+				'src'                     => esc_url( $url ),
+				'id'                      => 'gladnod-banner-js',
+				'data-cfasync'            => 'false',
+				'data-gn-via'             => 'wordpress',
+				'data-no-optimize'        => '1',
+				'data-no-defer'           => '1',
+				'data-no-minify'          => '1',
 				'data-pagespeed-no-defer' => '1',
 			)
 		);
@@ -79,22 +79,22 @@ class Gladnod_Frontend {
 	 */
 	public static function tracker_patterns() {
 		$patterns = array(
-			'connect.facebook.net'    => 'marketing',
-			'snap.licdn.com'          => 'marketing',
-			'analytics.tiktok.com'    => 'marketing',
-			's.pinimg.com/ct/'        => 'marketing',
-			'static.ads-twitter.com'  => 'marketing',
-			'bat.bing.com'            => 'marketing',
-			'sc-static.net/scevent'   => 'marketing',
-			'js.hs-scripts.com'       => 'marketing',
-			'static.hotjar.com'       => 'analytics',
-			'www.clarity.ms'          => 'analytics',
-			'mc.yandex.ru/metrika'    => 'analytics',
-			'cdn.segment.com'         => 'analytics',
-			'cdn.mxpnl.com'           => 'analytics',
-			'cdn.amplitude.com'       => 'analytics',
-			'embed.tawk.to'           => 'preferences',
-			'widget.intercom.io'      => 'preferences',
+			'connect.facebook.net'   => 'marketing',
+			'snap.licdn.com'         => 'marketing',
+			'analytics.tiktok.com'   => 'marketing',
+			's.pinimg.com/ct/'       => 'marketing',
+			'static.ads-twitter.com' => 'marketing',
+			'bat.bing.com'           => 'marketing',
+			'sc-static.net/scevent'  => 'marketing',
+			'js.hs-scripts.com'      => 'marketing',
+			'static.hotjar.com'      => 'analytics',
+			'www.clarity.ms'         => 'analytics',
+			'mc.yandex.ru/metrika'   => 'analytics',
+			'cdn.segment.com'        => 'analytics',
+			'cdn.mxpnl.com'          => 'analytics',
+			'cdn.amplitude.com'      => 'analytics',
+			'embed.tawk.to'          => 'preferences',
+			'widget.intercom.io'     => 'preferences',
 		);
 		/**
 		 * Filters the scripts that Gladnod holds back until the visitor allows their category.
