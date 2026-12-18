@@ -1,3 +1,4 @@
+import { betaMaxUsers, billingOn } from '../lib/plans';
 import { Hono } from 'hono';
 import type { AppEnv, Env } from '../env';
 import { DAY, EMAIL_RE, b64url, clampStr, hashPassword, hmac, now, randomId, sha256, verifyPassword } from '../lib/util';
@@ -83,6 +84,10 @@ auth.post('/signup', strict, async (c) => {
     // No CAPTCHA yet: cap sign-ups platform-wide, so a bot can't burn the daily mail quota with codes to strangers.
     const recent = await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM users WHERE created_at > ? AND signup_src IS NOT 'shopify'`).bind(now() - 3600_000).first<{ n: number }>();
     if ((recent?.n ?? 0) >= SIGNUPS_PER_HOUR_NO_CAPTCHA) return c.json({ error: 'Lots of people are signing up right now. Try again in an hour.' }, 429);
+  }
+  if (!billingOn(c.env) && betaMaxUsers() > 0) {
+    const all = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM users').first<{ n: number }>();
+    if ((all?.n ?? 0) >= betaMaxUsers()) return c.json({ error: 'The beta is full for now. We open more places every week, so try again soon.', code: 'beta_full' }, 403);
   }
   const name = clampStr(b.name, 120);
   const email = clampStr(b.email, 254).toLowerCase();

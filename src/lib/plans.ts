@@ -43,7 +43,53 @@ export function limitsFor(env: Env, plan: string): Limits {
 export const siteQuota = (env: Env, u: { plan: string; site_quota: number }) =>
   billingOn(env) ? u.site_quota : Math.max(u.site_quota, limitsFor(env, u.plan).sites);
 
-export const betaMaxSites = (env: Env) => {
-  const n = Number(env.BETA_MAX_SITES);
-  return Number.isFinite(n) && n > 0 ? Math.floor(n) : BETA_MAX_SITES_DEFAULT;
+/** Beta settings the operator edits in /admin (table settings, key "beta"). Missing keys fall back to the defaults. */
+export interface BetaSettings {
+  /** Accounts the beta takes; 0 = no cap on accounts. */
+  maxUsers: number;
+  /** Sites across the platform. */
+  maxSites: number;
+  sites: number; badge: boolean; retentionDays: number; monthlyLog: number; team: number; whiteLabel: boolean;
+}
+const BETA_FALLBACK: Limits = { ...BETA };
+const live: BetaSettings = { maxUsers: 0, maxSites: BETA_MAX_SITES_DEFAULT, sites: BETA.sites, badge: BETA.badge, retentionDays: BETA.retentionDays, monthlyLog: BETA.monthlyLog, team: BETA.team, whiteLabel: BETA.whiteLabel };
+let loadedAt = 0;
+let envMax: number | null = null;
+
+const int = (v: unknown, min: number, max: number, d: number) => {
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) && n >= min && n <= max ? n : d;
 };
+/** Clean a settings object from the admin page or the database. */
+export function cleanBeta(raw: any, base: BetaSettings = live): BetaSettings {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  return {
+    maxUsers: int(r.maxUsers, 0, 1_000_000, base.maxUsers),
+    maxSites: int(r.maxSites, 1, 1_000_000, base.maxSites),
+    sites: int(r.sites, 1, 1000, base.sites),
+    badge: typeof r.badge === 'boolean' ? r.badge : base.badge,
+    retentionDays: int(r.retentionDays, 30, 1825, base.retentionDays),
+    monthlyLog: int(r.monthlyLog, 1000, 100_000_000, base.monthlyLog),
+    team: int(r.team, 0, 500, base.team),
+    whiteLabel: typeof r.whiteLabel === 'boolean' ? r.whiteLabel : base.whiteLabel,
+  };
+}
+export function applyBeta(s: BetaSettings) {
+  Object.assign(live, s);
+  Object.assign(BETA, { sites: s.sites, badge: s.badge, retentionDays: s.retentionDays, monthlyLog: s.monthlyLog, team: s.team, whiteLabel: s.whiteLabel });
+  loadedAt = Date.now();
+}
+/** Load the operator's beta settings (cached 15 s per isolate). BETA_MAX_SITES stays the default for the site cap. */
+export async function loadBeta(env: Env, force = false) {
+  if (!force && Date.now() - loadedAt < 15_000) return;
+  if (envMax === null) { const n = Number(env.BETA_MAX_SITES); envMax = Number.isFinite(n) && n > 0 ? Math.floor(n) : BETA_MAX_SITES_DEFAULT; }
+  const base: BetaSettings = { ...cleanBeta({}, { ...live, ...BETA_FALLBACK, maxUsers: 0, maxSites: envMax }) };
+  let row: { value: string } | null = null;
+  try { row = await env.DB.prepare(`SELECT value FROM settings WHERE key = 'beta'`).first<{ value: string }>(); } catch { /* table not there yet */ }
+  let parsed: any = {};
+  try { parsed = row ? JSON.parse(row.value) : {}; } catch { /* ignore */ }
+  applyBeta(cleanBeta(parsed, base));
+}
+export const getBeta = (): BetaSettings => ({ ...live });
+export const betaMaxSites = (_env?: Env) => live.maxSites;
+export const betaMaxUsers = () => live.maxUsers;

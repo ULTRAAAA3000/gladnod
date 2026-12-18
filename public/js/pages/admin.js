@@ -56,6 +56,27 @@ $('#selfcheck-run').addEventListener('click', async (e) => {
   try { renderChecks((await api('/api/admin/integrations/checks', { method: 'POST', body: {} })).checks); toast('Checks done.'); } catch (err) { toast(err.message || 'Check failed.'); } finally { e.target.disabled = false; }
 });
 
+const BETA_FIELDS = ['maxUsers', 'maxSites', 'sites', 'team', 'retentionDays', 'monthlyLog'];
+function renderBeta(d) {
+  const panel = $('#beta-panel');
+  panel.hidden = !d.beta;
+  if (!d.beta) return;
+  const f = $('#beta-form');
+  if (!f.contains(document.activeElement)) {
+    for (const k of BETA_FIELDS) f.elements[k].value = d.beta[k];
+    f.elements.badge.checked = d.beta.badge;
+    f.elements.whiteLabel.checked = d.beta.whiteLabel;
+  }
+  $('#beta-users').textContent = `Now ${num(d.beta.users)} accounts.`;
+}
+$('#beta-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const body = { badge: f.elements.badge.checked, whiteLabel: f.elements.whiteLabel.checked };
+  for (const k of BETA_FIELDS) body[k] = Number(f.elements[k].value);
+  try { await api('/api/admin/beta', { method: 'POST', body }); toast('Beta settings saved.'); load(); } catch (err) { toast(err.message || 'Could not save.'); }
+});
+
 async function load() {
   api('/api/admin/integrations/checks').then((r) => renderChecks(r.checks)).catch(() => {});
   const d = await api('/api/admin/overview');
@@ -67,6 +88,7 @@ async function load() {
   const mrr = d.plans.reduce((s, p) => s + (p.plan === 'site' ? 2 * p.quota : p.plan === 'agency' ? 19 * p.n : 0), 0);
   $('#a-mrr').textContent = `€${num(mrr)}`;
   renderIntegrations(d);
+  renderBeta(d);
   const src = $('#sources');
   src.textContent = '';
   for (const r of d.sources) src.append(h('tr', {}, h('td', {}, srcName(r.src)), h('td', {}, num(r.accounts)), h('td', {}, num(r.new30)), h('td', {}, num(r.with_site)), h('td', {}, num(r.live))));
@@ -78,7 +100,14 @@ async function load() {
   for (const u of d.recent) {
     users.append(h('tr', {},
       h('td', {}, u.email, u.email_verified ? '' : h('span', { class: 'small muted' }, ' (unconfirmed)')),
-      h('td', {}, u.name), h('td', {}, `${u.plan}${u.plan === 'site' ? ` ×${u.site_quota}` : ''}`), h('td', {}, (() => {
+      h('td', {}, u.name), h('td', {}, (() => {
+        const sel = h('select', { 'aria-label': `Plan for ${u.email}` }, ...[['free', d.beta ? 'Beta / free' : 'Free'], ['site', 'Per site features'], ['agency', 'Agency features']].map(([v, t]) => h('option', { value: v, selected: u.plan === v }, t)));
+        sel.addEventListener('change', async () => {
+          try { await api(`/api/admin/users/${u.id}/plan`, { method: 'POST', body: { plan: sel.value } }); toast('Plan changed.'); load(); }
+          catch (e) { toast(e.message); sel.value = u.plan; }
+        });
+        return sel;
+      })()), h('td', {}, (() => {
         const inp = h('input', { type: 'number', min: '1', max: '1000', value: String(u.quota), class: 'quota-input', 'aria-label': `Site limit for ${u.email}` });
         const save = h('button', { type: 'button', class: 'btn btn-small', onclick: async () => {
           try { await api(`/api/admin/users/${u.id}/quota`, { method: 'POST', body: { quota: Number(inp.value) } }); toast(`Limit set to ${inp.value}.`); load(); }

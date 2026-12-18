@@ -6,6 +6,7 @@ import { isPublicEmbed, isSuperadmin, loadSession, rateLimit, requireUser, sameO
 import { dailyMaintenance } from './lib/maintenance';
 import { billingOn } from './lib/plans';
 import { ensureSchema } from './lib/schema';
+import { loadBeta } from './lib/plans';
 import authApi from './routes/auth';
 import sitesApi from './routes/sites';
 import noticesApi from './routes/notices';
@@ -154,6 +155,7 @@ app.use('*', async (c, next) => {
     return c.req.path.startsWith('/api/') ? c.json({ error: msg }, 503) : c.text(msg, 503);
   }
   await ensureSchema(c.env);
+  await loadBeta(c.env);
   return next();
 });
 

@@ -157,7 +157,7 @@ test/e2e.mjs            end-to-end test
 Owner: a Czech company (fill in `src/legal/config.ts`). Powered by [WYSB](https://wysb.eu).
 
 ## Public beta (payments off)
-By default the site runs as a free public beta: no prices, no Billing page, no Paddle, every free account gets the beta limits (3 sites, 12-month log, 50,000 answers a site a month) and the first 100 accounts see their Founding number. The platform stops accepting new sites at `BETA_MAX_SITES` (default 300) so the Worker stays inside the $5 plan.
+By default the site runs as a free public beta: no prices, no Billing page, no Paddle, every free account gets the beta limits (3 sites, 12-month log, 50,000 answers a site a month) and the first 100 accounts see their Founding number. The platform stops accepting new sites at `BETA_MAX_SITES` (default 300) so the Worker stays inside the $5 plan. The operator can change all of these numbers in /admin (Beta panel: accounts, sites, per-account limits, log retention, team size, badge, white-label) and set a plan or site limit for a single account; `BETA_MAX_SITES` is only the default. Test: `npm run test:beta`.
 Turn on paid plans later with the variable `BILLING=on` (Worker → Settings → Variables and Secrets) plus the `PADDLE_*` settings. Limits live in `src/lib/plans.ts`.
 
 ## WordPress plugin
