@@ -1,3 +1,4 @@
+import { isBotUa } from '../lib/bots';
 import { Hono, type Context } from 'hono';
 import type { AppEnv, Env } from '../env';
 import { limited } from '../lib/security';
@@ -185,6 +186,8 @@ async function saveConsent(c: Context<AppEnv>, raw: string): Promise<Response> {
   // never change shared data: no cookie names (cookie list, public policy page), no install method.
   if (!attested && await limited(c, 'RL_UNVERIFIED', 'unverified', site.id)) return c.body(null, 429);
 
+  // Honest bots, headless browsers and scripts: answer as if saved, store and count nothing (the header itself is never kept).
+  if (isBotUa(c.req.header('User-Agent'))) return done();
   const t = now();
   const db = c.env.DB;
   const cookieStmts = [];
