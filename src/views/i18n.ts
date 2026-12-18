@@ -5,6 +5,7 @@ import { TICK } from './marketing';
 import { BETA, FOUNDING_SEATS, billingOn } from '../lib/plans';
 import { LANG_PAGES } from '../lib/i18n-paths';
 import { CONTENT_UPDATED, article, breadcrumbs, faqPage, organization, softwareApp } from '../lib/seo';
+import { WPORG_URL } from '../lib/wporg';
 
 /**
  * German and French pages of the marketing site: home, GDPR cookie banner guide, Cookiebot
@@ -409,7 +410,7 @@ export function localGdpr(env: Env, user: SessionUser | null, l: Lang) {
     jsonLd: [breadcrumbs(env, [[T[l].home, home(l)], [de ? 'DSGVO-Cookie-Banner' : 'Bandeau cookies RGPD', path]]), localArticle(env, l, path, h1, description), faqPage(faq)],
     body: html`<main id="main" class="prose-page"><div class="wrap prose">
 <h1>${h1}</h1>
-<p class="muted small">${de ? 'Aktualisiert am 17. Dezember 2026' : 'Mis à jour le 17 décembre 2026'}</p>
+<p class="muted small">${de ? 'Aktualisiert am 18. Dezember 2026' : 'Mis à jour le 18 décembre 2026'}</p>
 <p class="lede"><b>${de ? 'Kurz gesagt:' : 'En bref :'}</b> ${de
   ? 'Ein DSGVO-konformer Cookie-Banner fragt vor jedem nicht notwendigen Cookie, bietet „Alle ablehnen“ genauso prominent wie „Alle akzeptieren“, erklärt die Cookies, lässt den Widerruf jederzeit zu und protokolliert jede Antwort als Nachweis. In Deutschland steht die Regel in §25 TDDDG, die Anforderungen an die Einwilligung in der DSGVO.'
   : 'Un bandeau cookies conforme demande l’accord avant tout cookie non essentiel, propose « Tout refuser » aussi visiblement que « Tout accepter », explique les cookies, permet de changer d’avis à tout moment et garde la preuve de chaque réponse. En France, la règle vient de l’article 82 de la loi Informatique et Libertés, interprété par la CNIL ; les conditions du consentement viennent du RGPD.'}</p>
@@ -544,23 +545,23 @@ export function localWordpress(env: Env, user: SessionUser | null, l: Lang) {
     : 'Extension WordPress gratuite pour un bandeau cookies RGPD : bloque les traceurs des autres extensions, WP Consent API pour WooCommerce et Site Kit, Consent Mode v2, shortcodes. Prêt en 5 minutes.';
   const steps: [string, H][] = de ? [
     ['Konto anlegen und Website hinzufügen', html`<a href="${signup(l)}">Kostenlos registrieren</a>, Domain eingeben, Banner gestalten und veröffentlichen.`],
-    ['Plugin hochladen', html`<a href="/downloads/gladnod-cookie-consent.zip">Plugin herunterladen</a>, dann in WordPress <b>Plugins → Neues Plugin hinzufügen → Plugin hochladen</b>, installieren und aktivieren.`],
+    ['Plugin installieren', html`In WordPress <b>Plugins → Neues Plugin hinzufügen</b>, nach <b>Gladnod</b> suchen, <b>Jetzt installieren</b> und <b>Aktivieren</b>. Das Plugin steht im offiziellen <a href="${WPORG_URL}" rel="noopener">WordPress.org-Verzeichnis</a>.`],
     ['Snippet einfügen', html`Unter <b>Einstellungen → Gladnod</b> das Snippet aus dem Bereich „Install“ Ihrer Website einfügen und speichern.`],
     ['Prüfen', html`Im Dashboard auf <b>Test install</b> klicken. Gladnod meldet, ob der Banner auf Ihrer Seite erscheint.`],
   ] : [
     ['Créer un compte et ajouter le site', html`<a href="${signup(l)}">Inscrivez-vous gratuitement</a>, saisissez votre domaine, réglez le bandeau et publiez-le.`],
-    ['Téléverser l’extension', html`<a href="/downloads/gladnod-cookie-consent.zip">Téléchargez l’extension</a>, puis dans WordPress <b>Extensions → Ajouter une extension → Téléverser une extension</b>, installez et activez.`],
+    ['Installer l’extension', html`Dans WordPress, <b>Extensions → Ajouter une extension</b>, cherchez <b>Gladnod</b>, cliquez sur <b>Installer maintenant</b> puis <b>Activer</b>. L’extension est dans le <a href="${WPORG_URL}" rel="noopener">répertoire officiel WordPress.org</a>.`],
     ['Coller le code', html`Dans <b>Réglages → Gladnod</b>, collez le code de la section « Install » de votre site et enregistrez.`],
     ['Vérifier', html`Dans le tableau de bord, cliquez sur <b>Test install</b>. Gladnod vous dit si le bandeau apparaît sur votre site.`],
   ];
   const faq: Fixed = de ? [
     ['Funktioniert das Plugin mit WooCommerce?', html`<p>Ja. Das Plugin gibt die Wahl des Besuchers an die WP Consent API weiter. WooCommerce, Google Site Kit und andere Plugins, die diese API unterstützen, richten sich danach.</p>`],
-    ['Ist das Plugin im WordPress-Verzeichnis?', html`<p>Es ist bei WordPress.org in Prüfung. Bis dahin laden Sie die ZIP-Datei direkt von uns herunter; Updates folgen über dieselbe Seite.</p>`],
+    ['Ist das Plugin im WordPress-Verzeichnis?', html`<p>Ja, seit dem 18. Dezember 2026 steht es im <a href="${WPORG_URL}" rel="noopener">WordPress.org-Plugin-Verzeichnis</a>. Suchen Sie in Ihrem Dashboard nach „Gladnod“; Updates kommen wie bei jedem anderen Plugin. Die <a href="/downloads/gladnod-cookie-consent.zip">ZIP-Datei</a> gibt es weiterhin bei uns.</p>`],
     ['Was ist mit Caching-Plugins?', html`<p>Der Banner ist ein festes Skript und funktioniert mit WP Rocket, LiteSpeed Cache und anderen. Nach dem Einrichten einmal den Cache leeren. Der Installationstest erkennt eine veraltete Seite im Cache.</p>`],
     ['Brauche ich zusätzlich Complianz oder Borlabs?', html`<p>Nein. Deaktivieren Sie das alte Cookie-Plugin im selben Schritt, damit nicht zwei Banner laufen. Exportieren Sie vorher sein Einwilligungsprotokoll.</p>`],
   ] : [
     ['L’extension fonctionne-t-elle avec WooCommerce ?', html`<p>Oui. Elle transmet le choix du visiteur à la WP Consent API. WooCommerce, Google Site Kit et les autres extensions qui la prennent en charge s’y conforment.</p>`],
-    ['L’extension est-elle dans le répertoire WordPress ?', html`<p>Elle est en cours de validation sur WordPress.org. En attendant, téléchargez le fichier ZIP directement chez nous ; les mises à jour suivront par la même page.</p>`],
+    ['L’extension est-elle dans le répertoire WordPress ?', html`<p>Oui, depuis le 18 décembre 2026 elle est dans le <a href="${WPORG_URL}" rel="noopener">répertoire des extensions WordPress.org</a>. Cherchez « Gladnod » depuis votre tableau de bord ; les mises à jour arrivent comme pour toute autre extension. Le <a href="/downloads/gladnod-cookie-consent.zip">fichier ZIP</a> reste disponible chez nous.</p>`],
     ['Et les extensions de cache ?', html`<p>Le bandeau est un script fixe qui fonctionne avec WP Rocket, LiteSpeed Cache et les autres. Videz le cache une fois après l’installation. Le test d’installation repère une page restée en cache.</p>`],
     ['Dois-je garder Complianz ou CookieYes ?', html`<p>Non. Désactivez l’ancienne extension cookies en même temps, pour ne pas afficher deux bandeaux. Exportez d’abord son registre des consentements.</p>`],
   ];
@@ -570,7 +571,7 @@ export function localWordpress(env: Env, user: SessionUser | null, l: Lang) {
     jsonLd: [breadcrumbs(env, [[T[l].home, home(l)], ['WordPress', path]]), localArticle(env, l, path, h1, description), faqPage(faq)],
     body: html`<main id="main" class="prose-page"><div class="wrap prose">
 <h1>${h1}</h1>
-<p class="muted small">${de ? 'Aktualisiert am 17. Dezember 2026' : 'Mis à jour le 17 décembre 2026'}</p>
+<p class="muted small">${de ? 'Aktualisiert am 18. Dezember 2026' : 'Mis à jour le 18 décembre 2026'}</p>
 <p class="lede"><b>${de ? 'Kurz gesagt:' : 'En bref :'}</b> ${de
   ? 'Das Gladnod-Plugin setzt den Cookie-Banner an die erste Stelle im <head>, hält Tracker anderer Plugins (Meta Pixel, LinkedIn, TikTok, Hotjar, Clarity und mehr) bis zur Einwilligung zurück und gibt die Wahl an die WP Consent API weiter. Einrichtung in etwa fünf Minuten, kostenlos in der Beta.'
   : 'L’extension Gladnod place le bandeau cookies en premier dans le <head>, retient les traceurs des autres extensions (Meta Pixel, LinkedIn, TikTok, Hotjar, Clarity et d’autres) jusqu’au consentement et transmet le choix à la WP Consent API. Installation en cinq minutes environ, gratuite pendant la bêta.'}</p>
@@ -594,7 +595,7 @@ export function localWordpress(env: Env, user: SessionUser | null, l: Lang) {
 
 <h2>${de ? 'Installation in vier Schritten' : 'Installation en quatre étapes'}</h2>
 <ol>${steps.map(([t, b]) => html`<li><b>${t}.</b> ${b}</li>`)}</ol>
-<p><a class="btn btn-primary" href="${signup(l)}">${de ? 'Kostenlos starten' : 'Commencer gratuitement'}</a> <a class="btn" href="/downloads/gladnod-cookie-consent.zip">${de ? 'Plugin herunterladen (ZIP)' : 'Télécharger l’extension (ZIP)'}</a></p>
+<p><a class="btn btn-primary" href="${signup(l)}">${de ? 'Kostenlos starten' : 'Commencer gratuitement'}</a> <a class="btn" href="${WPORG_URL}" rel="noopener">${de ? 'Plugin auf WordPress.org' : 'L’extension sur WordPress.org'}</a></p>
 <p class="muted small">${de ? 'Das Plugin-Menü und das Dashboard sind auf Englisch. Der Banner erscheint für Ihre Besucher automatisch auf Deutsch.' : 'Le menu de l’extension et le tableau de bord sont en anglais. Le bandeau s’affiche automatiquement en français pour vos visiteurs.'}</p>
 
 <h2>${de ? 'Häufige Fragen' : 'Questions fréquentes'}</h2>

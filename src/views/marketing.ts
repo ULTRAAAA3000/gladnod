@@ -6,6 +6,7 @@ import { BETA, FOUNDING_SEATS, billingOn } from '../lib/plans';
 import { VENDORS } from '../lib/vendors';
 import { LEGAL } from '../legal/config';
 import { CONTENT_UPDATED, article, breadcrumbs, faqPage, organization, softwareApp, website } from '../lib/seo';
+import { WPORG_URL } from '../lib/wporg';
 
 export const TICK = raw(`<svg class="tick" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#FFFFFF" stroke="#1D1A5C" stroke-width="2.5"/><path d="M9 15.5l4 4 8-9" fill="none" stroke="#1D1A5C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
 
@@ -30,7 +31,7 @@ export const FAQ: [string, H][] = [
   ['Why is it so cheap?', html`<p>The banner script is served from Cloudflare’s cache, so a page view costs us nearly nothing. We only write to the database when a visitor answers. We pass that on: a flat price per site, whatever your traffic.</p>`],
   ['Do you store visitors’ IP addresses?', html`<p>No. The consent log keeps a random ID that lives in the visitor’s own cookie, the categories they chose, the time, the country and the browser family. Nothing else.</p>`],
   ['What happens to my analytics when people click Reject?', html`<p>Tags that you block simply don’t load. With Google Consent Mode on, Google tags send cookieless pings instead, which Google uses to model the missing conversions.</p>`],
-  ['Does it work with WordPress, Shopify, Webflow or Wix?', html`<p>Yes. Paste the one-line snippet into the site’s header settings or theme. On WordPress you can use <a href="/docs#wordpress">our plugin</a> instead. A Shopify app is on the way.</p>`],
+  ['Does it work with WordPress, Shopify, Webflow or Wix?', html`<p>Yes. Paste the one-line snippet into the site’s header settings or theme. On WordPress you can install <a href="/docs/wordpress">our plugin</a> from the WordPress.org directory instead. A Shopify app is on the way.</p>`],
   ['Does Gladnod block trackers and write a cookie policy?', html`<p>Yes. Scripts and embeds you mark wait for consent, and one switch holds back known trackers such as Meta Pixel, Hotjar and Clarity without code changes (beta). Videos and maps show a placeholder until the visitor allows them. The scanner checks your pages every week and builds a cookie policy page with every cookie, its provider, purpose and duration.</p>`],
   ['Does it work with Microsoft Ads (UET) and Clarity?', html`<p>Yes. Gladnod sends Microsoft’s UET consent mode and Clarity’s Consent API v2 signals, denied until the visitor agrees, so Microsoft Advertising and Clarity follow the visitor’s choice. Clarity needs this signal for visitors in the EEA, UK and Switzerland.</p>`],
   ['Is it IAB TCF certified?', html`<p>Not yet. To show personalised Google AdSense, Ad Manager or AdMob ads in the EU, UK or Switzerland you need a Google-certified banner with TCF. For Google Ads, Analytics and everything else, Consent Mode v2 is what counts, and Gladnod sends it.</p>`],
@@ -127,7 +128,7 @@ const AUDIENCES: { title: string; text: string; points: H[]; link: [string, stri
   { title: 'Online shops', text: 'Keep ads and analytics measurable without breaking the rules.', link: ['/docs/shopify', 'Shopify guide'],
     points: [html`Consent Mode v2 keeps Google Ads conversion modelling working`, html`Meta Pixel, TikTok and Pinterest wait for a yes`, html`A step-by-step Shopify guide today; a Shopify app is on the way. WooCommerce works through the WordPress plugin`] },
   { title: 'WordPress sites', text: 'A plugin that puts the banner first and catches what other plugins add.', link: ['/docs/wordpress', 'WordPress guide'],
-    points: [html`Holds back trackers from other plugins until consent`, html`Passes the choice to the WP Consent API, so WooCommerce and Site Kit follow it`, html`Shortcodes for a settings link, cookie table and the whole cookie policy`] },
+    points: [html`Holds back trackers from other plugins until consent`, html`Passes the choice to the WP Consent API, so WooCommerce and Site Kit follow it`, html`Shortcodes for a settings link, cookie table and the whole cookie policy`, html`Free in the <a href="${WPORG_URL}" rel="noopener">WordPress.org plugin directory</a>: search “Gladnod” in your dashboard`] },
   { title: 'Agencies and freelancers', text: 'Run banners for many clients from one dashboard.', link: ['/features#agencies', 'Agency features'],
     points: [html`Managers and read-only client access`, html`Templates and bulk changes across sites`, html`Client reports with your own brand`] },
 ];
@@ -423,7 +424,7 @@ window.addEventListener('gladnod:consent', (e) =&gt; console.log(e.detail));</co
 <h2 id="wordpress">8. WordPress plugin</h2>
 <p>The plugin puts the banner first in <code>&lt;head&gt;</code>, holds back trackers that other plugins add (Meta Pixel, LinkedIn, TikTok, Hotjar, Clarity and more) until the visitor allows them, and passes the visitor’s choice to the WP Consent API, so WooCommerce and Site Kit follow it.</p>
 <ol>
-  <li><a href="/downloads/gladnod-cookie-consent.zip">Download the plugin</a>, then in WordPress go to <b>Plugins → Add New → Upload Plugin</b>. Once it is listed on WordPress.org you can also search for “Gladnod”.</li>
+  <li>In WordPress go to <b>Plugins → Add New</b>, search for <b>Gladnod</b>, install and activate it. It is in the <a href="${WPORG_URL}" rel="noopener">WordPress.org plugin directory</a>; the <a href="/downloads/gladnod-cookie-consent.zip">.zip</a> is here too if you prefer to upload it.</li>
   <li>Go to <b>Settings → Gladnod</b>, paste the snippet from your site’s Install section, and save.</li>
 </ol>
 <p>Add <code>[gladnod_settings]</code> where visitors should find a “Cookie settings” link, and <code>[gladnod_cookie_list]</code> on your cookie policy page.</p>

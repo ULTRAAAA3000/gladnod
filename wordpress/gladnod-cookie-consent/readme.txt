@@ -1,14 +1,14 @@
-=== Gladnod Cookie Consent ===
+=== Gladnod Cookie Consent – GDPR Cookie Banner & Consent Mode v2 ===
 Contributors: gladnodofficial
 Tags: cookie banner, cookie consent, gdpr, consent mode, ccpa
 Requires at least: 5.7
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.3.0
+Stable tag: 0.3.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Cookie consent banner with Google Consent Mode v2, Global Privacy Control, cookie scanner and consent log. Free during the public beta.
+GDPR cookie banner with Google Consent Mode v2, tracker blocking, cookie scanner, cookie policy and consent log. Free during the public beta.
 
 == Description ==
 
@@ -79,6 +79,14 @@ Add https://cdn.gladnod.cc to script-src. That is all the banner needs. Most sit
 
 Yes. The banner, its settings and the consent log live in your Gladnod dashboard. The account is free during the public beta.
 
+= Is it free? =
+
+Yes, during the public beta, for up to 3 sites, with no card. When paid plans start, the price is a flat €4 per site per month whatever your traffic, and you get at least 30 days’ notice by email first.
+
+= Can I switch from Complianz, CookieYes, Cookiebot or iubenda? =
+
+Yes. Install Gladnod, connect your site, then deactivate the old cookie plugin in the same step so visitors don’t see two banners. Export the old plugin’s consent records first: they stay with that tool. Step-by-step guides: https://gladnod.cc/migrate
+
 = Does the plugin block Google Analytics and Google Ads? =
 
 No, not by default. Google tags still load, but the banner first sets Google Consent Mode v2 to “denied”, so they set and read no cookies until the visitor agrees. With Google’s “advanced” consent mode they may send cookieless pings without identifiers; with “basic” consent mode they send nothing until consent. If you want to hold Google tags back completely, add `type="text/plain" data-gn="analytics"` (or `marketing`) to them as described in the install guide, or add their address to the `gladnod_tracker_patterns` filter.
@@ -108,6 +116,10 @@ Not yet. If you run Google AdSense or Ad Manager in the EU you need a TCF-certif
 
 == Changelog ==
 
+= 0.3.1 =
+* The settings page lists the `[gladnod_cookie_policy]` shortcode too, and links to the support forum.
+* Support and review links on the Plugins screen.
+
 = 0.3.0 =
 * New shortcode `[gladnod_cookie_policy]`: the whole cookie policy from your Gladnod dashboard, inside your own page, in the visitor’s language, updated by itself.
 
@@ -118,6 +130,9 @@ Not yet. If you run Google AdSense or Ad Manager in the EU you need a TCF-certif
 * First release: connect a site, banner in `<head>`, holding known trackers, WP Consent API bridge, shortcodes, privacy policy text.
 
 == Upgrade Notice ==
+
+= 0.3.1 =
+Small admin update: all shortcodes on the settings page, support links.
 
 = 0.3.0 =
 Show your cookie policy inside your own page with `[gladnod_cookie_policy]`.

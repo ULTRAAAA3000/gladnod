@@ -17,6 +17,11 @@ class Gladnod_Admin {
 	const PAGE = 'gladnod';
 
 	/**
+	 * WordPress.org, for the support forum and review links.
+	 */
+	const WPORG = 'https://wordpress.org';
+
+	/**
 	 * Hook everything up.
 	 */
 	public static function init() {
@@ -26,6 +31,7 @@ class Gladnod_Admin {
 		add_action( 'admin_notices', array( __CLASS__, 'notice' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( GLADNOD_FILE ), array( __CLASS__, 'action_links' ) );
+		add_filter( 'plugin_row_meta', array( __CLASS__, 'row_meta' ), 10, 2 );
 	}
 
 	/**
@@ -199,6 +205,15 @@ class Gladnod_Admin {
 			<h2><?php esc_html_e( 'Shortcodes', 'gladnod-cookie-consent' ); ?></h2>
 			<p><code>[gladnod_settings]</code> <?php esc_html_e( 'A “Cookie settings” link that lets visitors change their choice. Add text="…" to change the words.', 'gladnod-cookie-consent' ); ?></p>
 			<p><code>[gladnod_cookie_list]</code> <?php esc_html_e( 'A table of your cookies by category, for your cookie policy page.', 'gladnod-cookie-consent' ); ?></p>
+			<p><code>[gladnod_cookie_policy]</code> <?php esc_html_e( 'The whole cookie policy from your Gladnod dashboard, inside your own page, in the visitor’s language.', 'gladnod-cookie-consent' ); ?></p>
+
+			<p class="gladnod-help">
+				<a href="<?php echo esc_url( self::WPORG . '/support/plugin/gladnod-cookie-consent/' ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Support forum', 'gladnod-cookie-consent' ); ?></a>
+				<?php if ( $connected ) : ?>
+					&middot; <?php esc_html_e( 'Gladnod is made by a small independent team. If it works well for you, a short review helps other site owners find it:', 'gladnod-cookie-consent' ); ?>
+					<a href="<?php echo esc_url( self::WPORG . '/support/plugin/gladnod-cookie-consent/reviews/#new-post' ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Review on WordPress.org', 'gladnod-cookie-consent' ); ?></a>
+				<?php endif; ?>
+			</p>
 		</div>
 		<?php
 	}
@@ -231,6 +246,22 @@ class Gladnod_Admin {
 	public static function action_links( $links ) {
 		array_unshift( $links, '<a href="' . esc_url( admin_url( 'options-general.php?page=' . self::PAGE ) ) . '">' . esc_html__( 'Settings', 'gladnod-cookie-consent' ) . '</a>' );
 		return $links;
+	}
+
+	/**
+	 * "Support" and "Review" links under the plugin's description on the Plugins screen.
+	 *
+	 * @param string[] $meta Existing links.
+	 * @param string   $file Plugin file of the row.
+	 * @return string[]
+	 */
+	public static function row_meta( $meta, $file ) {
+		if ( plugin_basename( GLADNOD_FILE ) !== $file ) {
+			return $meta;
+		}
+		$meta[] = '<a href="' . esc_url( self::WPORG . '/support/plugin/gladnod-cookie-consent/' ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Support', 'gladnod-cookie-consent' ) . '</a>';
+		$meta[] = '<a href="' . esc_url( self::WPORG . '/support/plugin/gladnod-cookie-consent/reviews/#new-post' ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Write a review', 'gladnod-cookie-consent' ) . '</a>';
+		return $meta;
 	}
 
 	/**
