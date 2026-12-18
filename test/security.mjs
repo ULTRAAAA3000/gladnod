@@ -189,7 +189,7 @@ async function signup(name = 'Sam Tester') {
   const [site] = sql(`SELECT id, key FROM sites WHERE user_id = '${id}'`);
   let n = 0;
   const send = (headers, extra = {}) => fetch(`${CDN}/api/v1/consent`, { method: 'POST',
-    headers: { 'Content-Type': 'text/plain', 'CF-Connecting-IP': freshIp(), ...headers },
+    headers: { 'Content-Type': 'text/plain', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36', 'CF-Connecting-IP': freshIp(), ...headers },
     body: JSON.stringify({ k: site.key, id: `beacon${stamp}${String(++n).padStart(6, '0')}`.slice(0, 40), c: { a: 1, m: 1, p: 1 }, hn: domain,
       ck: ['_ga', '_fbp', 'evil_tracker_1'], via: 'shopify', pf: 'shopify', ...extra }) });
   const rows = () => sql(`SELECT (SELECT COUNT(*) FROM consents WHERE site_id = '${site.id}') AS logged,
@@ -264,7 +264,7 @@ async function signup(name = 'Sam Tester') {
   await post(cl, '/api/sites', { domain });
   const [{ key, sid }] = sql(`SELECT key, id AS sid FROM sites WHERE user_id = '${id}'`);
   const day = new Date().toISOString().slice(0, 10);
-  const send = (cid) => fetch(`${BASE}/api/v1/consent`, { method: 'POST', headers: { 'Content-Type': 'text/plain', Origin: `https://${domain}`, 'CF-Connecting-IP': freshIp() },
+  const send = (cid) => fetch(`${BASE}/api/v1/consent`, { method: 'POST', headers: { 'Content-Type': 'text/plain', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36', Origin: `https://${domain}`, 'CF-Connecting-IP': freshIp() },
     body: JSON.stringify({ k: key, id: cid.padEnd(20, 'a'), c: { a: 1, m: 1, p: 1 }, lang: 'en', mode: 'optin', u: 'https://x/y', r: 1 }) });
   assert((await send('first')).status === 204, 'answer accepted');
   sql(`UPDATE consent_daily SET accept_all = 60000 WHERE site_id = '${sid}' AND day = '${day}'`);
@@ -273,6 +273,23 @@ async function signup(name = 'Sam Tester') {
   const [{ a }] = sql(`SELECT accept_all AS a FROM consent_daily WHERE site_id = '${sid}' AND day = '${day}'`);
   assert(n === 1 && a === 60001, `no full record above the daily ceiling, but counted: rows ${n}, total ${a}`);
   ok('daily ceiling on full consent records per site, whatever the plan');
+}
+
+// 12. Honest bots and scripts: answered like a success, nothing stored or counted.
+{
+  const { cl, id } = await signup();
+  const domain = `bot-${stamp}.example.com`;
+  await post(cl, '/api/sites', { domain });
+  const [{ key, sid }] = sql(`SELECT key, id AS sid FROM sites WHERE user_id = '${id}'`);
+  const send = (ua) => fetch(`${BASE}/api/v1/consent`, { method: 'POST', headers: { 'Content-Type': 'text/plain', ...(ua ? { 'User-Agent': ua } : {}), Origin: `https://${domain}`, 'CF-Connecting-IP': freshIp() },
+    body: JSON.stringify({ k: key, id: `botcheck${stamp}${Math.random().toString(36).slice(2, 8)}`.slice(0, 40), c: { a: 1, m: 1, p: 1 }, lang: 'en', mode: 'optin', u: '/', r: 1 }) });
+  for (const ua of ['curl/8.4.0', 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', 'Mozilla/5.0 HeadlessChrome/120.0.0.0 Safari/537.36']) {
+    assert((await send(ua)).status === 204, `bot answered 204: ${ua}`);
+  }
+  const [{ n }] = sql(`SELECT COUNT(*) AS n FROM consents WHERE site_id = '${sid}'`);
+  const [{ d }] = sql(`SELECT COUNT(*) AS d FROM consent_daily WHERE site_id = '${sid}'`);
+  assert(n === 0 && d === 0, `bots stored nothing: log ${n}, daily ${d}`);
+  ok('bot user agents on the consent beacon are ignored, not logged or counted');
 }
 
 console.log(`\nAll ${step} security checks passed.`);

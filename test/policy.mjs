@@ -49,7 +49,7 @@ try {
   ]) assert((await api(`/api/sites/${siteId}/cookies`, 'PUT', c)).status === 200, `cookie ${c.name}`);
   assert((await api(`/api/sites/${siteId}/cookies`, 'PUT', { name: '<b>bold</b>', category: 'preferences', vendor: '<i>v</i>', purpose: '<script>alert(1)</script>', duration: '1 day' })).status === 200, 'markup cookie');
   // Anyone with the public key can report cookie names (forged beacon, no Origin, hn = the site).
-  const forged = await fetch(`${BASE}/api/v1/consent`, { method: 'POST', body: JSON.stringify({ k: key, id: 'x'.repeat(24), o: 1, hn: DOMAIN, ck: ['visit-spam-example-com', '_ga'] }) });
+  const forged = await fetch(`${BASE}/api/v1/consent`, { method: 'POST', headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36' }, body: JSON.stringify({ k: key, id: 'x'.repeat(24), o: 1, hn: DOMAIN, ck: ['visit-spam-example-com', '_ga'] }) });
   assert(forged.status === 204, `forged report accepted by the beacon (${forged.status})`);
   const cfg = (await api(`/api/sites/${siteId}`)).json;
   const config = cfg.config || cfg.site?.config;
