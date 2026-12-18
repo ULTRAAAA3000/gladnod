@@ -6,6 +6,7 @@
  */
 
 use Drupal\Core\Routing\RouteMatchInterface;
+use Drupal\Core\Url;
 
 /**
  * Implements hook_page_attachments().
@@ -33,6 +34,6 @@ function gladnod_page_attachments(array &$attachments) {
  */
 function gladnod_help($route_name, RouteMatchInterface $route_match) {
   if ($route_name === 'help.page.gladnod') {
-    return '<p>' . t('Shows your Gladnod cookie consent banner. Paste your site key or snippet on the <a href=":url">settings page</a>. Create a free account at <a href="https://gladnod.cc">gladnod.cc</a>.', [':url' => '/admin/config/system/gladnod']) . '</p>';
+    return '<p>' . t('Shows your Gladnod cookie consent banner. Paste your site key or snippet on the <a href=":url">settings page</a>. Create a free account at <a href="https://gladnod.cc">gladnod.cc</a>.', [':url' => Url::fromRoute('gladnod.settings')->toString()]) . '</p>';
   }
 }

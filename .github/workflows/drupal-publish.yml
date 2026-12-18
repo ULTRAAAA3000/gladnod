@@ -1,0 +1,52 @@
+# Pushes integrations/drupal/gladnod to the drupal.org project repository and tags a release.
+# Needs repository secret DRUPAL_GIT_TOKEN: a personal access token from git.drupalcode.org
+# (Preferences → Access tokens, scope write_repository) of a maintainer of drupal.org/project/gladnod.
+# Run: Actions → Publish Drupal module → Run workflow, with the version (e.g. 1.0.0).
+# Then on drupal.org: project page → Add new release → pick the tag → Save.
+name: Publish Drupal module
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version, e.g. 1.0.0 (the branch is <major>.<minor>.x)
+        required: true
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Push and tag
+        env:
+          TOKEN: ${{ secrets.DRUPAL_GIT_TOKEN }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [ -n "$TOKEN" ] || { echo "Secret DRUPAL_GIT_TOKEN is missing"; exit 1; }
+          [[ "$VERSION" =~ ^([0-9]+)\.([0-9]+)\.[0-9]+(-(alpha|beta|rc)[0-9]+)?$ ]] || { echo "Bad version $VERSION"; exit 1; }
+          branch="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.x"
+          remote="https://oauth2:${TOKEN}@git.drupalcode.org/project/gladnod.git"
+          src="$GITHUB_WORKSPACE/integrations/drupal/gladnod"
+          work=$(mktemp -d)
+          cd "$work"
+          git init -q
+          git config user.name "Gladnod"
+          git config user.email "hello@gladnod.cc"
+          git remote add origin "$remote"
+          if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null; then
+            echo "Tag $VERSION already exists on drupal.org"; exit 1
+          fi
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            git fetch -q origin "$branch"
+            git checkout -q -b "$branch" FETCH_HEAD
+          else
+            git checkout -q -b "$branch"
+          fi
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -a "$src/." .
+          git add -A
+          git diff --cached --quiet || git commit -q -m "Gladnod $VERSION"
+          git tag "$VERSION"
+          git push origin "$branch" "refs/tags/$VERSION"
+          echo "Pushed $branch and tag $VERSION"
