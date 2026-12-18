@@ -1,7 +1,7 @@
 # Gladnod Cookie Consent
 
 Shows your [Gladnod](https://gladnod.cc) cookie consent banner on every public page: an EU/UK opt-in
-banner or a US opt-out notice, Google Consent Mode v2, Global Privacy Control, 11 languages and a
+banner or a US opt-out notice, Google Consent Mode v2, Global Privacy Control, 13 languages and a
 consent log you can show to a regulator. The banner is designed and configured in your Gladnod dashboard;
 this module puts it first in `<head>`, before any other script.
 

@@ -2,7 +2,7 @@
 
 Cookie consent for React, Next.js and any JavaScript app, powered by [Gladnod](https://gladnod.cc):
 a clear EU/UK opt-in banner (or a US opt-out notice), Google Consent Mode v2, Global Privacy Control,
-11 languages and a consent log. This package loads your banner and lets your code react to the visitor's choice.
+13 languages and a consent log. This package loads your banner and lets your code react to the visitor's choice.
 
 Free during the beta. You need a free Gladnod account to get a site key.
 
