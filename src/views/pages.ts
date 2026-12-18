@@ -283,7 +283,7 @@ ${head('A small banner company with one rule.', 'Saying no should be as easy as 
   <ul class="checklist">
     <li>${TICK}<div><h3>Fair banners</h3><p>Accept and Reject look the same and sit side by side. We don’t ship dark patterns, even as an option.</p></div></li>
     <li>${TICK}<div><h3>Flat prices</h3><p>A price per site that doesn’t climb with your traffic. During the beta, no price at all.</p></div></li>
-    <li>${TICK}<div><h3>Less data, not more</h3><p>No IP addresses in the consent log. No tracking on our own site, so it needs no cookie banner.</p></div></li>
+    <li>${TICK}<div><h3>Less data, not more</h3><p>No IP addresses in the consent log. No tracking on our own site: the banner you see here is Gladnod itself, running live.</p></div></li>
     <li>${TICK}<div><h3>Data in the EU</h3><p>Accounts and consent logs are stored in the EU on Cloudflare. See <a href="/security">security</a>.</p></div></li>
     <li>${TICK}<div><h3>Plain words</h3><p>Short texts for visitors, honest claims for customers. If we don’t do something yet, we say so.</p></div></li>
     <li>${TICK}<div><h3>Built in public</h3><p>Every change goes into the <a href="/changelog">changelog</a>.</p></div></li>
