@@ -461,8 +461,22 @@ export function adminPage(env: Env, user: SessionUser) {
 <section class="panel"><h2>Launch checklist</h2><ul id="setup"></ul></section>
 <section class="panel"><h2>Banner scripts</h2><p class="sub">Rebuild every site’s banner script with the current settings, for example after moving to a new domain or setting CDN_URL.</p>
   <button class="btn" type="button" id="republish">Republish all banners</button> <span class="small muted" id="republish-status"></span></section>
+<section class="panel" id="beta-panel" hidden><h2>Beta</h2>
+  <p class="sub">While payments are off, every free account gets these limits. Changes apply within seconds. Per account you can still change the plan and the site limit in the table below.</p>
+  <form id="beta-form" class="beta-form">
+    <label>Accounts the beta takes <input type="number" name="maxUsers" min="0" max="1000000"> <span class="small muted">0 = no limit. <span id="beta-users"></span></span></label>
+    <label>Sites on the whole platform <input type="number" name="maxSites" min="1" max="1000000"></label>
+    <label>Sites per account <input type="number" name="sites" min="1" max="1000"></label>
+    <label>Team members per account <input type="number" name="team" min="0" max="500"></label>
+    <label>Consent log kept (days) <input type="number" name="retentionDays" min="30" max="1825"></label>
+    <label>Logged answers per site a month <input type="number" name="monthlyLog" min="1000" max="100000000"></label>
+    <label class="check"><input type="checkbox" name="badge"> Show the small “Consent by Gladnod” link</label>
+    <label class="check"><input type="checkbox" name="whiteLabel"> Own name and logo on reports (white-label)</label>
+    <button class="btn btn-primary" type="submit">Save beta settings</button>
+  </form>
+</section>
 <section class="panel"><h2>Accounts</h2>
-  <div class="table-wrap"><table class="data admin-users"><thead><tr><th>Email</th><th>Name</th><th>Plan</th><th>Sites (limit)</th><th>Source</th><th>Joined</th><th>Last sign-in</th><th>Status</th></tr></thead><tbody id="users"></tbody></table></div>
+  <div class="table-wrap"><table class="data admin-users"><thead><tr><th>Email</th><th>Name</th><th>Plan (beta = free)</th><th>Sites (limit)</th><th>Source</th><th>Joined</th><th>Last sign-in</th><th>Status</th></tr></thead><tbody id="users"></tbody></table></div>
 </section>
 <section class="panel"><h2>Busiest sites, 30 days</h2>
   <div class="table-wrap"><table class="data"><thead><tr><th>Domain</th><th>Owner</th><th>Integration</th><th>Answers</th><th>Last seen</th></tr></thead><tbody id="top"></tbody></table></div>

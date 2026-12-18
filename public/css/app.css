@@ -1061,3 +1061,7 @@ fieldset.field legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
 .conn-fix { margin: 8px 0 0; }
 .conn-fix.bad { color: #A3242A; }
 .admin-self td:nth-child(3) { max-width: 46ch; }
+.beta-form { display: grid; gap: 10px; max-width: 520px; }
+.beta-form label { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.beta-form label.check { justify-content: flex-start; }
+.beta-form input[type=number] { width: 120px; padding: 4px 8px; }

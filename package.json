@@ -26,6 +26,7 @@
     "test:client-weekly": "node test/client-weekly.mjs",
     "test:integrations-status": "node test/integration-status.mjs",
     "test:integrations-live": "node test/integration-status-live.mjs",
+    "test:beta": "node test/beta-logic.mjs",
     "test:bots": "node test/bots.mjs",
     "test:i18n": "node test/i18n.mjs",
     "wp:zip": "sh scripts/wp-zip.sh",

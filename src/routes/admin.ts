@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import type { AppEnv } from '../env';
 import { audit, requireSuperadmin, requireUser } from '../lib/security';
 import { DAY, dayKey, now } from '../lib/util';
-import { betaMaxSites, billingOn, siteQuota } from '../lib/plans';
+import { applyBeta, betaMaxSites, billingOn, cleanBeta, getBeta, loadBeta, planOf, siteQuota } from '../lib/plans';
 import { publishSite } from '../lib/banner';
 import { mailReady } from '../lib/mail';
 import { loadSelfChecks, mailOperator, runSelfChecks, saveSelfChecks } from '../lib/selfcheck';
@@ -22,7 +22,7 @@ admin.get('/overview', async (c) => {
     db.prepare('SELECT COUNT(*) AS n, SUM(last_seen_at > ?) AS live FROM sites').bind(now() - 7 * DAY),
     db.prepare('SELECT COALESCE(SUM(accept_all + reject_all + custom), 0) AS n, COALESCE(SUM(accept_all), 0) AS accept_all, COALESCE(SUM(reject_all), 0) AS reject_all FROM consent_daily WHERE day >= ?').bind(since),
     db.prepare('SELECT plan, COUNT(*) AS n, SUM(site_quota) AS quota FROM users GROUP BY plan'),
-    db.prepare(`SELECT u.id, u.email, u.name, u.plan, u.site_quota, u.signup_src, u.disabled, u.email_verified, u.created_at, u.last_login_at, COUNT(s.id) AS sites
+    db.prepare(`SELECT u.id, u.email, u.name, u.plan, u.plan_status, u.site_quota, u.signup_src, u.disabled, u.email_verified, u.created_at, u.last_login_at, COUNT(s.id) AS sites
       FROM users u LEFT JOIN sites s ON s.user_id = u.id GROUP BY u.id ORDER BY u.created_at DESC LIMIT 100`),
     db.prepare(`SELECT s.domain, s.via, s.platform, s.last_seen_at, u.email, COALESCE(SUM(d.accept_all + d.reject_all + d.custom), 0) AS n
       FROM sites s JOIN users u ON u.id = s.user_id LEFT JOIN consent_daily d ON d.site_id = s.id AND d.day >= ? GROUP BY s.id ORDER BY n DESC LIMIT 20`).bind(since),
@@ -62,7 +62,7 @@ admin.get('/overview', async (c) => {
     ['Per-site consent limit (RL_SITE binding)', Boolean(e.RL_SITE)],
     ['APP_URL is https', e.APP_URL.startsWith('https://')],
   ];
-  return c.json({ setup, beta: billingOn(e) ? null : { maxSites: betaMaxSites(e) }, users: users.results[0], sites: sites.results[0], consents: consents.results[0], plans: plans.results, recent: recent.results.map((u: any) => ({ ...u, quota: siteQuota(e, u) })), top: top.results, integrations: integrations.results, platforms: platforms.results, problems: problems.results, sources: sources.results });
+  return c.json({ setup, beta: billingOn(e) ? null : { ...getBeta(), users: users.results[0] ? (users.results[0] as any).n : 0 }, users: users.results[0], sites: sites.results[0], consents: consents.results[0], plans: plans.results, recent: recent.results.map((u: any) => ({ ...u, quota: siteQuota(e, u) })), top: top.results, integrations: integrations.results, platforms: platforms.results, problems: problems.results, sources: sources.results });
 });
 
 const MAIL_STATUSES = ['sent', 'failed', 'delayed', 'delivered', 'bounced', 'complained', 'suppressed'];
@@ -117,6 +117,43 @@ admin.get('/mail', async (c) => {
     lastOk: (lastOk.results[0] as any)?.at ?? null, lastBad: lastBad.results[0] ?? null,
     rows: rows.results,
   });
+});
+
+/** Beta settings: how many accounts and sites the beta takes and what every beta account gets. */
+admin.get('/beta', async (c) => {
+  await loadBeta(c.env, true);
+  return c.json({ billing: billingOn(c.env), beta: getBeta() });
+});
+
+admin.post('/beta', async (c) => {
+  const b = await c.req.json<any>().catch(() => null);
+  if (!b || typeof b !== 'object') return c.json({ error: 'Invalid request.' }, 400);
+  await loadBeta(c.env, true);
+  const next = cleanBeta(b);
+  await c.env.DB.prepare(`INSERT INTO settings (key, value, updated_at) VALUES ('beta', ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`)
+    .bind(JSON.stringify(next), now()).run();
+  applyBeta(next);
+  await audit(c.env, c.get('user')!.id, 'admin.beta_settings', JSON.stringify(next));
+  return c.json({ ok: true, beta: getBeta() });
+});
+
+/**
+ * Give one account a plan by hand (free = the beta limits while payments are off). Limits follow the plan,
+ * and the site limit is set separately. Not allowed while the account has a paid subscription.
+ */
+admin.post('/users/:id/plan', async (c) => {
+  const b = await c.req.json<any>().catch(() => ({}));
+  const plan = planOf(String(b.plan));
+  if (plan !== b.plan) return c.json({ error: 'Pick free, site or agency.' }, 400);
+  const id = c.req.param('id');
+  const u = await c.env.DB.prepare('SELECT paddle_subscription_id FROM users WHERE id = ?').bind(id).first<{ paddle_subscription_id: string | null }>();
+  if (!u) return c.json({ error: 'Account not found.' }, 404);
+  if (u.paddle_subscription_id) return c.json({ error: 'This account pays through Paddle. Change it there.' }, 409);
+  await c.env.DB.prepare(`UPDATE users SET plan = ?, plan_status = ? WHERE id = ?`).bind(plan, plan === 'free' ? 'active' : 'manual', id).run();
+  await audit(c.env, c.get('user')!.id, 'admin.plan', `${id}:${plan}`);
+  const sites = await c.env.DB.prepare('SELECT id, key, user_id, config, revision, domain FROM sites WHERE user_id = ?').bind(id).all<any>();
+  for (const s of sites.results) await publishSite(c.env, s); // the badge follows the plan
+  return c.json({ ok: true });
 });
 
 /** Set how many sites an account may have (e.g. more than the beta limit for your own sites). */
