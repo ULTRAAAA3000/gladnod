@@ -3,11 +3,23 @@ import { loadSite, siteId, siteReady } from './site-common.js';
 import './site-stats.js';
 
 function showLive(d) {
-  const live = d.site.lastSeenAt && d.site.lastSeenAt > Date.now() - 7 * 864e5;
+  // The connection state decides (answers in the last 3 days); the old 7-day rule only applies when it is missing.
+  const live = d.connection ? d.connection.state === 'working' && Boolean(d.site.lastSeenAt) : d.site.lastSeenAt && d.site.lastSeenAt > Date.now() - 7 * 864e5;
   const st = $('#live-status');
   st.textContent = '';
   st.append(h('span', { class: `dot ${live ? 'live' : 'wait'}` }),
-    h('span', {}, live ? `Live. Last answer ${relTime(d.site.lastSeenAt)}.` : 'Waiting for the first answer from your site. Answers appear here within a minute.'));
+    h('span', {}, live ? `Live. Last answer ${relTime(d.site.lastSeenAt)}.` : d.site.lastSeenAt ? `Quiet. Last answer ${relTime(d.site.lastSeenAt)}.` : 'Waiting for the first answer from your site. Answers appear here within a minute.'));
+  showConnection(d.connection);
+}
+
+/** Which integration this site uses and whether it works, with the first thing to try when it doesn't. */
+function showConnection(c) {
+  const fix = $('#conn-fix');
+  if (!c || !c.via) { fix.hidden = true; return; }
+  const ok = c.state === 'working' || c.state === 'waiting';
+  fix.hidden = false;
+  fix.className = `small conn-fix ${ok ? 'ok' : 'bad'}`;
+  fix.replaceChildren(h('b', {}, `${c.label}: `), c.summary, ' ', ok || !c.fix ? '' : c.fix, ' ', c.doc ? h('a', { href: c.doc }, 'Guide') : '');
 }
 
 /* ---------- Plugin advice (WordPress, Joomla, Drupal) ---------- */

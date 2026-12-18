@@ -1,6 +1,7 @@
 import type { Env } from '../env';
 import type { BannerConfig } from './banner';
 import { DAY, dayKey, now } from './util';
+import { INTEGRATIONS } from './integrations';
 
 /**
  * Dashboard insights: account overview, site health, consent rate with week-over-week
@@ -51,7 +52,7 @@ export function summarise(rows: DailyRow[], days: number, t = now()) {
 
 /** Problems worth showing right on the site card. */
 export function siteHealth(s: { last_seen_at: number | null; rejected_at: number | null; rejected_host: string | null; id: string;
-  created_at?: number; check_at?: number | null; check_ok?: number | null; check_result?: string | null },
+  created_at?: number; via?: string | null; check_at?: number | null; check_ok?: number | null; check_result?: string | null },
   unknownCookies: number, week: Week, t = now()): Issue[] {
   const out: Issue[] = [];
   // Last install test failed and no answers have arrived since: the banner is most likely not showing.
@@ -68,7 +69,7 @@ export function siteHealth(s: { last_seen_at: number | null; rejected_at: number
   }
   if (s.last_seen_at && s.last_seen_at < t - 3 * DAY) {
     const n = Math.floor((t - s.last_seen_at) / DAY);
-    out.push({ level: 'warn', code: 'silent', href: `/app/sites/${s.id}`, text: `No answers for ${n} days. Is the snippet still on the site?` });
+    out.push({ level: 'warn', code: 'silent', href: `/app/sites/${s.id}`, text: `No answers for ${n} days. ${s.via && INTEGRATIONS[s.via] ? `Is the ${INTEGRATIONS[s.via].label} still active?` : 'Is the snippet still on the site?'}` });
   }
   if (unknownCookies > 0) {
     out.push({ level: 'warn', code: 'unknown', href: `/app/sites/${s.id}/cookies`,

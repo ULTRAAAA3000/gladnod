@@ -55,6 +55,7 @@ async function load() {
     ? h('p', { class: 'small muted field', id: 'quota-note' }, `During the beta each account can have ${d.quota} sites.`)
     : h('p', { class: 'small muted field', id: 'quota-note' }, 'To add more sites, ', h('a', { href: '/app/billing' }, 'upgrade on the Billing page'), '.'));
   overview(d.overview);
+  connections(d.connections || []);
   const clients = [...new Set(sites.map((s) => s.client).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   $('#add-client-field').hidden = !(clients.length || workspaces.length || sites.length >= 2);
   $('#client-names').replaceChildren(...clients.map((n) => h('option', { value: n })));
@@ -76,6 +77,18 @@ async function load() {
   $('#site-tools').hidden = sites.length < 4 && !clients.length && !workspaces.length;
   for (const id of [...picked]) if (!sites.some((s) => s.id === id && s.role !== 'client')) picked.delete(id);
   render();
+}
+
+/* ---------- Integrations: is each way of installing still working? ---------- */
+
+const STATE = { silent: 'Silent', blocked: 'Wrong domain', broken: 'Not loading' };
+function connections(list) {
+  const box = $('#connections');
+  box.hidden = !list.length;
+  $('#conn-list').replaceChildren(...list.map((g) => h('li', { class: g.problems.length ? 'has-problem' : '' },
+    h('span', { class: 'conn-name' }, g.label),
+    h('span', { class: `chip ${g.problems.length ? 'warn' : 'ok'}` }, g.problems.length ? `${g.working} of ${g.sites} working` : `${g.sites} site${g.sites === 1 ? '' : 's'} working`),
+    g.problems.length ? h('ul', { class: 'conn-problems' }, g.problems.map((p) => h('li', {}, h('a', { href: `/app/sites/${p.id}#check` }, p.domain), ` · ${STATE[p.state] || p.state}: ${p.summary}`))) : null)));
 }
 
 /* ---------- Account overview: all sites together ---------- */

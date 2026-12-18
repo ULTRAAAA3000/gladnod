@@ -1,7 +1,7 @@
 import { $, api, h, relTime, toast } from '../lib.js';
 
-const LABEL = { weekly: 'Weekly summary', tracker: 'New tracker', banner: 'Banner problem', onb_site: 'Getting started', onb_install: 'Getting started', onb_policy: 'Getting started' };
-const BUTTON = { tracker: 'Review cookies', banner: 'See how to fix it', onb_site: 'Add your site', onb_install: 'Install the banner', onb_policy: 'Set up the page' };
+const LABEL = { weekly: 'Weekly summary', tracker: 'New tracker', banner: 'Banner problem', silent: 'Went quiet', onb_site: 'Getting started', onb_install: 'Getting started', onb_policy: 'Getting started' };
+const BUTTON = { tracker: 'Review cookies', banner: 'See how to fix it', silent: 'See how to fix it', onb_site: 'Add your site', onb_install: 'Install the banner', onb_policy: 'Set up the page' };
 
 function weekly(n) {
   const d = n.data;
@@ -23,7 +23,7 @@ function card(n, fresh) {
   const kind = n.kind;
   const body = kind === 'weekly' ? weekly(n) : kind === 'tracker' ? tracker(n) : [];
   const link = kind === 'weekly' ? null : n.href;
-  return h('article', { class: `feed-card k-${kind === 'weekly' ? 'weekly' : kind === 'tracker' ? 'tracker' : kind === 'banner' ? 'banner' : 'onb'}${fresh ? ' fresh' : ''}` },
+  return h('article', { class: `feed-card k-${kind === 'weekly' ? 'weekly' : kind === 'tracker' ? 'tracker' : kind === 'banner' || kind === 'silent' ? 'banner' : 'onb'}${fresh ? ' fresh' : ''}` },
     h('div', { class: 'feed-top' }, h('span', { class: 'feed-tag' }, LABEL[kind] || 'Update'), h('time', { class: 'small muted', datetime: new Date(n.created_at).toISOString() }, relTime(n.created_at)), fresh ? h('span', { class: 'feed-new' }, 'New') : null),
     h('h2', {}, n.title),
     n.body ? h('p', { class: kind === 'weekly' ? 'small muted' : '' }, n.body) : null,

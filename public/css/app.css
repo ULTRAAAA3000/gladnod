@@ -1049,3 +1049,15 @@ fieldset.field legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
   .site-nav.long > a:not(.btn):not(.keep) { display: none; }
   .site-nav.long ~ .menu { display: block; }
 }
+
+/* Integrations: how sites are connected, and the first fix when one goes quiet */
+.conn-panel { margin-block: 18px; }
+.conn-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.conn-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 14px; border: 1.5px solid var(--ink); border-radius: 14px; background: #fff; }
+.conn-list > li.has-problem { background: #FFF8E6; }
+.conn-name { font-weight: 700; }
+.conn-problems { list-style: none; margin: 0; padding: 0; flex-basis: 100%; display: grid; gap: 4px; font-size: .88rem; }
+.conn-problems a { font-weight: 650; }
+.conn-fix { margin: 8px 0 0; }
+.conn-fix.bad { color: #A3242A; }
+.admin-self td:nth-child(3) { max-width: 46ch; }
