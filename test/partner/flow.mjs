@@ -16,10 +16,10 @@ check('sign up', r.status === 200 && cookie, r.status);
 const auth = { ...J, Cookie: cookie };
 
 // The Allow screen
-const q = (o = {}) => new URLSearchParams({ domain, return: RET, state: 'abc123', ...o }).toString();
+const q = (o = {}) => new URLSearchParams({ return: RET, state: 'abc123', ...o }).toString();
 r = await fetch(`${B}/connect/eolian?${q()}`, { headers: { Cookie: cookie } });
 let t = await r.text();
-check('allow screen for signed-in user', r.status === 200 && t.includes('id="allow"') && t.includes(domain), r.status);
+check('allow screen for signed-in user', r.status === 200 && t.includes('id="allow"'), r.status);
 r = await fetch(`${B}/connect/eolian?${q()}`);
 t = await r.text();
 check('signed-out sees sign up / sign in with a way back', r.status === 200 && t.includes('/signup?next=') && t.includes('/login?next='));
@@ -31,13 +31,14 @@ r = await fetch(`${B}/connect/nobody?${q()}`, { headers: { Cookie: cookie } });
 check('unknown partner refused', r.status === 404);
 
 // Allow
-r = await fetch(`${B}/api/connect/eolian/allow`, { method: 'POST', headers: auth, body: JSON.stringify({ domain, return: 'https://evil.com/cb', state: 'abc123' }) });
+const allow = (h, o = {}) => fetch(`${B}/api/connect/eolian/allow`, { method: 'POST', headers: h, body: JSON.stringify({ return: RET, state: 'abc123', ...o }) });
+r = await allow(auth, { return: 'https://evil.com/cb' });
 check('allow with foreign return refused', r.status === 400);
-r = await fetch(`${B}/api/connect/eolian/allow`, { method: 'POST', headers: { ...auth, Origin: 'https://evil.com' }, body: JSON.stringify({ domain, return: RET, state: 'abc123' }) });
+r = await allow({ ...auth, Origin: 'https://evil.com' });
 check('allow cross-origin blocked', r.status === 403);
-r = await fetch(`${B}/api/connect/eolian/allow`, { method: 'POST', headers: J, body: JSON.stringify({ domain, return: RET, state: 'abc123' }) });
+r = await allow(J);
 check('allow without session refused', r.status === 401);
-r = await fetch(`${B}/api/connect/eolian/allow`, { method: 'POST', headers: auth, body: JSON.stringify({ domain, return: RET, state: 'abc123' }) });
+r = await allow(auth);
 let j = await r.json();
 const back = new URL(j.url);
 const code = back.searchParams.get('code');
@@ -49,54 +50,78 @@ r = await ex({ code, redirect_uri: 'https://dash.eolian.fyi/other' });
 check('code with a different redirect_uri fails (and is spent)', r.status === 400);
 r = await ex({ code, redirect_uri: RET });
 check('spent code cannot be replayed', r.status === 400);
-r = await fetch(`${B}/api/connect/eolian/allow`, { method: 'POST', headers: auth, body: JSON.stringify({ domain, return: RET, state: 'abc123' }) });
-const code2 = new URL((await r.json()).url).searchParams.get('code');
-r = await ex({ code: code2, redirect_uri: RET });
+const fresh = async () => new URL((await (await allow(auth)).json()).url).searchParams.get('code');
+r = await ex({ code: await fresh(), redirect_uri: RET });
 j = await r.json();
 const token = j.token;
-check('token + site + script', r.status === 200 && token?.startsWith('gnp_') && j.site.domain === domain && j.site.snippet.includes(`/s/${j.site.key}.js`), j);
+check('token + account', r.status === 200 && token?.startsWith('gnp_') && j.account.email === `pat-${stamp}@example.com`, j);
 const H = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
-const key = j.site.key;
+const api = (path, method = 'GET', body) => fetch(`${B}/api/partner/v1/eolian${path}`, { method, headers: H, body: body ? JSON.stringify(body) : undefined });
 
+r = await fetch(`${B}/api/partner/v1/eolian/account`);
+check('no token: 401', r.status === 401);
+r = await fetch(`${B}/api/partner/v1/eolian/account`, { headers: { Authorization: 'Bearer gnp_nope0000000000000000000000' } });
+check('wrong token: 401', r.status === 401);
+r = await api('/account');
+j = await r.json();
+check('account starts with no sites', r.status === 200 && j.sites.length === 0 && j.account.siteQuota >= 1, j);
+
+// A site the user already has in Gladnod, not added by the partner: invisible.
+r = await fetch(`${B}/api/sites`, { method: 'POST', headers: auth, body: JSON.stringify({ domain: `own${stamp}.example.com` }) });
+const own = (await r.json()).id;
+r = await fetch(`${B}/api/sites/${own}`, { headers: { Cookie: cookie } });
+const ownKey = (await r.json()).site.key;
+r = await api(`/sites/${ownKey}`);
+check('sites the partner did not add are not reachable', r.status === 404);
+
+r = await api('/sites', 'POST', { domain: 'not a domain' });
+check('bad domain refused', r.status === 400);
+r = await api('/sites', 'POST', { domain });
+j = await r.json();
+const key = j.site.key;
+check('add a site: script + status', r.status === 200 && j.site.snippet.includes(`/s/${key}.js`) && j.connection.state && j.config.layout, j);
 r = await fetch(`${B}/s/${key}.js`);
 check('banner script is published', r.status === 200 && (await r.text()).includes('__gn_cfg'));
+r = await api('/sites', 'POST', { domain });
+check('adding the same domain returns the same site', (await r.json()).site.key === key);
 
-// Bearer API
-r = await fetch(`${B}/api/partner/v1/eolian/site`);
-check('no token: 401', r.status === 401);
-r = await fetch(`${B}/api/partner/v1/eolian/site`, { headers: { Authorization: 'Bearer gnp_nope0000000000000000000000' } });
-check('wrong token: 401', r.status === 401);
-r = await fetch(`${B}/api/partner/v1/eolian/site`, { headers: H });
+r = await api(`/sites/${key}`);
 j = await r.json();
-check('site status', r.status === 200 && j.site.key === key && j.config.layout && j.connection.state && j.stats, j);
-r = await fetch(`${B}/api/partner/v1/eolian/banner`, { method: 'PUT', headers: H, body: JSON.stringify({ config: { layout: 'bar', theme: 'dark', accent: '#ff0000', mode: 'auto', css: '@import url(x);body{color:red}' } }) });
+check('site status', r.status === 200 && j.site.key === key && j.week && j.breakdown, j);
+r = await api(`/sites/${key}/banner`, 'PUT', { config: { layout: 'bar', theme: 'dark', accent: '#ff0000', mode: 'auto', css: '@import url(x);body{color:red}' } });
 j = await r.json();
 check('banner saved and sanitised', r.status === 200 && j.config.layout === 'bar' && j.config.mode === 'auto' && !j.config.css.includes('@import'), j);
 r = await fetch(`${B}/s/${key}.js`);
 check('script republished with new layout', (await r.text()).includes('"layout":"bar"'));
-r = await fetch(`${B}/api/partner/v1/eolian/cookies`, { method: 'PUT', headers: H, body: JSON.stringify({ name: '_ga', category: 'analytics', vendor: 'Google' }) });
+r = await api(`/sites/${key}/cookies`, 'PUT', { name: '_ga', category: 'analytics', vendor: 'Google' });
 check('cookie added', r.status === 200);
-r = await fetch(`${B}/api/partner/v1/eolian/cookies`, { headers: H });
-j = await r.json();
+j = await (await api(`/sites/${key}/cookies`)).json();
 check('cookie listed', j.cookies.some((c) => c.name === '_ga' && c.category === 'analytics'), j);
-r = await fetch(`${B}/api/partner/v1/eolian/cookies`, { method: 'PUT', headers: H, body: JSON.stringify({ name: 'bad name;', category: 'analytics' }) });
+r = await api(`/sites/${key}/cookies`, 'PUT', { name: 'bad name;', category: 'analytics' });
 check('bad cookie name refused', r.status === 400);
-r = await fetch(`${B}/api/partner/v1/eolian/cookies/_ga`, { method: 'DELETE', headers: H });
+r = await api(`/sites/${key}/cookies/_ga`, 'DELETE');
 check('cookie removed', r.status === 200);
-r = await fetch(`${B}/api/partner/v1/eolian/reconsent`, { method: 'POST', headers: H });
+r = await api(`/sites/${key}/reconsent`, 'POST');
 check('reconsent', r.status === 200 && (await r.json()).revision === 2);
+j = await (await api('/account')).json();
+check('account lists the site', j.sites.length === 1 && j.sites[0].key === key, j);
 
-// The token works for that site only and survives a second connect of the same site by replacing itself.
-r = await fetch(`${B}/api/connect/eolian/allow`, { method: 'POST', headers: auth, body: JSON.stringify({ domain, return: RET, state: 'again' }) });
-const code3 = new URL((await r.json()).url).searchParams.get('code');
-j = await (await ex({ code: code3, redirect_uri: RET })).json();
-check('same domain reuses the site', j.site.key === key, j);
-r = await fetch(`${B}/api/partner/v1/eolian/site`, { headers: H });
+// Stop managing one site, then disconnect.
+r = await api(`/sites/${key}`, 'DELETE');
+check('unlink a site', r.status === 200);
+r = await api(`/sites/${key}`);
+check('unlinked site is gone for the partner', r.status === 404);
+r = await fetch(`${B}/s/${key}.js`);
+check('banner keeps running after unlink', r.status === 200);
+await api('/sites', 'POST', { domain });
+const old = H.Authorization;
+r = await ex({ code: await fresh(), redirect_uri: RET });
+const t2 = (await r.json()).token;
+r = await fetch(`${B}/api/partner/v1/eolian/account`, { headers: { Authorization: old } });
 check('old token is replaced after reconnect', r.status === 401);
-const H2 = { Authorization: `Bearer ${j.token}`, 'Content-Type': 'application/json' };
-r = await fetch(`${B}/api/partner/v1/eolian/connection`, { method: 'DELETE', headers: H2 });
+r = await fetch(`${B}/api/partner/v1/eolian/connection`, { method: 'DELETE', headers: { Authorization: `Bearer ${t2}` } });
 check('disconnect', r.status === 200);
-r = await fetch(`${B}/api/partner/v1/eolian/site`, { headers: H2 });
+r = await fetch(`${B}/api/partner/v1/eolian/account`, { headers: { Authorization: `Bearer ${t2}` } });
 check('token dead after disconnect', r.status === 401);
 
 console.log(failed ? `\n${failed} FAILED` : '\nAll passed');

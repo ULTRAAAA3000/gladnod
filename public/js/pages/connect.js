@@ -12,7 +12,7 @@ if (box) {
     err.textContent = '';
     try {
       const r = await api(`/api/connect/${box.dataset.partner}/allow`, {
-        method: 'POST', body: { domain: box.dataset.domain, return: box.dataset.return, state: box.dataset.state },
+        method: 'POST', body: { return: box.dataset.return, state: box.dataset.state },
       });
       location.href = r.url;
     } catch (ex) {
