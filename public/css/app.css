@@ -1065,3 +1065,6 @@ fieldset.field legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
 .beta-form label { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
 .beta-form label.check { justify-content: flex-start; }
 .beta-form input[type=number] { width: 120px; padding: 4px 8px; }
+
+/* Partner Allow screen */
+.connect-list { margin: 0 0 20px; padding-left: 20px; display: grid; gap: 8px; line-height: 1.5; }

@@ -1,5 +1,7 @@
+import { afterSignIn, rememberNext } from '../next.js';
 import { $, api, formJSON, onSubmit, toast } from '../lib.js';
 
+rememberNext();
 const form = $('#verify-code');
 const input = $('#code');
 input.addEventListener('input', () => {
@@ -9,7 +11,7 @@ input.addEventListener('input', () => {
 onSubmit(form, async () => {
   await api('/api/auth/verify/code', { method: 'POST', body: { code: formJSON(form).code } });
   toast('Email confirmed. Welcome!');
-  location.href = '/app';
+  location.href = afterSignIn();
 });
 $('#resend-code').addEventListener('click', async (e) => {
   e.target.disabled = true;
