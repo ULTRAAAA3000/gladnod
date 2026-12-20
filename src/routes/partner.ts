@@ -130,7 +130,28 @@ partnerApi.post('/:partner/sites', userGuard(async (c, u, partner) => {
   const r = await ensureSite(c.env, u, domain, partner);
   if ('error' in r) return c.json({ error: r.error, code: r.code }, r.status as 402 | 403);
   const s = await linkedSite(c.env, u, partner, (await c.env.DB.prepare('SELECT key FROM sites WHERE id = ?').bind(r.id).first<{ key: string }>())!.key);
+  if (s && b.extraDomains !== undefined) { const bad = await setExtras(c.env, s, b.extraDomains); if (bad) return c.json({ error: bad }, 400); }
   return c.json({ ok: true, ...(await statusOf(c, s!)), config: sanitizeConfig(JSON.parse(s!.config)) });
+}));
+
+/** Other hostnames the site answers on (a custom domain next to the free one), so their consent answers are accepted. Replaces the list. */
+async function setExtras(env: Env, s: PartnerSite, raw: unknown): Promise<string | null> {
+  const extras: string[] = [];
+  for (const d of Array.isArray(raw) ? raw.slice(0, 10) : []) {
+    const n = normalizeDomain(d);
+    if (!n) return `“${String(d).slice(0, 60)}” is not a valid domain.`;
+    if (n !== s.domain && !extras.includes(n)) extras.push(n);
+  }
+  s.extra_domains = JSON.stringify(extras);
+  await env.DB.prepare('UPDATE sites SET extra_domains = ? WHERE id = ?').bind(s.extra_domains, s.id).run();
+  return null;
+}
+
+partnerApi.put('/:partner/sites/:key/domains', guard(async (c, s) => {
+  const b = await c.req.json<any>().catch(() => ({}));
+  const bad = await setExtras(c.env, s, b.extraDomains);
+  if (bad) return c.json({ error: bad }, 400);
+  return c.json({ ok: true, extraDomains: JSON.parse(s.extra_domains) });
 }));
 
 /** Stop managing the site from the partner. The banner keeps running; the site stays in Gladnod. */
