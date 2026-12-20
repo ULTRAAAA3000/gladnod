@@ -101,10 +101,11 @@ r = await api(`/sites/${key}/cookies`, 'PUT', { name: 'bad name;', category: 'an
 check('bad cookie name refused', r.status === 400);
 r = await api(`/sites/${key}/cookies/_ga`, 'DELETE');
 check('cookie removed', r.status === 200);
-r = await api(`/sites/${key}/domains`, 'PUT', { extraDomains: ['www.cafe-test.example', 'bad domain!'] });
+r = await api(`/sites/${key}/domains`, 'PUT', { extraDomains: ['shop-test.example.org', 'bad domain!'] });
 check('bad extra domain refused', r.status === 400);
-r = await api(`/sites/${key}/domains`, 'PUT', { extraDomains: ['www.cafe-test.example', domain] });
-check('extra domains saved (primary dropped from the list)', JSON.stringify((await r.json()).extraDomains) === '["www.cafe-test.example"]');
+r = await api(`/sites/${key}/domains`, 'PUT', { extraDomains: ['shop-test.example.org', domain] });
+j = await r.json();
+check('extra domains saved (primary dropped from the list)', JSON.stringify(j.extraDomains) === '["shop-test.example.org"]', j);
 r = await api(`/sites/${key}/reconsent`, 'POST');
 check('reconsent', r.status === 200 && (await r.json()).revision === 2);
 j = await (await api('/account')).json();
