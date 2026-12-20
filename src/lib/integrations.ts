@@ -17,6 +17,7 @@ export const INTEGRATIONS: Record<string, IntegrationInfo> = {
   framer: { label: 'Framer plugin', doc: '/docs/framer', fix: 'Open the Gladnod plugin in Framer to check the banner is still added, then publish the site again.' },
   webflow: { label: 'Webflow app', doc: '/docs/webflow', fix: 'In the Gladnod Webflow app check the banner is still applied to the site, then publish the site again.' },
   shopify: { label: 'Shopify app', doc: '/docs/shopify', fix: 'In Shopify open Online Store → Themes → Customize → App embeds and check that Gladnod is switched on.' },
+  eolian: { label: 'Eolian', doc: '/docs', fix: 'Open the site in Eolian → Extensions → Gladnod and check the banner is still connected, then publish the site again.' },
   snippet: { label: 'Manual snippet', doc: '/docs', fix: 'Check that the snippet is still the first line inside <head> on every page, and clear any cache.' },
 };
 export const integrationLabel = (via: string | null | undefined) => INTEGRATIONS[via || '']?.label ?? 'Not reported yet';

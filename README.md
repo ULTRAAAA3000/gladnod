@@ -30,6 +30,19 @@ Design system and its reasoning: [docs/DESIGN.md](docs/DESIGN.md).
 
 No external LLM APIs, no paid third-party services except Paddle (takes a cut of payments only).
 
+## Partner connect (Eolian)
+
+Eolian (the CMS for sites built by AI) embeds Gladnod as an extension. The user is sent to
+`/connect/eolian?domain=&return=&state=`, signs in or up, and presses **Allow**. Gladnod
+creates the site for that domain (or reuses it), then redirects the browser to Eolian's
+callback with a one-time code (10 minutes, single use). Eolian's server trades the code for a
+Bearer token (`POST /api/partner/v1/eolian/token`) that manages only that one site: banner
+settings, cookie scan and cookie list, re-consent, status. It cannot read consent records,
+other sites, billing or the account. The token is stored only as a hash; one token per site, a
+new connection replaces the old one, and Eolian can revoke it (`DELETE …/connection`).
+Return URLs must be on `eolian.app`, `dash.eolian.app`, `eolian.fyi` or `dash.eolian.fyi`
+(add more with `EOLIAN_RETURN_ORIGINS`, comma separated). Test: `npm run test:partner`.
+
 ## Security
 
 - Passwords: PBKDF2-SHA256 (100k, Workers max) with per-user salt, then HMAC

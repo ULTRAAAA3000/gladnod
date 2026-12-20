@@ -18,6 +18,10 @@ import embed from './routes/embed';
 import shopifyApp from './routes/shopify';
 import webflowApp from './routes/webflow';
 import mailHooks from './routes/mailhooks';
+import { connectApi, partnerApi } from './routes/partner';
+import { connectPage } from './views/connect';
+import { isPartner, validReturn, STATE_RE } from './lib/partner';
+import { normalizeDomain } from './lib/util';
 import toolsApi from './routes/tools';
 import { docsPage, landing, notFound, proseShell } from './views/marketing';
 import { licensePage } from './views/license';
@@ -170,6 +174,8 @@ app.use('*', loadSession);
 // Webflow app: OAuth install and the setup page (Webflow token in an encrypted cookie, no database).
 app.route('/', webflowApp);
 app.route('/api/auth', authApi);
+app.route('/api/connect', connectApi);
+app.route('/api/partner/v1', partnerApi);
 app.route('/api/sites', sitesApi);
 app.route('/api/notices', noticesApi);
 app.route('/api/team', teamApi);
@@ -230,6 +236,17 @@ const needsCode = (c: any) => mailReady(c.env) && !c.get('user')!.email_verified
 app.use('/app', async (c, next) => (needsCode(c) ? c.redirect('/verify-email') : next()));
 app.use('/app/*', async (c, next) => (needsCode(c) ? c.redirect('/verify-email') : next()));
 app.use('/admin', async (c, next) => (needsCode(c) ? c.redirect('/verify-email') : next()));
+// Partner Allow screen (Eolian). Signed-out visitors see sign-in/sign-up first; both carry them back here.
+app.get('/connect/:partner', (c) => {
+  const partner = c.req.param('partner');
+  const q = c.req.query();
+  const back = isPartner(partner) ? validReturn(c.env, partner, q.return) : null;
+  const domain = normalizeDomain(q.domain);
+  if (!isPartner(partner) || !back || !domain || !STATE_RE.test(q.state || '')) return c.html(notFound(c.env), 404);
+  const user = c.get('user');
+  if (user && needsCode(c)) return c.redirect(`/verify-email?next=${encodeURIComponent(c.req.path + new URL(c.req.url).search)}`);
+  return c.html(connectPage(c.env, user, { partner, domain, back: back.toString(), state: q.state, next: c.req.path + new URL(c.req.url).search }));
+});
 app.get('/verify-email', requireUser, (c) => (c.get('user')!.email_verified || !mailReady(c.env) ? c.redirect('/app') : c.html(verifyEmailPage(c.env, c.get('user')!))));
 const sid = (c: any) => String(c.req.param('id')).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
 app.get('/app', (c) => c.html(sitesPage(c.env, c.get('user')!)));

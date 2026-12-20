@@ -54,6 +54,8 @@ export interface Env {
   WEBFLOW_CLIENT_SECRET?: string;
   /** Tests only: send Webflow calls to a mock. */
   WEBFLOW_API_URL?: string;
+  /** Extra origins Eolian may send users back to after Allow (comma separated), e.g. a preview dashboard. Optional. */
+  EOLIAN_RETURN_ORIGINS?: string;
   WEBFLOW_TOKEN_URL?: string;
 }
 
