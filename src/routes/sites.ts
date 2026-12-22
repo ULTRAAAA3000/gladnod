@@ -2,6 +2,7 @@ import { Hono, type Context } from 'hono';
 import type { AppEnv } from '../env';
 import { DEFAULT_CONFIG, publishSite, sanitizeConfig, scriptUrl, snippet } from '../lib/banner';
 import { scanSite } from '../lib/scanner';
+import { COOKIES_FULL, saveManualCookie } from '../lib/cookies';
 import { alertNewTrackers, saveScan } from '../lib/scans';
 import { domainProven, policyEmbedSnippet, policyUrl, validPolicyEmail, verifyMeta, verifyToken } from '../lib/policy';
 import { audit, rateLimit, requireUser } from '../lib/security';
@@ -21,7 +22,6 @@ import { connectionSummary, siteConnection } from '../lib/integrations';
 const sites = new Hono<AppEnv>();
 sites.use('*', requireUser, rateLimit('RL_API', 'app'));
 
-const CATS = ['necessary', 'preferences', 'analytics', 'marketing', 'unknown'];
 
 /** The site from the URL, if the signed-in user may do `need` with it (lib/access.ts). Unknown and forbidden both give 404. */
 const siteFor = (c: Context<AppEnv>, need: Need) => siteAccess(c.env, c.get('user')!, c.req.param('id') || '', need);
@@ -273,7 +273,15 @@ sites.put('/:id/settings', async (c) => {
   await c.env.DB.prepare('UPDATE sites SET name = ?, domain = ?, extra_domains = ? WHERE id = ?')
     .bind(clampStr(b.name, 80) || domain, domain, JSON.stringify(extras), s.id).run();
   if (domain !== s.domain) { // new domain: proof starts again, new favicon
-    await c.env.DB.prepare('UPDATE sites SET verified_at = NULL, policy_on = 0 WHERE id = ?').bind(s.id).run();
+    // The policy page goes off until the new domain is proven, so the banner must not link to it. What we knew
+    // about the old domain (answers arriving, install test, refused answers) says nothing about the new one.
+    const cfg = sanitizeConfig(JSON.parse(s.config));
+    if (cfg.policyUrl === policyUrl(c.env, s.key)) cfg.policyUrl = '';
+    s.config = JSON.stringify(cfg);
+    s.domain = domain;
+    await c.env.DB.prepare(`UPDATE sites SET verified_at = NULL, policy_on = 0, config = ?, last_seen_at = NULL, check_at = NULL, check_ok = NULL, check_result = NULL,
+      rejected_at = NULL, rejected_host = NULL WHERE id = ?`).bind(s.config, s.id).run();
+    await publishSite(c.env, s); // the script carries the domain
     // The new domain may run on something else: detect it again rather than keep the old answer.
     await c.env.DB.prepare('UPDATE sites SET icon_at = NULL, icon_ok = 0, detected_pf = ? WHERE id = ?').bind(await sniffPlatform(domain), s.id).run();
     await c.env.FILES.delete(`logos/${s.id}/auto`);
@@ -402,9 +410,23 @@ const csvCell = (v: unknown) => {
 sites.get('/:id/consents.csv', async (c) => {
   const s = await siteFor(c, 'edit');
   if (!s) return notFound(c);
-  const rows = await c.env.DB.prepare(`SELECT ${CSV_COLS.join(', ')} FROM consents WHERE site_id = ? ORDER BY id DESC LIMIT 100000`).bind(s.id).all<any>();
-  const lines = [CSV_COLS.join(','), ...rows.results.map((r) => CSV_COLS.map((k) => csvCell(k === 'created_at' ? new Date(r[k]).toISOString() : r[k])).join(','))];
-  return c.body(lines.join('\n'), 200, {
+  // Sent page by page, newest first: a busy site has more records than fit in memory, and proof of consent must not be cut short.
+  const PAGE = 5000;
+  const te = new TextEncoder();
+  let at = Number.MAX_SAFE_INTEGER, id = 0;
+  const body = new ReadableStream<Uint8Array>({
+    start(ctl) { ctl.enqueue(te.encode(CSV_COLS.join(','))); },
+    async pull(ctl) {
+      const { results } = await c.env.DB.prepare(`SELECT id AS _id, created_at AS _at, ${CSV_COLS.join(', ')} FROM consents
+        WHERE site_id = ? AND (created_at, id) < (?, ?) ORDER BY created_at DESC, id DESC LIMIT ${PAGE}`).bind(s.id, at, id).all<any>();
+      if (results.length) {
+        ({ _at: at, _id: id } = results[results.length - 1]);
+        ctl.enqueue(te.encode(results.map((r) => `\n${CSV_COLS.map((k) => csvCell(k === 'created_at' ? new Date(r[k]).toISOString() : r[k])).join(',')}`).join('')));
+      }
+      if (results.length < PAGE) ctl.close();
+    },
+  });
+  return c.body(body, 200, {
     'Content-Type': 'text/csv; charset=utf-8',
     'Content-Disposition': `attachment; filename="consents-${s.domain}-${dayKey(now())}.csv"`,
   });
@@ -494,11 +516,7 @@ sites.put('/:id/cookies', async (c) => {
   if (!s) return notFound(c);
   const b = await c.req.json<any>().catch(() => ({}));
   if (!isValidCookieName(b.name)) return c.json({ error: 'Enter the cookie name exactly as the browser shows it.', fields: { name: 'Invalid cookie name.' } }, 400);
-  const category = CATS.includes(b.category) ? b.category : 'unknown';
-  const t = now();
-  await c.env.DB.prepare(`INSERT INTO cookies (site_id, name, category, vendor, purpose, duration, source, first_seen, last_seen) VALUES (?, ?, ?, ?, ?, ?, 'manual', ?, ?)
-    ON CONFLICT(site_id, name) DO UPDATE SET category = excluded.category, vendor = excluded.vendor, purpose = excluded.purpose, duration = excluded.duration`)
-    .bind(s.id, b.name, category, clampStr(b.vendor, 60) || null, clampStr(b.purpose, 200) || null, clampStr(b.duration, 40) || null, t, t).run();
+  if (!(await saveManualCookie(c.env, s.id, b))) return c.json({ error: COOKIES_FULL }, 409);
   await publishSite(c.env, s);
   return c.json({ ok: true });
 });

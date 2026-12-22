@@ -407,6 +407,15 @@ ${ctaBand()}`);
 /** Newest first. Add an entry when a user-visible change ships. */
 export const CHANGELOG: { date: string; iso: string; title: string; items: string[] }[] = [
   {
+    date: '22 December 2026', iso: '2026-12-22', title: 'Connected apps, full exports and a security check',
+    items: [
+      'Your Account page lists the apps you connected, such as Eolian, with a button to end their access. Resetting your password ends it too.',
+      'The CSV export of consent records has no upper limit any more.',
+      'When you change a site’s domain, the banner is published again for the new domain at once.',
+      'We went through sign-in, sites, the banner, integrations and the nightly jobs looking for weak spots, and fixed what we found.',
+    ],
+  },
+  {
     date: '18 December 2026', iso: '2026-12-18', title: 'The WordPress plugin is in the WordPress.org directory',
     items: [
       'Gladnod Cookie Consent is now listed on WordPress.org: in your WordPress dashboard go to Plugins → Add New and search for “Gladnod”. Updates arrive like for any other plugin.',

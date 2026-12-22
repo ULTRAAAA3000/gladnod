@@ -1,4 +1,4 @@
-import { $, api, formJSON, onSubmit, setBusy, showFormError, toast } from '../lib.js';
+import { $, api, fmtDate, formJSON, h, onSubmit, setBusy, showFormError, toast } from '../lib.js';
 
 const pw = $('#password-form');
 onSubmit(pw, async () => {
@@ -34,3 +34,22 @@ for (const [box, key, label] of MAILS) {
     } catch (e) { box.checked = !box.checked; toast(e.message); } finally { box.disabled = false; }
   });
 }
+
+// Connected apps (Eolian): shown only when there is one.
+const appsBox = $('#apps'), appRows = $('#apps-rows');
+async function loadApps() {
+  const { apps } = await api('/api/connect');
+  appsBox.hidden = !apps.length;
+  appRows.replaceChildren(...apps.map((a) => h('tr', {},
+    h('td', {}, a.name), h('td', {}, a.sites), h('td', {}, fmtDate(a.connectedAt)), h('td', {}, a.lastUsedAt ? fmtDate(a.lastUsedAt) : 'Not yet'),
+    h('td', {}, h('button', { class: 'btn btn-small', type: 'button', onclick: (e) => disconnect(a, e.currentTarget) }, 'Disconnect')))));
+}
+async function disconnect(a, btn) {
+  btn.disabled = true;
+  try {
+    await api(`/api/connect/${encodeURIComponent(a.id)}`, { method: 'DELETE' });
+    await loadApps();
+    toast(`${a.name} is disconnected.`);
+  } catch (e) { btn.disabled = false; toast(e.message); }
+}
+loadApps().catch(() => {});

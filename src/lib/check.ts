@@ -133,7 +133,20 @@ async function fetchCapped(url: string, max: number): Promise<string> {
 }
 
 /** Only the page's <script> tags (attributes and code): words in the visible text, like a blog post about Cookiebot, don't count. */
-export const scriptsOf = (html: string) => (html.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi) || []).join('\n').replace(/\\\//g, '/');
+export function scriptsOf(html: string) {
+  // Two moving positions instead of one pattern: a page full of unclosed tags would make that quadratic.
+  const open = /<script\b/gi, close = /<\/script>/gi;
+  const out: string[] = [];
+  for (let m = open.exec(html); m; m = open.exec(html)) {
+    const body = html.indexOf('>', m.index);
+    if (body < 0) break;
+    close.lastIndex = body;
+    if (!close.exec(html)) break;
+    out.push(html.slice(m.index, close.lastIndex));
+    open.lastIndex = close.lastIndex;
+  }
+  return out.join('\n').replace(/\\\//g, '/');
+}
 
 export function findCmps(html: string) {
   const src = scriptsOf(html);

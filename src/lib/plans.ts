@@ -54,6 +54,7 @@ export interface BetaSettings {
 const BETA_FALLBACK: Limits = { ...BETA };
 const live: BetaSettings = { maxUsers: 0, maxSites: BETA_MAX_SITES_DEFAULT, sites: BETA.sites, badge: BETA.badge, retentionDays: BETA.retentionDays, monthlyLog: BETA.monthlyLog, team: BETA.team, whiteLabel: BETA.whiteLabel };
 let loadedAt = 0;
+let loadedOnce = false;
 let envMax: number | null = null;
 
 const int = (v: unknown, min: number, max: number, d: number) => {
@@ -78,17 +79,25 @@ export function applyBeta(s: BetaSettings) {
   Object.assign(live, s);
   Object.assign(BETA, { sites: s.sites, badge: s.badge, retentionDays: s.retentionDays, monthlyLog: s.monthlyLog, team: s.team, whiteLabel: s.whiteLabel });
   loadedAt = Date.now();
+  loadedOnce = true;
 }
-/** Load the operator's beta settings (cached 15 s per isolate). BETA_MAX_SITES stays the default for the site cap. */
-export async function loadBeta(env: Env, force = false) {
-  if (!force && Date.now() - loadedAt < 15_000) return;
+/**
+ * Load the operator's beta settings (cached 15 s per isolate). BETA_MAX_SITES stays the default for the site cap.
+ * False when the database could not be read: settings loaded earlier then stay, else the defaults apply.
+ */
+export async function loadBeta(env: Env, force = false): Promise<boolean> {
+  if (!force && Date.now() - loadedAt < 15_000) return true;
   if (envMax === null) { const n = Number(env.BETA_MAX_SITES); envMax = Number.isFinite(n) && n > 0 ? Math.floor(n) : BETA_MAX_SITES_DEFAULT; }
   const base: BetaSettings = { ...cleanBeta({}, { ...live, ...BETA_FALLBACK, maxUsers: 0, maxSites: envMax }) };
   let row: { value: string } | null = null;
-  try { row = await env.DB.prepare(`SELECT value FROM settings WHERE key = 'beta'`).first<{ value: string }>(); } catch { /* table not there yet */ }
+  try { row = await env.DB.prepare(`SELECT value FROM settings WHERE key = 'beta'`).first<{ value: string }>(); } catch {
+    if (!loadedOnce) { applyBeta(base); loadedOnce = false; }
+    return false;
+  }
   let parsed: any = {};
   try { parsed = row ? JSON.parse(row.value) : {}; } catch { /* ignore */ }
   applyBeta(cleanBeta(parsed, base));
+  return true;
 }
 export const getBeta = (): BetaSettings => ({ ...live });
 export const betaMaxSites = (_env?: Env) => live.maxSites;

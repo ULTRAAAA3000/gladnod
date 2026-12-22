@@ -3,7 +3,7 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { AppEnv, Env } from './env';
 import { isPublicEmbed, isSuperadmin, loadSession, rateLimit, requireUser, sameOrigin, securityHeaders } from './lib/security';
-import { dailyMaintenance } from './lib/maintenance';
+import { ARCHIVE_CRON, archiveMaintenance, dailyMaintenance } from './lib/maintenance';
 import { billingOn } from './lib/plans';
 import { ensureSchema } from './lib/schema';
 import { loadBeta } from './lib/plans';
@@ -341,7 +341,7 @@ app.onError((err, c) => {
 
 export default {
   fetch: app.fetch,
-  async scheduled(_evt: ScheduledController, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(ensureSchema(withDefaults(env)).then(() => dailyMaintenance(env)));
+  async scheduled(evt: ScheduledController, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(ensureSchema(withDefaults(env)).then(() => (evt.cron === ARCHIVE_CRON ? archiveMaintenance(env) : dailyMaintenance(env))));
   },
 } satisfies ExportedHandler<Env>;

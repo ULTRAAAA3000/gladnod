@@ -86,7 +86,9 @@ auth.post('/signup', strict, async (c) => {
     if ((recent?.n ?? 0) >= SIGNUPS_PER_HOUR_NO_CAPTCHA) return c.json({ error: 'Lots of people are signing up right now. Try again in an hour.' }, 429);
   }
   if (!billingOn(c.env) && betaMaxUsers() > 0) {
-    const all = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM users').first<{ n: number }>();
+    // Accounts that never confirmed their email stop counting after a day, so junk sign-ups can't close the beta.
+    const all = await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM users WHERE ?1 = 0 OR email_verified = 1 OR signup_src = 'shopify' OR created_at > ?2`)
+      .bind(mailReady(c.env) ? 1 : 0, now() - DAY).first<{ n: number }>();
     if ((all?.n ?? 0) >= betaMaxUsers()) return c.json({ error: 'The beta is full for now. We open more places every week, so try again soon.', code: 'beta_full' }, 403);
   }
   const name = clampStr(b.name, 120);
@@ -128,7 +130,7 @@ auth.post('/login', strict, async (c) => {
   const email = clampStr(b.email, 254).toLowerCase();
   const password = typeof b.password === 'string' ? b.password.slice(0, 200) : '';
   const fail = () => c.json({ error: 'Email or password is incorrect.' }, 401);
-  const u = await c.env.DB.prepare('SELECT id, pw_hash, pw_salt, failed_logins, locked_until, disabled FROM users WHERE email = ?').bind(email).first<any>();
+  const u = await c.env.DB.prepare('SELECT id, pw_hash, pw_salt, locked_until, disabled FROM users WHERE email = ?').bind(email).first<any>();
   if (!u) { await hashPassword(password, 'x', c.env.PEPPER); return fail(); } // equal timing for unknown emails
   if (u.disabled) { await hashPassword(password, 'x', c.env.PEPPER); return fail(); }
   const t = now();
@@ -136,19 +138,20 @@ auth.post('/login', strict, async (c) => {
   // locks only themselves out, not the owner. A wide attack from many networks still
   // pauses the account as a whole (users.failed_logins, MAX_FAILS_ALL).
   const key = b64url(await hmac(c.env.PEPPER, `login:${u.id}:${ipBucket(c.req.header('CF-Connecting-IP') || 'local')}`)).slice(0, 32);
-  const mine = await c.env.DB.prepare('SELECT n, locked_until FROM login_fails WHERE key = ?').bind(key).first<{ n: number; locked_until: number }>();
-  if ((mine && mine.locked_until > t) || u.locked_until > t) return c.json({ error: 'Too many failed attempts. Wait 15 minutes, or reset your password.' }, 429);
+  const locked = () => c.json({ error: 'Too many failed attempts. Wait 15 minutes, or reset your password.' }, 429);
+  if (u.locked_until > t) return locked();
+  // Every attempt is counted before the password is checked, in one statement, so guesses sent at the same
+  // time can't share one count. The last allowed attempt sets the lock; a correct password clears it.
+  const mine = await c.env.DB.prepare(`INSERT INTO login_fails (key, user_id, n, locked_until, updated_at) VALUES (?1, ?2, 1, 0, ?3)
+    ON CONFLICT(key) DO UPDATE SET n = CASE WHEN n >= ${MAX_FAILS} THEN 1 ELSE n + 1 END,
+      locked_until = CASE WHEN n = ${MAX_FAILS - 1} THEN ?3 + ${LOCK_MS} ELSE 0 END, updated_at = ?3
+    WHERE login_fails.locked_until <= ?3 RETURNING n`).bind(key, u.id, t).first<{ n: number }>();
+  if (!mine) return locked();
   if (!(await verifyPassword(password, u.pw_salt, u.pw_hash, c.env.PEPPER))) {
-    const n = (mine?.n ?? 0) + 1;
-    const all = u.failed_logins + 1;
-    await c.env.DB.batch([
-      c.env.DB.prepare(`INSERT INTO login_fails (key, user_id, n, locked_until, updated_at) VALUES (?, ?, ?, ?, ?)
-        ON CONFLICT(key) DO UPDATE SET n = excluded.n, locked_until = excluded.locked_until, updated_at = excluded.updated_at`)
-        .bind(key, u.id, n >= MAX_FAILS ? 0 : n, n >= MAX_FAILS ? t + LOCK_MS : 0, t),
-      c.env.DB.prepare('UPDATE users SET failed_logins = ?, locked_until = ? WHERE id = ?')
-        .bind(all >= MAX_FAILS_ALL ? 0 : all, all >= MAX_FAILS_ALL ? t + LOCK_MS : 0, u.id),
-    ]);
-    await audit(c.env, u.id, n >= MAX_FAILS || all >= MAX_FAILS_ALL ? 'login.locked' : 'login.failed');
+    const all = await c.env.DB.prepare(`UPDATE users SET failed_logins = CASE WHEN failed_logins + 1 >= ${MAX_FAILS_ALL} THEN 0 ELSE failed_logins + 1 END,
+      locked_until = CASE WHEN failed_logins + 1 >= ${MAX_FAILS_ALL} THEN ? ELSE locked_until END WHERE id = ? RETURNING locked_until`)
+      .bind(t + LOCK_MS, u.id).first<{ locked_until: number }>();
+    await audit(c.env, u.id, mine.n >= MAX_FAILS || (all?.locked_until ?? 0) > t ? 'login.locked' : 'login.failed');
     return fail();
   }
   await c.env.DB.batch([
@@ -193,6 +196,9 @@ auth.post('/reset', strict, async (c) => {
       .bind(await hashPassword(b.password, salt, c.env.PEPPER), salt, userId),
     c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(userId),
     c.env.DB.prepare('DELETE FROM login_fails WHERE user_id = ?').bind(userId),
+    // A reset is what people do after a break-in: apps connected by the intruder must go too. They can be connected again.
+    c.env.DB.prepare('DELETE FROM partner_tokens WHERE user_id = ?').bind(userId),
+    c.env.DB.prepare('DELETE FROM partner_codes WHERE user_id = ?').bind(userId),
   ]);
   await audit(c.env, userId, 'password.reset');
   await createSession(c, userId);

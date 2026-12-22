@@ -69,7 +69,7 @@ check('banner saved and republished', s === 200 && (await r2(`s/${site.key}.js`)
 
 // storefront beacon
 const cid = crypto.randomBytes(16).toString('base64url');
-r = await fetch(`${B}/api/v1/consent`, { method: 'POST', headers: { Origin: `https://${SHOP}`, 'Content-Type': 'text/plain' },
+r = await fetch(`${B}/api/v1/consent`, { method: 'POST', headers: { Origin: `https://${SHOP}`, 'Content-Type': 'text/plain', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' },
   body: JSON.stringify({ k: site.key, id: cid, c: { p: 1, a: 1, m: 0 }, mode: 'optin', lang: 'en', h: 'x', r: 1, u: '/products/x', gpc: 0, ck: [] }) });
 check('beacon from the store accepted', r.status === 204, r.status);
 let [, log] = await req('GET', `/api/shopify/log?q=${cid}`);

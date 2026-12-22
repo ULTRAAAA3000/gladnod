@@ -165,10 +165,6 @@ async function saveConsent(c: Context<AppEnv>, raw: string): Promise<Response> {
   const site = await c.env.DB.prepare(`SELECT s.id, s.domain, s.extra_domains, s.revision, s.last_seen_at, s.via, s.platform, u.plan FROM sites s JOIN users u ON u.id = s.user_id
     WHERE s.key = ? AND u.disabled = 0`).bind(b.k).first<any>();
   if (!site) return c.body(null, 404);
-  // Per-site ceiling on top of the per-visitor limit, so a botnet with many
-  // addresses cannot flood one customer's log. Above it the answer still
-  // counts in the daily totals, but no full record or cookie names are stored.
-  const siteFlooded = await limited(c, 'RL_SITE', 'site', site.id);
 
   // The beacon must come from the customer's own domain (or one they listed).
   const { host, attested } = beaconHost(c.req.header('Origin'), c.req.header('Referer'), b.hn);
@@ -188,6 +184,11 @@ async function saveConsent(c: Context<AppEnv>, raw: string): Promise<Response> {
 
   // Honest bots, headless browsers and scripts: answer as if saved, store and count nothing (the header itself is never kept).
   if (isBotUa(c.req.header('User-Agent'))) return done();
+  // Per-site ceiling on top of the per-visitor limit, so a botnet with many
+  // addresses cannot flood one customer's log. Above it the answer still
+  // counts in the daily totals, but no full record or cookie names are stored.
+  // Only answers accepted so far count, so refused ones can't use up the site's allowance.
+  const siteFlooded = await limited(c, 'RL_SITE', 'site', site.id);
   const t = now();
   const db = c.env.DB;
   const cookieStmts = [];

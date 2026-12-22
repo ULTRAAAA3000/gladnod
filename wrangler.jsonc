@@ -33,7 +33,8 @@
   // Cloudflare Browser Run: screenshots of a customer's home page behind the banner preview.
   // Workers Paid includes 10 browser hours a month; src/lib/shot.ts caps use far below that.
   "browser": { "binding": "BROWSER" },
-  "triggers": { "crons": ["17 3 * * *"] },
+  // Daily jobs, and every hour the consent archive (ARCHIVE_CRON in src/lib/maintenance.ts).
+  "triggers": { "crons": ["17 3 * * *", "47 * * * *"] },
   // Settings you change in the Cloudflare dashboard (Worker → Settings → Variables and Secrets)
   // are kept on every deploy. Optional settings: APP_URL, CDN_URL, MAIL_FROM, TURNSTILE_SITE_KEY,
   // SUPERADMIN_EMAILS, PADDLE_ENV, PADDLE_CLIENT_TOKEN, PADDLE_PRICE_SITE, PADDLE_PRICE_AGENCY.

@@ -48,27 +48,28 @@ const GENERATOR: [RegExp, Platform][] = [
  * blog post that mentions them doesn't count. Strong markers (5) are the system's own code; weak ones (2) can also show
  * up on another system (a headless Next.js site that shows images from a WordPress back end, say), so a strong marker
  * of something else beats them.
+ * The page is a stranger's: every pattern must stay linear. [^<>] stops at the next tag, and two open-ended parts in one pattern are bounded.
  */
 const A = `(?:src|href|data-src|srcset)=["'][^"']*`;
 const MARKERS: [RegExp, Platform, number][] = [
   [new RegExp(`${A}/wp-(?:includes|content/(?:themes|plugins))/`, 'i'), 'wordpress', 5],
-  [/<link[^>]+rel=["']https:\/\/api\.w\.org\/["']/i, 'wordpress', 5],
+  [/<link[^<>]+rel=["']https:\/\/api\.w\.org\/["']/i, 'wordpress', 5],
   [new RegExp(`${A}/wp-content/uploads/`, 'i'), 'wordpress', 2],
   [new RegExp(`${A}/media/(?:system/js|jui/|vendor/joomla|templates/site/)`, 'i'), 'joomla', 5],
-  [/class=["'][^"']*joomla-script-options|<script[^>]+type=["']application\/json["'][^>]+joomla-script-options/i, 'joomla', 5],
+  [/class=["'][^"']*joomla-script-options|<script[^<>]{1,500}type=["']application\/json["'][^<>]{1,500}joomla-script-options/i, 'joomla', 5],
   [/data-drupal-selector=|drupalSettings|data-drupal-link|(?:src|href)=["'][^"']*\/(?:core\/misc\/drupal|sites\/default\/files\/|core\/themes\/)/i, 'drupal', 5],
   [/cdn\.shopify\.com\/s\/files|Shopify\.shop\s*=|window\.Shopify\s*=|\/cdn\/shop\/(?:files|t)\//, 'shopify', 5],
-  [/<html[^>]+data-wf-(?:site|page)=/i, 'webflow', 5],
+  [/<html[^<>]+data-wf-(?:site|page)=/i, 'webflow', 5],
   [/(?:src|href)=["'][^"']*(?:assets|uploads)-global\.website-files\.com/i, 'webflow', 4],
   [/framerusercontent\.com|__framer-badge-container|data-framer-hydrate/, 'framer', 5],
-  [/static\.wixstatic\.com|static\.parastorage\.com|wixBiSession|<meta[^>]+wix-/, 'wix', 5],
+  [/static\.wixstatic\.com|static\.parastorage\.com|wixBiSession|<meta[^<>]+wix-/, 'wix', 5],
   [/static1\.squarespace\.com|SQUARESPACE_CONTEXT|assets\.squarespace\.com/, 'squarespace', 5],
   [new RegExp(`${A}(?:tildacdn\\.(?:com|net|pro)|static\\.tildacdn)`, 'i'), 'tilda', 5],
   [/class=["'][^"']*\bt-records\b/i, 'tilda', 4],
-  [/(?:src|href)=["'][^"']*\/(?:ghost\/api\/|public\/ghost(?:-[a-z]+)?\.(?:min\.)?(?:js|css))|data-ghost=|<meta[^>]+ghost-/i, 'ghost', 4],
-  [/js(?:-eu1)?\.hs-scripts\.com|\.hubspotusercontent(?:-[a-z0-9]+)?\.(?:net|com)\/hubfs|<meta[^>]+hubspot|hs-sites\.com/i, 'hubspot', 3],
+  [/(?:src|href)=["'][^"']*\/(?:ghost\/api\/|public\/ghost(?:-[a-z]+)?\.(?:min\.)?(?:js|css))|data-ghost=|<meta[^<>]+ghost-/i, 'ghost', 4],
+  [/js(?:-eu1)?\.hs-scripts\.com|\.hubspotusercontent(?:-[a-z0-9]+)?\.(?:net|com)\/hubfs|<meta[^<>]+hubspot|hs-sites\.com/i, 'hubspot', 3],
   [/var\s+prestashop\s*=|prestashop\s*=\s*\{|(?:src|href)=["'][^"']*\/themes\/[^"'\/]+\/assets\/(?:cache\/)?(?:js\/)?(?:core|theme)\.js/i, 'prestashop', 5],
-  [/(?:src|href)=["'][^"']*\/static\/(?:version\d+\/)?frontend\/[^"']+\/(?:requirejs|mage)\b|data-mage-init=|x-magento-init|Magento_\w+\//, 'magento', 5],
+  [/(?:src|href)=["'][^"']{0,500}\/static\/(?:version\d+\/)?frontend\/[^"']{1,500}\/(?:requirejs|mage)\b|data-mage-init=|x-magento-init|Magento_\w+\//, 'magento', 5],
   [/(?:src|href)=["'][^"']*catalog\/view\/(?:theme|javascript)\/|index\.php\?route=(?:common|product|checkout)\//i, 'opencart', 5],
   [/cdn11\.bigcommerce\.com|window\.BCData\s*=|stencil-utils/, 'bigcommerce', 5],
   [/(?:src|href)=["'][^"']*\/bundles\/storefront\//i, 'shopware', 4],
@@ -96,7 +97,7 @@ function scoreHtml(html: string): Map<Platform, number> {
   const add = (p: Platform, n: number) => score.set(p, (score.get(p) || 0) + n);
   if (!html) return score;
   const head = html.slice(0, 600_000);
-  for (const m of head.matchAll(/<meta\b[^>]*>/gi)) {
+  for (const m of head.matchAll(/<meta\b[^<>]*>/gi)) {
     const tag = m[0];
     if (!/name=["']?generator/i.test(tag)) continue;
     const content = (/content=["']([^"']*)/i.exec(tag)?.[1] || '').toLowerCase().trim();

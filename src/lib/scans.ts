@@ -1,5 +1,6 @@
 import type { Env } from '../env';
 import { publishSite, type SiteRow } from './banner';
+import { insertCookie } from './cookies';
 import { build, greetName, mailReady, sendMail } from './mail';
 import { addNotice, unsubscribeHeaders, unsubscribeUrl } from './notify';
 import { scanSite, type ScanResult } from './scanner';
@@ -8,6 +9,10 @@ import { DAY, now, randomId } from './util';
 const WATCHED = ['analytics', 'marketing'];
 const CAT_NAME: Record<string, string> = { analytics: 'analytics', marketing: 'marketing' };
 const MAX_KNOWN = 40;
+/** Cookies one scan may add: a server can send any number of Set-Cookie headers. */
+const MAX_SCAN_COOKIES = 200;
+/** Time the nightly rescans may take together (the cron has 15 minutes for everything). */
+const RESCAN_BUDGET_MS = 3 * 60_000;
 
 /** Stores a scan and, for a scan the owner started, the cookies it found. Returns the scan id. */
 export async function saveScan(env: Env, s: SiteRow, result: ScanResult | undefined, error: string | null, opts: { cookies: boolean }) {
@@ -16,11 +21,7 @@ export async function saveScan(env: Env, s: SiteRow, result: ScanResult | undefi
   const stmts = [env.DB.prepare('INSERT INTO scans (id, site_id, started_at, finished_at, status, pages, result, error) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
     .bind(id, s.id, t, now(), result ? 'done' : 'failed', result?.pages.length ?? 0, result ? JSON.stringify(result) : null, error)];
   if (opts.cookies) {
-    for (const ck of result?.cookies ?? []) {
-      stmts.push(env.DB.prepare(`INSERT INTO cookies (site_id, name, category, vendor, purpose, duration, source, first_seen, last_seen) VALUES (?, ?, ?, ?, ?, ?, 'scan', ?, ?)
-        ON CONFLICT(site_id, name) DO UPDATE SET last_seen = excluded.last_seen`)
-        .bind(s.id, ck.name, ck.category, ck.vendor ?? null, ck.purpose ?? null, ck.duration ?? null, t, t));
-    }
+    for (const ck of (result?.cookies ?? []).slice(0, MAX_SCAN_COOKIES)) stmts.push(insertCookie(env, s.id, ck, 'scan', t));
   }
   await env.DB.batch(stmts);
   if (opts.cookies && result?.cookies.length) await publishSite(env, s);
@@ -85,9 +86,13 @@ export async function rescanSites(env: Env, max = 10) {
     ORDER BY last_scan LIMIT ?`).bind(t - 14 * DAY, t - 7 * DAY, max).all<any>();
   let alerts = 0;
   for (const s of rows.results) {
+    if (now() - t > RESCAN_BUDGET_MS) break; // the rest is first in line tomorrow
     try {
+      // Recorded as failed until it is done, so a site that breaks the scan waits a week like any other instead of being first every night.
+      const mark = await saveScan(env, s, undefined, 'The weekly scan could not finish.', { cookies: false });
       const result = await scanSite(s.domain, s.key, true);
       const id = await saveScan(env, s, result, null, { cookies: false });
+      await env.DB.prepare('DELETE FROM scans WHERE id = ?').bind(mark).run();
       alerts += await alertNewTrackers(env, s, result, id);
     } catch (e: any) { console.error('rescan', s.domain, e?.message); }
   }
