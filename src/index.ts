@@ -219,8 +219,10 @@ app.get('/services/:slug', (c) => {
   const p = servicePage(c.env, c.get('user'), c.req.param('slug'));
   return p ? c.html(p) : c.html(notFound(c.env), 404);
 });
-app.get('/signup', (c) => (c.get('user') ? c.redirect('/app') : c.html(signupPage(c.env))));
-app.get('/login', (c) => (c.get('user') ? c.redirect('/app') : c.html(loginPage(c.env))));
+// Someone already signed in goes on to the partner Allow screen they were heading for (?next=, same rule as public/js/next.js).
+const signedInTo = (next: string | undefined) => (next && /^\/connect\/[a-z]+\?[A-Za-z0-9%=&._~+-]{1,1500}$/.test(next) ? next : '/app');
+app.get('/signup', (c) => (c.get('user') ? c.redirect(signedInTo(c.req.query('next'))) : c.html(signupPage(c.env))));
+app.get('/login', (c) => (c.get('user') ? c.redirect(signedInTo(c.req.query('next'))) : c.html(loginPage(c.env))));
 app.get('/forgot', (c) => c.html(forgotPage(c.env)));
 app.get('/reset', (c) => c.html(resetPage(c.env)));
 app.get('/verify', (c) => c.html(verifyPage(c.env)));
@@ -242,6 +244,12 @@ app.get('/connect/:partner', (c) => {
   const back = isPartner(partner) ? validReturn(c.env, partner, q.return) : null;
   if (!isPartner(partner) || !back || !STATE_RE.test(q.state || '')) return c.html(notFound(c.env), 404);
   const user = c.get('user');
+  // The session cookie is SameSite=Strict, so it is not sent when the person arrives from the partner's site. One reload
+  // from our own page sends it (that request is same-origin), instead of showing a signed-in person the sign-up screen.
+  if (!user && c.req.header('Sec-Fetch-Site') === 'cross-site') {
+    const url = new URL(c.req.url);
+    return c.html(html`<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${c.req.path + url.search}"><title>Gladnod</title>`, 200, { 'Cache-Control': 'no-store' });
+  }
   if (user && needsCode(c)) return c.redirect(`/verify-email?next=${encodeURIComponent(c.req.path + new URL(c.req.url).search)}`);
   return c.html(connectPage(c.env, user, { partner, back: back.toString(), state: q.state, next: c.req.path + new URL(c.req.url).search }));
 });

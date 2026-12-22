@@ -23,6 +23,19 @@ check('allow screen for signed-in user', r.status === 200 && t.includes('id="all
 r = await fetch(`${B}/connect/eolian?${q()}`);
 t = await r.text();
 check('signed-out sees sign up / sign in with a way back', r.status === 200 && t.includes('/signup?next=') && t.includes('/login?next='));
+// Arriving from the partner's site: the Strict session cookie is not sent, so the page reloads itself once.
+r = await fetch(`${B}/connect/eolian?${q()}`, { headers: { 'Sec-Fetch-Site': 'cross-site' } });
+t = await r.text();
+check('cross-site arrival reloads from our own page', r.status === 200 && t.includes('http-equiv="refresh"') && !t.includes('/signup?next='), t);
+r = await fetch(`${B}/connect/eolian?${q()}`, { headers: { 'Sec-Fetch-Site': 'same-origin' } });
+check('the reload shows the signed-out screen (no loop)', (await r.text()).includes('/login?next='));
+const next = `/connect/eolian?${q()}`;
+for (const page of ['login', 'signup']) {
+  r = await fetch(`${B}/${page}?next=${encodeURIComponent(next)}`, { headers: { Cookie: cookie }, redirect: 'manual' });
+  check(`signed in at /${page} goes back to the Allow screen`, r.headers.get('location') === next, r.headers.get('location'));
+}
+r = await fetch(`${B}/login?next=${encodeURIComponent('//evil.com/x')}`, { headers: { Cookie: cookie }, redirect: 'manual' });
+check('a foreign next is ignored', r.headers.get('location') === '/app', r.headers.get('location'));
 r = await fetch(`${B}/connect/eolian?${q({ return: 'https://evil.com/cb' })}`, { headers: { Cookie: cookie } });
 check('foreign return URL refused', r.status === 404);
 r = await fetch(`${B}/connect/eolian?${q({ return: 'javascript:alert(1)' })}`, { headers: { Cookie: cookie } });
