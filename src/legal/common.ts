@@ -7,10 +7,10 @@ export const LEGAL_DOCS: { path: string; title: string; short: string; summary: 
   { path: '/legal/terms', title: 'Terms of service', short: 'Terms', summary: 'The agreement between you and us for using Gladnod: the service, accounts, beta, billing, liability and ending the agreement.' },
   { path: '/legal/privacy', title: 'Privacy policy', short: 'Privacy', summary: 'What personal data we collect about customers and website visitors, why, how long we keep it and your rights under GDPR, UK GDPR, CCPA/CPRA and LGPD.' },
   { path: '/legal/dpa', title: 'Data processing agreement', short: 'DPA', summary: 'Our Art. 28 GDPR agreement for the consent records we process on your behalf, with the EU Standard Contractual Clauses for transfers and security measures.' },
-  { path: '/legal/subprocessors', title: 'Sub-processors', short: 'Sub-processors', summary: 'The companies that process personal data for us, what for and where.' },
+  { path: '/legal/subprocessors', title: 'Sub-processors', short: 'Sub-processors', summary: 'The companies that process personal data for us, what each one does, and where in the world your data is handled.' },
   { path: '/legal/cookies', title: 'Cookie policy', short: 'Cookies', summary: 'The cookies on gladnod.cc and the one cookie the Gladnod banner sets on your website.' },
   { path: '/legal/acceptable-use', title: 'Acceptable use policy', short: 'Acceptable use', summary: 'What you may not do with Gladnod: no unlawful tracking, spam, abuse of the service or of other people’s websites, and what happens if you do.' },
-  { path: '/legal/refunds', title: 'Billing and refund policy', short: 'Billing and refunds', summary: 'How the free beta, paid plans, cancellation and refunds work.' },
+  { path: '/legal/refunds', title: 'Billing and refund policy', short: 'Billing and refunds', summary: 'How Gladnod’s free beta, paid plans, cancellation and refunds work, explained in plain words.' },
 ];
 
 /** Chips linking every legal document, shown at the top of each one. */

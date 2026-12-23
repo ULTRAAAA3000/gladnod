@@ -61,7 +61,8 @@ export const securityHeaders: MiddlewareHandler<AppEnv> = async (c, next) => {
   if (!embedded) h.set('Cross-Origin-Opener-Policy', 'same-origin');
   h.set('Cross-Origin-Resource-Policy', 'same-origin');
   if (isHttps(c.env)) h.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
-  if (!h.has('Cache-Control')) h.set('Cache-Control', 'no-store');
+  // no-transform keeps Cloudflare from injecting its own analytics script, which our CSP blocks (console error).
+  if (!h.has('Cache-Control')) h.set('Cache-Control', 'no-store, no-transform');
 };
 
 /** CSRF: state-changing requests must come from our own origin with a JSON body. Cookies are also SameSite=Strict. */

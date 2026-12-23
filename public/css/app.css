@@ -35,6 +35,7 @@ code { background: var(--butter); padding: .1em .35em; border-radius: 6px; }
 .skip-link { position: absolute; left: -9999px; top: 8px; z-index: 100; background: var(--yolk); padding: 8px 14px; border-radius: 99px; border: 2px solid var(--ink); }
 .skip-link:focus { left: 8px; }
 .muted { color: var(--ink-3); }
+.yolk .muted, .yolk .small { color: var(--ink); }
 .small { font-size: .88rem; }
 [hidden] { display: none !important; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
