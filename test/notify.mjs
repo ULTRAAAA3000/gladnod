@@ -74,6 +74,8 @@ assert(site.status === 200 || site.status === 201, `site created: ${site.text}`)
 const sid = site.json.id, key = rows(`SELECT key FROM sites WHERE id = '${site.json.id}'`)[0]?.key;
 assert(sid && key, 'site id and key');
 assert((await fetch(`${BASE}/policy/${key}`)).status === 404, 'page is off by default');
+// The page needs a proven domain: an answer from the site or the snippet found on it.
+rows(`UPDATE sites SET verified_at = 1 WHERE id = '${sid}'`);
 assert((await call(yes.jar, 'PUT', `/api/sites/${sid}/policy`, { on: true, email: 'not an email' })).status === 400, 'bad email rejected');
 r = await call(yes.jar, 'PUT', `/api/sites/${sid}/policy`, { on: true, company: 'Juniper <b>Bakery</b> Ltd', email: 'privacy@juniper.test' });
 assert(r.status === 200 && r.json.on && !r.json.linked, 'page turned on');

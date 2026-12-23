@@ -1,5 +1,5 @@
 import type { Env } from '../env';
-import { PLANS, limitsFor } from './plans';
+import { PLANS, limitsFor, loadBeta } from './plans';
 import { DAY, dayKey, now } from './util';
 import { sendWeeklySummaries } from './weekly';
 import { checkQuietSites } from './installcheck';
@@ -15,28 +15,38 @@ async function gzip(text: string): Promise<Uint8Array> {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
+/** The hourly cron (wrangler.jsonc): moves old records to the archive and applies retention, away from the daily jobs that open customer sites. */
+export const ARCHIVE_CRON = '47 * * * *';
+
 export async function archiveConsents(env: Env, maxBatches = 50) {
   const cutoff = new Date(dayKey(now() - HOT_DAYS * DAY)).getTime();
   const groups = await env.DB.prepare(`SELECT DISTINCT site_id, strftime('%Y-%m-%d', created_at / 1000, 'unixepoch') AS day FROM consents WHERE created_at < ? LIMIT ?`)
     .bind(cutoff, maxBatches).all<{ site_id: string; day: string }>();
   for (const g of groups.results) {
-    const start = new Date(g.day).getTime();
-    const rows = await env.DB.prepare('SELECT * FROM consents WHERE site_id = ? AND created_at >= ? AND created_at < ? ORDER BY id')
-      .bind(g.site_id, start, start + DAY).all<any>();
-    const key = `logs/${g.site_id}/${g.day}.ndjson.gz`;
-    const prev = await env.FILES.get(key);
-    let text = rows.results.map(({ site_id, ...r }) => JSON.stringify({ ...r, created_at: new Date(r.created_at).toISOString() })).join('\n');
-    if (prev) text = `${await new Response(prev.body.pipeThrough(new DecompressionStream('gzip'))).text()}\n${text}`;
-    const body = await gzip(text);
-    await env.FILES.put(key, body, { httpMetadata: { contentType: 'application/gzip' } });
-    const lines = text.split('\n').length;
-    await env.DB.batch([
-      env.DB.prepare(`INSERT INTO archives (site_id, day, rows, bytes) VALUES (?, ?, ?, ?) ON CONFLICT(site_id, day) DO UPDATE SET rows = excluded.rows, bytes = excluded.bytes`)
-        .bind(g.site_id, g.day, lines, body.length),
-      env.DB.prepare('DELETE FROM consents WHERE site_id = ? AND created_at >= ? AND created_at < ?').bind(g.site_id, start, start + DAY),
-    ]);
+    // One unreadable file must not hold up everybody else's archive.
+    try { await archiveDay(env, g); } catch (e: any) { console.error('archive', g.site_id, g.day, e?.message); }
   }
   return groups.results.length;
+}
+
+async function archiveDay(env: Env, g: { site_id: string; day: string }) {
+  const start = new Date(g.day).getTime();
+  const rows = await env.DB.prepare('SELECT * FROM consents WHERE site_id = ? AND created_at >= ? AND created_at < ? ORDER BY id')
+    .bind(g.site_id, start, start + DAY).all<any>();
+  const key = `logs/${g.site_id}/${g.day}.ndjson.gz`;
+  const prev = await env.FILES.get(key);
+  const lines = new Set<string>();
+  if (prev) for (const l of (await new Response(prev.body.pipeThrough(new DecompressionStream('gzip'))).text()).split('\n')) if (l) lines.add(l);
+  // A set: if an earlier run wrote the file but could not delete the rows, the same records come round again.
+  for (const { site_id, ...r } of rows.results) lines.add(JSON.stringify({ ...r, created_at: new Date(r.created_at).toISOString() }));
+  const text = [...lines].join('\n');
+  const body = await gzip(text);
+  await env.FILES.put(key, body, { httpMetadata: { contentType: 'application/gzip' } });
+  await env.DB.batch([
+    env.DB.prepare(`INSERT INTO archives (site_id, day, rows, bytes) VALUES (?, ?, ?, ?) ON CONFLICT(site_id, day) DO UPDATE SET rows = excluded.rows, bytes = excluded.bytes`)
+      .bind(g.site_id, g.day, lines.size, body.length),
+    env.DB.prepare('DELETE FROM consents WHERE site_id = ? AND created_at >= ? AND created_at < ?').bind(g.site_id, start, start + DAY),
+  ]);
 }
 
 export async function applyRetention(env: Env) {
@@ -50,8 +60,16 @@ export async function applyRetention(env: Env) {
   }
 }
 
+export async function archiveMaintenance(env: Env) {
+  await archiveConsents(env);
+  // The operator can change how long records are kept. Deleting is final, so without those settings nothing is deleted.
+  if (await loadBeta(env, true)) await applyRetention(env);
+  else console.error('retention skipped: settings could not be read');
+}
+
 export async function dailyMaintenance(env: Env) {
   const t = now();
+  await loadBeta(env, true);
   await env.DB.batch([
     env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(t),
     env.DB.prepare('DELETE FROM tokens WHERE expires_at < ?').bind(t),
@@ -66,8 +84,7 @@ export async function dailyMaintenance(env: Env) {
     env.DB.prepare('DELETE FROM notices WHERE created_at < ?').bind(t - 120 * DAY),
     purgeMailLog(env),
   ]);
-  await archiveConsents(env);
-  await applyRetention(env);
+  await archiveMaintenance(env);
   await rescanSites(env).catch((e) => console.error('rescans', e?.message));
   // Before the weekly email, so a broken banner shows up in it.
   await checkQuietSites(env).catch((e) => console.error('install checks', e?.message));

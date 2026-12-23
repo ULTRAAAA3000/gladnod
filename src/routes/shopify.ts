@@ -139,7 +139,11 @@ app.post('/shopify/webhooks', async (c) => {
     case 'app_subscriptions/update': {
       const sub = body.app_subscription || {};
       const row = await shopRow(c.env, shop);
-      if (row) await setPlan(c.env, row, String(sub.status || '').toUpperCase() === 'ACTIVE' ? 'site' : 'free', sub.admin_graphql_api_id || null);
+      if (!row || row.uninstalled_at) break;
+      const id = sub.admin_graphql_api_id || null;
+      if (String(sub.status || '').toUpperCase() === 'ACTIVE') await setPlan(c.env, row, 'site', id);
+      // Shopify may send the end of an earlier subscription (or a declined new one) after the current one started.
+      else if (!row.subscription_id || row.subscription_id === id) await setPlan(c.env, row, 'free', null);
       break;
     }
     case 'customers/data_request':

@@ -26,6 +26,8 @@ export interface Step { id: string; ok: boolean | null; title: string; detail: s
 export interface CheckResult { at: number; ok: boolean; unsure?: boolean; steps: Step[]; fix: Fix; srcs: string[]; summary: string; platform?: Platform | null; plugin?: string | null }
 
 const TIMEOUT_MS = 8000;
+/** Time the nightly checks of quiet sites may take together (the cron has 15 minutes for everything). */
+const QUIET_BUDGET_MS = 4 * 60_000;
 const UA = 'Mozilla/5.0 (compatible; GladnodInstallCheck/1.0; +https://gladnod.cc/docs)';
 const SRC_RE = /\/s\/([a-z2-9]{6,16})\.js(?:[?#]|$)/;
 const agoText = (ms: number) => {
@@ -112,6 +114,21 @@ function describeStatus(status: number, type: string) {
   return '';
 }
 
+/** The first `bytes` of a body. The rest is not downloaded: the address is the customer's, and so is the size of the answer. */
+async function readStart(res: Response, bytes: number): Promise<string> {
+  if (!res.body) return '';
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let out = '';
+  while (out.length < bytes) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    out += dec.decode(value.subarray(0, bytes), { stream: true });
+  }
+  await reader.cancel().catch(() => {});
+  return out.slice(0, bytes);
+}
+
 /** Fetch a script address and tell whether it is a working banner script for `key`. */
 export async function probeScript(url: URL, key: string): Promise<string> {
   try {
@@ -122,7 +139,7 @@ export async function probeScript(url: URL, key: string): Promise<string> {
     if (res.status >= 300 && res.status < 400) { await res.body?.cancel(); return `redirects to ${res.headers.get('Location') || 'another address'}`; }
     const bad = describeStatus(res.status, type);
     if (bad) { await res.body?.cancel(); return bad; }
-    const head = (await res.text()).slice(0, 400);
+    const head = await readStart(res, 400);
     if (!head.startsWith('/*! Gladnod') || !head.includes(key)) return 'answers, but not with this site’s banner script';
     return '';
   } catch (e: any) {
@@ -289,7 +306,10 @@ export async function checkQuietSites(env: Env, max = 40) {
     ORDER BY COALESCE(s.check_at, 0) LIMIT ?`).bind(t - 3600_000, t - 2 * 86_400_000, t - 20 * 3600_000, max).all<any>();
   let bad = 0;
   for (const s of rows.results) {
+    if (now() - t > QUIET_BUDGET_MS) break; // the rest is first in line tomorrow
     try {
+      // Before the test, so a site that breaks it goes to the back of the line instead of being first every night.
+      await env.DB.prepare('UPDATE sites SET check_at = ? WHERE id = ?').bind(now(), s.id).run();
       const r = await checkInstall(env, s);
       await saveCheck(env, s.id, r);
       if (r.ok || r.unsure) continue;

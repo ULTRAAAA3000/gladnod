@@ -8,9 +8,11 @@ import { join } from 'path';
 
 const dir = mkdtempSync(join(tmpdir(), 'gn-tools-'));
 const entry = join(dir, 'entry.ts');
-writeFileSync(entry, `export { findCmps, readConsentMode } from '${process.cwd()}/src/lib/check';
+writeFileSync(entry, `export { findCmps, readConsentMode, scriptsOf } from '${process.cwd()}/src/lib/check';
 export { COOKIES, SERVICE_SLUGS, DIRECTORY_PATHS, cookiePage, servicePage, cookieSlug } from '${process.cwd()}/src/views/cookies';
-export { cookiePattern } from '${process.cwd()}/src/lib/vendors';`);
+export { cookiePattern } from '${process.cwd()}/src/lib/vendors';
+export { detectPlatform } from '${process.cwd()}/src/lib/platform';
+export { iconLinks } from '${process.cwd()}/src/lib/logo';`);
 const out = join(dir, 'out.mjs');
 // The banner script (public/b/core.js) is imported as text, as wrangler does.
 const asText = { name: 'text', setup(b) { b.onLoad({ filter: /(public\/b\/core\.js|\.sql)$/ }, async (a) => ({ contents: (await import('fs')).readFileSync(a.path, 'utf8'), loader: 'text' })); } };
@@ -59,4 +61,16 @@ const sp = String(await m.servicePage(env, null, 'hotjar'));
 assert(sp.includes('_hjSessionUser_&lt;id&gt;') && sp.includes('Hold back known trackers'), 'service page content');
 assert(m.cookiePage(env, null, 'nope') === null && m.servicePage(env, null, 'nope') === null, 'unknown -> null');
 ok(`cookie directory: ${Object.keys(m.COOKIES).length} cookies, ${Object.keys(m.SERVICE_SLUGS).length} services`);
+
+// Pages come from strangers: reading one must take time in step with its size, whatever it is made of.
+assert(m.scriptsOf('<p>a</p><SCRIPT src="x">1</SCRIPT><b><script>2</script>') === '<SCRIPT src="x">1</SCRIPT>\n<script>2</script>', 'script tags are read');
+const hostile = ['<link ', '<meta ', '<script ', '<script>', '<script type="application/json" ', '<html ', 'src="a', "class='", 'type="application/json" ', '/static/frontend/a', 'https:\\/\\/', '//a.'];
+for (const start of ['', '<script ', 'src="', '<meta ']) for (const part of hostile) {
+  const html = start + part.repeat(Math.ceil(600_000 / part.length));
+  for (const [name, fn] of [['platform', () => m.detectPlatform(html)], ['scripts', () => m.scriptsOf(html)], ['icons', () => m.iconLinks(html, 'https://a.com')]]) {
+    const t0 = performance.now(); fn(); const ms = Math.round(performance.now() - t0);
+    assert(ms < 1500, `${name} on 600 KB of ${JSON.stringify(start + part)} took ${ms} ms`);
+  }
+}
+ok('hostile pages are read in linear time');
 console.log('All tool checks passed.');

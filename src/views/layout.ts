@@ -6,7 +6,7 @@ import { billingOn } from '../lib/plans';
 import { alternatesOf, type SiteLang } from '../lib/i18n-paths';
 
 export type H = HtmlEscapedString | Promise<HtmlEscapedString>;
-export const ASSET_VERSION = '26';
+export const ASSET_VERSION = '27';
 
 /** The Nod: Gladnod's face. Same drawing as the one inside the banner. */
 export const FACE_SVG = `<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="18" fill="#FFD23F" stroke="currentColor" stroke-width="2.5"/><path d="M11.5 17.5q3 -3.4 6 0M22.5 17.5q3 -3.4 6 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M14 24.5q6 5.5 12 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>`;

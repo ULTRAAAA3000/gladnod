@@ -104,7 +104,7 @@ const get = (url: string, accept: string) => fetch(url, { headers: { 'User-Agent
 /** Icon links from the start of a home page, best first: big PNG touch icons, then any raster icon. SVG is skipped. */
 export function iconLinks(page: string, base: string): string[] {
   const found: { href: string; score: number }[] = [];
-  for (const tag of page.match(/<link\b[^>]*>/gi) || []) {
+  for (const tag of page.match(/<link\b[^<>]*>/gi) || []) {
     const attr = (n: string) => tag.match(new RegExp(`\\b${n}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'))?.slice(1).find((x) => x !== undefined) ?? '';
     const rel = attr('rel').toLowerCase();
     if (!/\b(icon|apple-touch-icon(-precomposed)?)\b/.test(rel) || rel.includes('mask-icon')) continue;

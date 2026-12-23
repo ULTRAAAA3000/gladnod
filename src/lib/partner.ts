@@ -97,6 +97,17 @@ export async function linkedSites(env: Env, u: PartnerUser, partner: PartnerId) 
   return r.results;
 }
 
+/** Partner apps that can manage sites of this account right now. */
+export async function connectedApps(env: Env, userId: string) {
+  const r = await env.DB.prepare(`SELECT t.partner, t.created_at, t.last_used_at, (SELECT COUNT(*) FROM partner_sites p WHERE p.user_id = t.user_id AND p.partner = t.partner) AS sites
+    FROM partner_tokens t WHERE t.user_id = ? ORDER BY t.created_at`).bind(userId).all<{ partner: string; created_at: number; last_used_at: number | null; sites: number }>();
+  return r.results.filter((x) => isPartner(x.partner)).map((x) => ({ id: x.partner, name: PARTNERS[x.partner as PartnerId].label, connectedAt: x.created_at, lastUsedAt: x.last_used_at, sites: x.sites }));
+}
+
+/** Ends a partner's access. Banners keep running and the sites stay in Gladnod. */
+export const disconnectApp = (env: Env, userId: string, partner: PartnerId) => env.DB.batch(['partner_tokens', 'partner_codes', 'partner_sites']
+  .map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE user_id = ? AND partner = ?`).bind(userId, partner)));
+
 export const linkSite = (env: Env, partner: PartnerId, userId: string, siteId: string) =>
   env.DB.prepare('INSERT OR IGNORE INTO partner_sites (partner, site_id, user_id, created_at) VALUES (?, ?, ?, ?)').bind(partner, siteId, userId, now()).run();
 

@@ -3,6 +3,7 @@ import type { Context } from 'hono';
 import type { AppEnv, Env } from '../env';
 import { DEFAULT_CONFIG, publishSite, sanitizeConfig, scriptUrl, snippet } from '../lib/banner';
 import { scanSite } from '../lib/scanner';
+import { COOKIES_FULL, saveManualCookie } from '../lib/cookies';
 import { alertNewTrackers, saveScan } from '../lib/scans';
 import { limited, audit, rateLimit, requireUser } from '../lib/security';
 import { siteConnection } from '../lib/integrations';
@@ -12,7 +13,7 @@ import { isValidCookieName } from '../lib/vendors';
 import { DAY, clampStr, dayKey, normalizeDomain, now, publicKey, randomId } from '../lib/util';
 import { breakdown, summarise } from '../lib/insights';
 import { sniffPlatform } from '../lib/platform';
-import { STATE_RE, isPartner, issueCode, linkSite, linkedSite, linkedSites, redeemCode, touchToken, userForToken, validReturn, type PartnerId, type PartnerSite, type PartnerUser } from '../lib/partner';
+import { STATE_RE, connectedApps, disconnectApp, isPartner, issueCode, linkSite, linkedSite, linkedSites, redeemCode, touchToken, userForToken, validReturn, type PartnerId, type PartnerSite, type PartnerUser } from '../lib/partner';
 
 /**
  * Partner connect flow (Eolian).
@@ -24,7 +25,6 @@ import { STATE_RE, isPartner, issueCode, linkSite, linkedSite, linkedSites, rede
 export const connectApi = new Hono<AppEnv>();
 export const partnerApi = new Hono<AppEnv>();
 
-const CATS = ['necessary', 'preferences', 'analytics', 'marketing', 'unknown'];
 
 /** The user's site for this domain, created if missing (same limits as adding it by hand), and linked to the partner. */
 async function ensureSite(env: Env, user: PartnerUser, domain: string, partner: PartnerId) {
@@ -63,6 +63,16 @@ connectApi.post('/:partner/allow', requireUser, rateLimit('RL_STRICT', 'connect'
   out.searchParams.set('code', code);
   out.searchParams.set('state', b.state);
   return c.json({ ok: true, url: out.toString() });
+});
+
+/** Account page: which apps are connected, and a way to end that without the app's help. */
+connectApi.get('/', requireUser, async (c) => c.json({ apps: await connectedApps(c.env, c.get('user')!.id) }));
+connectApi.delete('/:partner', requireUser, async (c) => {
+  const partner = c.req.param('partner');
+  if (!isPartner(partner)) return c.json({ error: 'Unknown app.' }, 404);
+  await disconnectApp(c.env, c.get('user')!.id, partner);
+  await audit(c.env, c.get('user')!.id, 'partner.disconnected', partner);
+  return c.json({ ok: true });
 });
 
 /* Server side: the partner's Worker */
@@ -189,7 +199,8 @@ partnerApi.get('/:partner/sites/:key/cookies', guard(async (c, s) => {
   return c.json({ cookies: cookies.results, scan: scan ? { ...scan, result: scan.result ? JSON.parse(scan.result) : null } : null });
 }));
 
-partnerApi.post('/:partner/sites/:key/scan', guard(async (c, s) => {
+partnerApi.post('/:partner/sites/:key/scan', guard(async (c, s, u) => {
+  if (await limited(c, 'RL_STRICT', 'partner-scan', u.id)) return c.json({ error: 'Too many requests. Wait a minute and try again.' }, 429);
   const last = await c.env.DB.prepare('SELECT started_at FROM scans WHERE site_id = ? ORDER BY started_at DESC LIMIT 1').bind(s.id).first<{ started_at: number }>();
   if (last && last.started_at > now() - 2 * 60_000) return c.json({ error: 'A scan ran less than 2 minutes ago. Wait a moment and try again.' }, 429);
   let result, error: string | null = null;
@@ -203,11 +214,7 @@ partnerApi.post('/:partner/sites/:key/scan', guard(async (c, s) => {
 partnerApi.put('/:partner/sites/:key/cookies', guard(async (c, s) => {
   const b = await c.req.json<any>().catch(() => ({}));
   if (!isValidCookieName(b.name)) return c.json({ error: 'Enter the cookie name exactly as the browser shows it.', fields: { name: 'Invalid cookie name.' } }, 400);
-  const category = CATS.includes(b.category) ? b.category : 'unknown';
-  const t = now();
-  await c.env.DB.prepare(`INSERT INTO cookies (site_id, name, category, vendor, purpose, duration, source, first_seen, last_seen) VALUES (?, ?, ?, ?, ?, ?, 'manual', ?, ?)
-    ON CONFLICT(site_id, name) DO UPDATE SET category = excluded.category, vendor = excluded.vendor, purpose = excluded.purpose, duration = excluded.duration`)
-    .bind(s.id, b.name, category, clampStr(b.vendor, 60) || null, clampStr(b.purpose, 200) || null, clampStr(b.duration, 40) || null, t, t).run();
+  if (!(await saveManualCookie(c.env, s.id, b))) return c.json({ error: COOKIES_FULL }, 409);
   await publishSite(c.env, s);
   return c.json({ ok: true });
 }));
@@ -220,10 +227,7 @@ partnerApi.delete('/:partner/sites/:key/cookies/:name', guard(async (c, s) => {
 
 /** The partner forgets the token and the list of sites: banners keep running on the sites, Gladnod keeps the data. */
 partnerApi.delete('/:partner/connection', userGuard(async (c, u, partner) => {
-  await c.env.DB.batch([
-    c.env.DB.prepare('DELETE FROM partner_tokens WHERE user_id = ? AND partner = ?').bind(u.id, partner),
-    c.env.DB.prepare('DELETE FROM partner_sites WHERE user_id = ? AND partner = ?').bind(u.id, partner),
-  ]);
+  await disconnectApp(c.env, u.id, partner);
   await audit(c.env, u.id, 'partner.disconnected', partner);
   return c.json({ ok: true });
 }));

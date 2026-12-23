@@ -143,7 +143,7 @@ export async function scanSite(domain: string, scriptKey: string, live = false, 
     result.pages.push(page.url.toString());
     for (const sc of page.setCookies) {
       const name = sc.split('=')[0].trim();
-      if (isValidCookieName(name)) cookieNames.add(name);
+      if (cookieNames.size < 200 && isValidCookieName(name)) cookieNames.add(name);
     }
     if (isBlockPage(page)) { walled++; wallBy ||= blockerName(page.html); continue; }
     if (!page.html || page.status >= 400) continue;

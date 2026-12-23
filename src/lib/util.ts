@@ -60,7 +60,8 @@ export function clampStr(v: unknown, max: number): string {
   return typeof v === 'string' ? v.trim().slice(0, max) : '';
 }
 
-export const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/;
+/** A bare address: no brackets, quotes, commas or colons, which mail systems read as a name, a comment or a second address. */
+export const EMAIL_RE = /^[\p{L}\p{N}.!#$%&'*+/=?^_`{|}~-]{1,64}@(?:[\p{L}\p{N}-]{1,63}\.){1,8}[\p{L}\p{N}-]{2,63}$/u;
 export const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 
 /** Normalise "https://www.Shop.com/path" to "shop.com". Returns null if it is not a public hostname. */

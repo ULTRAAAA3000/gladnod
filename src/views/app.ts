@@ -409,6 +409,11 @@ ${verifyNotice(user)}
   <label class="check"><input type="checkbox" id="tips-email"> Setup tips: a few short reminders while you get your first site running</label>
   <p class="small muted field" id="weekly-note">Every email has a one-click unsubscribe. <a href="/app/account/weekly-preview" target="_blank" rel="noopener">See this week’s summary</a></p>
 </section>
+<section class="panel" id="apps" aria-labelledby="apps-h" hidden>
+  <h2 id="apps-h">Connected apps</h2>
+  <p class="sub">Apps you allowed to manage banners on the sites you added there. Disconnecting ends their access at once. Your banners keep running.</p>
+  <div class="table-wrap"><table class="data"><thead><tr><th>App</th><th>Sites</th><th>Connected</th><th>Last used</th><th></th></tr></thead><tbody id="apps-rows"></tbody></table></div>
+</section>
 <form id="delete-form" class="panel" novalidate>
   <h2>Delete account</h2>
   <p class="sub">Deletes your account, all sites, banners and consent logs. Banners on your sites stop loading.</p>
