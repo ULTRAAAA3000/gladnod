@@ -416,9 +416,10 @@ ${verifyNotice(user)}
 </section>
 <form id="delete-form" class="panel" novalidate>
   <h2>Delete account</h2>
-  <p class="sub">Deletes your account, all sites, banners and consent logs. Banners on your sites stop loading.</p>
+  <p class="sub"><b>This can’t be undone.</b> Your account, all your sites, banners, cookie lists and consent logs are deleted for good, along with your team links, invites, templates and connected apps. Banners on your sites stop loading. Export what you need first. If you run a team, your team members keep their own accounts but lose access to your sites. A paid plan must be cancelled on the Billing page first.</p>
   <div class="form-error" id="delete-error" role="alert" tabindex="-1"></div>
   <div class="field"><label for="del-password">Password</label><input id="del-password" name="password" type="password" autocomplete="current-password">${err('password')}</div>
+  <div class="field"><label for="del-confirm">Type DELETE to confirm</label><input id="del-confirm" name="confirm" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false">${err('confirm')}</div>
   <button class="btn btn-danger" type="submit">Delete my account</button>
 </form>`, ['/js/pages/account.js']);
 }
