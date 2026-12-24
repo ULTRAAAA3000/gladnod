@@ -1069,3 +1069,7 @@ fieldset.field legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
 
 /* Partner Allow screen */
 .connect-list { margin: 0 0 20px; padding-left: 20px; display: grid; gap: 8px; line-height: 1.5; }
+
+.panel-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: 0 0 1rem; padding: .75rem 1rem; border: 2px dashed currentColor; border-radius: 12px; }
+.panel-bar p { margin: 0; flex: 1 1 18rem; }
+.panel-bar input { max-width: 11rem; }
