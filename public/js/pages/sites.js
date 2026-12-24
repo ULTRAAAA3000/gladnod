@@ -27,6 +27,26 @@ const shownRate = (s) => {
 };
 const isLive = (s) => s.last_seen_at && s.last_seen_at > Date.now() - 7 * 864e5;
 
+/* ---------- Review ask: only WordPress-plugin sites with 20+ answers, only for the owner, easy to dismiss ---------- */
+const ASK_KEY = 'gn_review_ask';
+function reviewAsk() {
+  const box = $('#review-ask');
+  if (!box) return;
+  let st = {};
+  try { st = JSON.parse(localStorage.getItem(ASK_KEY) || '{}'); } catch { /* storage off */ }
+  const total = (s) => s.accept_all + s.reject_all + s.custom;
+  const site = sites.filter((s) => s.role === 'owner' && s.via === 'wordpress' && total(s) >= 20 && isLive(s)).sort((a, b) => total(b) - total(a))[0];
+  if (!site || st.never || (st.until && st.until > Date.now())) { box.hidden = true; return; }
+  $('#review-site').textContent = site.domain;
+  $('#review-n').textContent = num(total(site));
+  box.hidden = false;
+  const save = (v) => { try { localStorage.setItem(ASK_KEY, JSON.stringify(v)); } catch { /* storage off */ } box.hidden = true; };
+  $('#review-later').onclick = () => save({ until: Date.now() + 60 * 864e5 });
+  $('#review-never').onclick = () => save({ never: true });
+  // Clicking the link counts as done: we don't ask again.
+  $('#review-go').onclick = () => save({ never: true });
+}
+
 async function load() {
   const d = await api('/api/sites');
   sites = d.sites;
@@ -55,6 +75,7 @@ async function load() {
     ? h('p', { class: 'small muted field', id: 'quota-note' }, `During the beta each account can have ${d.quota} sites.`)
     : h('p', { class: 'small muted field', id: 'quota-note' }, 'To add more sites, ', h('a', { href: '/app/billing' }, 'upgrade on the Billing page'), '.'));
   overview(d.overview);
+  reviewAsk();
   connections(d.connections || []);
   const clients = [...new Set(sites.map((s) => s.client).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   $('#add-client-field').hidden = !(clients.length || workspaces.length || sites.length >= 2);

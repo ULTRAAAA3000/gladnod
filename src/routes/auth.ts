@@ -15,6 +15,8 @@ const SIGNUPS_PER_HOUR_NO_CAPTCHA = 30;
 /** Verification codes: sends and wrong guesses per account per day. */
 const MAX_CODES_PER_DAY = 6;
 const MAX_CODE_FAILS_PER_DAY = 20;
+/** Wrong passwords on the delete-account form per account per day. */
+const MAX_DELETE_FAILS_PER_DAY = 5;
 /** No second reset email for the same account within this time. */
 const RESET_GAP = 2 * 60 * 1000;
 const auth = new Hono<AppEnv>();
@@ -289,17 +291,33 @@ auth.post('/prefs', requireUser, async (c) => {
 auth.post('/delete-account', requireUser, strict, async (c) => {
   const user = c.get('user')!;
   const b = await c.req.json<any>().catch(() => ({}));
+  // Wrong passwords here count like wrong passwords at sign-in, so this form can't be used to guess around the lockout.
+  if ((await countToday(c.env, user.id, 'account.delete_failed')) >= MAX_DELETE_FAILS_PER_DAY)
+    return c.json({ error: 'Too many wrong attempts today. Try again tomorrow.' }, 429);
   const u = await c.env.DB.prepare('SELECT pw_hash, pw_salt, paddle_subscription_id, plan FROM users WHERE id = ?').bind(user.id).first<any>();
-  if (typeof b.password !== 'string' || !(await verifyPassword(b.password.slice(0, 200), u.pw_salt, u.pw_hash, c.env.PEPPER)))
+  if (typeof b.password !== 'string' || !(await verifyPassword(b.password.slice(0, 200), u.pw_salt, u.pw_hash, c.env.PEPPER))) {
+    await audit(c.env, user.id, 'account.delete_failed');
     return c.json({ error: 'Your password is incorrect.', fields: { password: 'Incorrect password.' } }, 401);
+  }
+  if (b.confirm !== 'DELETE') return c.json({ error: 'Type DELETE to confirm.', fields: { confirm: 'Type DELETE.' } }, 400);
   if (u.plan !== 'free' && u.paddle_subscription_id) return c.json({ error: 'Cancel your subscription on the Billing page first.' }, 409);
+  const shop = await c.env.DB.prepare('SELECT 1 FROM shopify_shops WHERE user_id = ? AND subscription_id IS NOT NULL AND uninstalled_at IS NULL').bind(user.id).first();
+  if (shop) return c.json({ error: 'A Shopify store is still billed through this account. Uninstall the app in Shopify first.' }, 409);
   const sites = await c.env.DB.prepare('SELECT id, key FROM sites WHERE user_id = ?').bind(user.id).all<{ id: string; key: string }>();
-  for (const s of sites.results) await deleteSiteFiles(c.env, s.id, s.key);
-  await c.env.FILES.delete(`shots/_user/${user.id}.json`);
-  await c.env.FILES.delete(`brand/${user.id}`);
-  await c.env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id).run();
+  // Database first: if it fails nothing is half-deleted. Foreign keys remove sites, consent rows, team links,
+  // invites, templates, notices, partner tokens and shop links with the account.
+  await c.env.DB.batch([
+    c.env.DB.prepare('DELETE FROM mail_log WHERE user_id = ?').bind(user.id),
+    c.env.DB.prepare('DELETE FROM audit_log WHERE user_id = ?').bind(user.id),
+    c.env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id),
+  ]);
   await audit(c.env, null, 'user.deleted', user.id);
   await destroySession(c);
+  // Files after the database. A failure here is not shown to the person; the account is already gone.
+  c.executionCtx.waitUntil((async () => {
+    for (const s of sites.results) await deleteSiteFiles(c.env, s.id, s.key).catch(() => {});
+    await c.env.FILES.delete([`shots/_user/${user.id}.json`, `brand/${user.id}`]).catch(() => {});
+  })());
   return c.json({ ok: true });
 });
 

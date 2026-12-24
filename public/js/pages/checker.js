@@ -1,6 +1,6 @@
 // Free public checks: /scanner (focus "cookies") and /consent-mode-checker (focus "consent-mode").
 // Everything from the server is rendered with textContent (h()), never innerHTML.
-import { $, api, h, onSubmit, resetTurnstile, turnstileToken, relTime, copyText } from '../lib.js';
+import { $, api, h, onSubmit, resetTurnstile, turnstileToken, relTime, copyText, downloadBlob, toast } from '../lib.js';
 
 const form = $('#check');
 const out = $('#results');
@@ -43,6 +43,67 @@ function modeTable(m) {
       `wait_for_update: ${m.waitForUpdate ? 'yes' : 'no'} · url_passthrough: ${m.urlPassthrough ? 'yes' : 'no'} · ads_data_redaction: ${m.adsDataRedaction ? 'yes' : 'no'}.`));
 }
 
+/* ---------- Sharing: link, picture, post ---------- */
+function summary(r) {
+  const t = r.trackers;
+  return `${r.domain}: ${t} tracking service${t === 1 ? '' : 's'} found, ${r.cmp.length ? `consent banner: ${r.cmp.map((c) => c.name).join(', ')}` : 'no consent banner found'}.`;
+}
+
+/** A 1200×630 picture of the result, drawn in the browser. Same facts as the page, nothing added. */
+async function resultImage(r) {
+  try { await Promise.all([document.fonts.load('700 64px Bagel'), document.fonts.load('600 30px Figtree')]); } catch { /* system fonts */ }
+  const c = h('canvas', { width: 1200, height: 630 });
+  const x = c.getContext('2d');
+  const INK = '#1D1A5C';
+  x.fillStyle = '#FFD23F'; x.fillRect(0, 0, 1200, 630);
+  x.fillStyle = '#FFFFFF'; x.strokeStyle = INK; x.lineWidth = 6;
+  x.beginPath(); x.roundRect(60, 60, 1080, 510, 32); x.fill(); x.stroke();
+  x.fillStyle = INK; x.textBaseline = 'alphabetic';
+  x.font = '600 28px Figtree, system-ui, sans-serif';
+  x.fillText('Free cookie scan', 110, 130);
+  let size = 72;
+  x.font = `700 ${size}px Bagel, Figtree, system-ui, sans-serif`;
+  while (x.measureText(r.domain).width > 980 && size > 32) { size -= 4; x.font = `700 ${size}px Bagel, Figtree, system-ui, sans-serif`; }
+  x.fillText(r.domain, 110, 225);
+  const rows = r.unreadable ? [['', 'We couldn’t read this site.']] : [
+    [String(r.trackers), `tracking service${r.trackers === 1 ? '' : 's'} found`],
+    [r.cmp.length ? '✓' : '–', r.cmp.length ? `consent banner: ${r.cmp.map((m) => m.name).join(', ')}` : 'no consent banner found'],
+    [String(r.cookies.length), `cookie${r.cookies.length === 1 ? '' : 's'} listed`],
+  ];
+  rows.forEach(([big, text], i) => {
+    const y = 330 + i * 80;
+    x.font = '700 54px Bagel, Figtree, system-ui, sans-serif'; x.fillText(big, 110, y);
+    x.font = '600 34px Figtree, system-ui, sans-serif'; x.fillText(text.length > 52 ? `${text.slice(0, 51)}…` : text, 200, y - 4);
+  });
+  x.font = '600 24px Figtree, system-ui, sans-serif';
+  x.fillText(`Checked ${new Date(r.checkedAt).toISOString().slice(0, 10)} · reads page code only · gladnod.cc/scanner`, 110, 535);
+  return new Promise((ok) => c.toBlob(ok, 'image/png'));
+}
+
+function shareBox(r, shareUrl) {
+  const text = `${summary(r)} Free cookie scan:`;
+  const enc = encodeURIComponent;
+  const link = (href, label) => h('a', { class: 'btn btn-quiet btn-small', href, target: '_blank', rel: 'noopener noreferrer' }, label);
+  const box = h('div', { class: 'share-box' },
+    h('b', {}, 'Share this result'),
+    h('div', { class: 'row-actions' },
+      h('button', { class: 'btn btn-quiet btn-small', type: 'button', onclick: (e) => copyText(shareUrl, e.currentTarget, 'Link copied') }, 'Copy link'),
+      h('button', { class: 'btn btn-quiet btn-small', type: 'button', onclick: async (e) => {
+        const btn = e.currentTarget; const old = btn.textContent; btn.textContent = 'Drawing…';
+        try {
+          const blob = await resultImage(r);
+          const file = new File([blob], `${r.domain}-cookie-scan.png`, { type: 'image/png' });
+          if (navigator.canShare && navigator.canShare({ files: [file] }) && /Android|iPhone|iPad/i.test(navigator.userAgent)) await navigator.share({ files: [file], text, url: shareUrl });
+          else downloadBlob(blob, file.name);
+        } catch (err) { if (err && err.name !== 'AbortError') toast('Couldn’t make the picture on this browser.'); } finally { btn.textContent = old; }
+      } }, 'Save as picture'),
+      link(`https://bsky.app/intent/compose?text=${enc(`${text} ${shareUrl}`)}`, 'Bluesky'),
+      link(`https://twitter.com/intent/tweet?text=${enc(text)}&url=${enc(shareUrl)}`, 'X'),
+      link(`https://www.linkedin.com/sharing/share-offsite/?url=${enc(shareUrl)}`, 'LinkedIn')),
+    h('p', { class: 'muted small' }, 'The link shows a saved result for 7 days. Anyone can re-check the site.'));
+  return box;
+}
+
 function render(r, cached) {
   out.replaceChildren();
   const share = `${location.origin}${location.pathname}?domain=${encodeURIComponent(r.domain)}`;
@@ -64,6 +125,7 @@ function render(r, cached) {
     out.append(h('h3', {}, 'What we found'), findingList([...r.findings, ...r.modeFindings.filter((f) => f.level !== 'info')]), h('h3', {}, 'Services'), servicesTable(r), h('h3', {}, 'Cookies'), cookiesTable(r));
   }
   for (const n of r.notes) out.append(h('p', { class: 'muted' }, n));
+  out.append(shareBox(r, share));
   const bad = [...r.findings, ...r.modeFindings].some((f) => f.level === 'bad' || f.level === 'warn');
   out.append(h('div', { class: 'cta-box' },
     h('p', {}, h('b', {}, bad ? 'Fix this in a few minutes.' : 'Keep it that way.'), ' Gladnod adds a GDPR cookie banner with Consent Mode v2, holds trackers back until consent, logs every answer and rescans the site every week. Free during the public beta.'),
@@ -83,3 +145,8 @@ onSubmit(form, async () => {
     history.replaceState(null, '', `?domain=${encodeURIComponent(d.result.domain)}`);
   } catch (e) { out.hidden = true; throw e; } finally { resetTurnstile(); }
 });
+
+// A shared link: show the saved result straight away (no new check, no sign-up).
+if (form.elements.domain.value) {
+  api(`/api/tools/result?domain=${encodeURIComponent(form.elements.domain.value)}`).then((d) => render(d.result, true)).catch(() => { /* none saved: the visitor presses the button */ });
+}

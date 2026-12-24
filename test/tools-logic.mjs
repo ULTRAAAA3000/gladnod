@@ -8,7 +8,7 @@ import { join } from 'path';
 
 const dir = mkdtempSync(join(tmpdir(), 'gn-tools-'));
 const entry = join(dir, 'entry.ts');
-writeFileSync(entry, `export { findCmps, readConsentMode, scriptsOf } from '${process.cwd()}/src/lib/check';
+writeFileSync(entry, `export { findCmps, readConsentMode, scriptsOf, shareLine } from '${process.cwd()}/src/lib/check';
 export { COOKIES, SERVICE_SLUGS, DIRECTORY_PATHS, cookiePage, servicePage, cookieSlug } from '${process.cwd()}/src/views/cookies';
 export { cookiePattern } from '${process.cwd()}/src/lib/vendors';
 export { detectPlatform } from '${process.cwd()}/src/lib/platform';
@@ -74,3 +74,11 @@ for (const start of ['', '<script ', 'src="', '<meta ']) for (const part of host
 }
 ok('hostile pages are read in linear time');
 console.log('All tool checks passed.');
+
+{
+  const base = { domain: 'example.com', checkedAt: 1, pages: 1, unreadable: false, vendors: [], cookies: [], cmp: [], trackers: 1 };
+  assert(m.shareLine(base) === 'example.com: 1 tracking service found, no consent banner found.', 'share line, none');
+  assert(m.shareLine({ ...base, trackers: 3, cmp: [{ id: 'x', name: 'Cookiebot' }] }).includes('3 tracking services found, consent banner: Cookiebot'), 'share line, banner');
+  assert(!/complian/i.test(m.shareLine(base)), 'share line never claims compliance');
+  ok('share line for previews and posts');
+}

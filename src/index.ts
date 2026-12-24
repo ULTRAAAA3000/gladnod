@@ -27,6 +27,8 @@ import { licensePage } from './views/license';
 import { GUIDES, guidePage } from './views/guides';
 import { TOPICS, topicPage } from './views/topics';
 import { TOOLS, toolPage, toolsIndex } from './views/tools';
+import { savedCheck } from './lib/check';
+import { normalizeDomain } from './lib/util';
 import { MIGRATE_PATHS, migratePage } from './views/migrate';
 import { DIRECTORY_PATHS, cookieDirectory, cookiePage, servicePage } from './views/cookies';
 import { SITE_PAGES, securityTxt, sitePage } from './views/pages';
@@ -209,7 +211,11 @@ for (const path of Object.keys(TOPICS).filter((p) => !p.startsWith('/alternative
   app.get(path, (c) => c.html(topicPage(c.env, c.get('user'), path)!));
 }
 app.get('/tools', (c) => c.html(toolsIndex(c.env, c.get('user'))));
-for (const path of Object.keys(TOOLS)) app.get(path, (c) => c.html(toolPage(c.env, c.get('user'), path)!));
+for (const path of Object.keys(TOOLS)) app.get(path, async (c) => {
+  // A shared link (?domain=…) with a saved result gets a preview that says what was found; otherwise the normal page.
+  const d = normalizeDomain(c.req.query('domain'));
+  return c.html(toolPage(c.env, c.get('user'), path, d ? await savedCheck(c.env, d) : null)!);
+});
 app.get('/cookies', (c) => c.html(cookieDirectory(c.env, c.get('user'))));
 app.get('/cookies/:name', (c) => {
   const p = cookiePage(c.env, c.get('user'), c.req.param('name'));

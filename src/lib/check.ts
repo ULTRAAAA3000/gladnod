@@ -199,6 +199,22 @@ export async function runCheck(domain: string): Promise<CheckResult> {
   return { domain, checkedAt: now(), pages: scan.pages.length, unreadable, vendors, cookies, cmp, consentMode, trackers: trackers.length, findings, modeFindings, notes };
 }
 
+/** A saved result, up to 7 days old (the daily clean-up deletes older rows), never a fresh check. For shared links. */
+export async function savedCheck(env: Env, domain: string): Promise<CheckResult | null> {
+  const row = await env.DB.prepare('SELECT checked_at, result FROM tool_checks WHERE domain = ? AND checked_at > ?').bind(domain, now() - 7 * 86_400_000).first<{ checked_at: number; result: string }>();
+  if (!row) return null;
+  try { return JSON.parse(row.result) as CheckResult; } catch { return null; }
+}
+
+/** One plain sentence for a link preview and a post. Only what the check found, never "compliant". */
+export function shareLine(r: CheckResult): string {
+  if (r.unreadable) return `${r.domain}: the scanner couldn’t read this site.`;
+  const t = r.trackers;
+  const svc = `${t} tracking service${t === 1 ? '' : 's'} found`;
+  const banner = r.cmp.length ? `consent banner: ${r.cmp.map((c) => c.name).join(', ')}` : 'no consent banner found';
+  return `${r.domain}: ${svc}, ${banner}.`;
+}
+
 /** Cached result (6 h) or a fresh check, with a daily per-visitor cap on fresh checks. */
 export async function cachedCheck(env: Env, domain: string, quotaKey: string): Promise<{ result: CheckResult; cached: boolean } | { error: string; status: 429 | 502 }> {
   const row = await env.DB.prepare('SELECT checked_at, result FROM tool_checks WHERE domain = ?').bind(domain).first<{ checked_at: number; result: string }>();

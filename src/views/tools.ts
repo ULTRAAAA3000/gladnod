@@ -4,7 +4,7 @@ import type { H } from './layout';
 import { turnstileWidget } from './layout';
 import { proseShell } from './marketing';
 import { CONTENT_UPDATED, breadcrumbs, faqPage } from '../lib/seo';
-import { CHECKS_PER_DAY, CMPS } from '../lib/check';
+import { CHECKS_PER_DAY, CMPS, shareLine, type CheckResult } from '../lib/check';
 import { VENDORS } from '../lib/vendors';
 import { COOKIE_COUNT } from './cookies';
 
@@ -104,7 +104,8 @@ export const TOOLS: Record<string, Tool> = {
   },
 };
 
-export function toolPage(env: Env, user: SessionUser | null, path: string) {
+/** `shared`: a saved result for the domain in the link, used for the link preview only. */
+export function toolPage(env: Env, user: SessionUser | null, path: string, shared: CheckResult | null = null) {
   const t = TOOLS[path];
   if (!t) return null;
   const other = t.focus === 'cookies' ? ['/consent-mode-checker', 'Google Consent Mode v2 checker'] : ['/scanner', 'Free cookie scanner'];
@@ -115,8 +116,8 @@ export function toolPage(env: Env, user: SessionUser | null, path: string) {
 ${form(env, t)}
 ${t.body}
 <div class="cta-box"><p><b>Fix what the check finds.</b> Gladnod adds a GDPR cookie banner with Consent Mode v2, holds back trackers until consent and keeps a consent log. Free during the public beta.</p><a class="btn btn-primary" href="/signup">Add your site free</a> <a class="btn btn-quiet" href="${other[0]}">${other[1]}</a></div>
-<h2>Questions</h2><div class="faq">${t.faq.map(([q, a]) => html`<details><summary>${q}</summary>${a}</details>`)}</div>`, t.description, ['/js/pages/checker.js'], {
-    path, fullTitle: `${t.title} | ${env.APP_NAME}`, turnstile: true,
+<h2>Questions</h2><div class="faq">${t.faq.map(([q, a]) => html`<details><summary>${q}</summary>${a}</details>`)}</div>`, shared ? shareLine(shared) : t.description, ['/js/pages/checker.js'], {
+    path, fullTitle: shared ? `${shared.domain}: ${t.focus === 'cookies' ? 'cookie scan' : 'Consent Mode check'} | ${env.APP_NAME}` : `${t.title} | ${env.APP_NAME}`, turnstile: true,
     jsonLd: [
       breadcrumbs(env, [['Home', '/'], ['Free tools', '/tools'], [t.crumb, path]]),
       { '@type': 'WebApplication', name: t.h1, url: `${env.APP_URL}${path}`, description: t.description, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Web', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' }, dateModified: CONTENT_UPDATED },

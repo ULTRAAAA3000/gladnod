@@ -1069,3 +1069,5 @@ fieldset.field legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
 
 /* Partner Allow screen */
 .connect-list { margin: 0 0 20px; padding-left: 20px; display: grid; gap: 8px; line-height: 1.5; }
+.prose .share-box { border: 2px solid var(--ink); border-radius: 14px; padding: 14px 18px; margin: 24px 0; background: var(--paper); }
+.prose .share-box .row-actions { margin: 10px 0 6px; }

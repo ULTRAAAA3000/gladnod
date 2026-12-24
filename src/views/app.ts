@@ -2,6 +2,7 @@ import { html, raw } from 'hono/html';
 import type { Env, SessionUser } from '../env';
 import { LANGS } from '../lib/banner';
 import { billingOn } from '../lib/plans';
+import { WPORG_REVIEW_URL } from '../lib/wporg';
 import { appShell, face } from './layout';
 
 const LANG_NAMES: Record<string, string> = {
@@ -23,6 +24,10 @@ ${verifyNotice(user)}
   <a class="btn btn-small" id="report-all" href="/app/report" hidden>PDF report</a></div>
 ${billingOn(env) ? '' : html`<div class="notice beta-note" id="beta-note"><p><b>Public beta: everything is free.</b> <span id="founder-line">Thanks for trying Gladnod early.</span></p></div>`}
 <a class="news-bar" id="news-bar" href="/app/notifications" hidden></a>
+<div class="notice review-ask" id="review-ask" hidden>
+  <p><b>Is Gladnod working well on <span id="review-site">your site</span>?</b> It has recorded <span id="review-n">20+</span> visitor answers there in the last 30 days, through the WordPress plugin. We’re a small independent team, and an honest review on WordPress.org, good or bad, helps other site owners decide. It needs a free WordPress.org account. Nothing is offered in return, and nobody checks whether you wrote one.</p>
+  <span class="row-actions"><a class="btn btn-primary btn-small" id="review-go" href="${WPORG_REVIEW_URL}" target="_blank" rel="noopener noreferrer">Write a review</a> <button class="btn btn-quiet btn-small" type="button" id="review-later">Maybe later</button> <button class="btn btn-quiet btn-small" type="button" id="review-never">Don’t ask again</button></span>
+</div>
 <section class="overview" id="overview" aria-label="All sites at a glance" hidden>
   <div class="ov-figs">
     <div class="ov-fig hi"><span class="l">Consent rate <span class="hint">last 7 days</span></span><span class="n" id="ov-rate">–</span><span class="d" id="ov-rate-d">&nbsp;</span></div>
@@ -416,9 +421,10 @@ ${verifyNotice(user)}
 </section>
 <form id="delete-form" class="panel" novalidate>
   <h2>Delete account</h2>
-  <p class="sub">Deletes your account, all sites, banners and consent logs. Banners on your sites stop loading.</p>
+  <p class="sub"><b>This can’t be undone.</b> Your account, all your sites, banners, cookie lists and consent logs are deleted for good, along with your team links, invites, templates and connected apps. Banners on your sites stop loading. Export what you need first. If you run a team, your team members keep their own accounts but lose access to your sites. A paid plan must be cancelled on the Billing page first.</p>
   <div class="form-error" id="delete-error" role="alert" tabindex="-1"></div>
   <div class="field"><label for="del-password">Password</label><input id="del-password" name="password" type="password" autocomplete="current-password">${err('password')}</div>
+  <div class="field"><label for="del-confirm">Type DELETE to confirm</label><input id="del-confirm" name="confirm" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false">${err('confirm')}</div>
   <button class="btn btn-danger" type="submit">Delete my account</button>
 </form>`, ['/js/pages/account.js']);
 }
