@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import type { AppEnv } from '../env';
+import { deleteAccountData } from './auth';
 import { audit, requireSuperadmin, requireUser } from '../lib/security';
 import { DAY, dayKey, now } from '../lib/util';
 import { applyBeta, betaMaxSites, billingOn, cleanBeta, getBeta, loadBeta, planOf, siteQuota } from '../lib/plans';
@@ -179,6 +180,33 @@ admin.post('/users/:id/disabled', async (c) => {
   ]);
   await audit(c.env, c.get('user')!.id, disabled ? 'admin.user_disabled' : 'admin.user_enabled', id);
   return c.json({ ok: true });
+});
+
+/**
+ * Delete accounts for good (test accounts). Needs the typed word DELETE. Never your own account, never another
+ * operator, never an account with a live paid plan (Paddle or Shopify): those are listed as skipped, with the reason.
+ */
+admin.post('/users/delete', async (c) => {
+  const b = await c.req.json<any>().catch(() => ({}));
+  if (b.confirm !== 'DELETE') return c.json({ error: 'Type DELETE to confirm.' }, 400);
+  const ids: string[] = Array.isArray(b.ids) ? [...new Set<string>(b.ids.filter((x: unknown) => typeof x === 'string' && x.length <= 64))].slice(0, 50) : [];
+  if (!ids.length) return c.json({ error: 'Pick at least one account.' }, 400);
+  const me = c.get('user')!;
+  const deleted: string[] = [];
+  const skipped: { id: string; email: string; reason: string }[] = [];
+  for (const id of ids) {
+    const u = await c.env.DB.prepare('SELECT id, email, email_verified, paddle_subscription_id FROM users WHERE id = ?').bind(id).first<any>();
+    if (!u) { skipped.push({ id, email: '', reason: 'Not found.' }); continue; }
+    const skip = (reason: string) => skipped.push({ id, email: u.email, reason });
+    if (u.id === me.id) { skip('This is your own account.'); continue; }
+    if (c.env.SUPERADMIN_EMAILS.split(',').map((x) => x.trim().toLowerCase()).includes(u.email)) { skip('Operator account.'); continue; }
+    if (u.paddle_subscription_id) { skip('Has a Paddle subscription.'); continue; }
+    if (await c.env.DB.prepare('SELECT 1 FROM shopify_shops WHERE user_id = ? AND subscription_id IS NOT NULL AND uninstalled_at IS NULL').bind(id).first()) { skip('Has a billed Shopify store.'); continue; }
+    await deleteAccountData(c.env, id, (p) => c.executionCtx.waitUntil(p));
+    await audit(c.env, me.id, 'admin.user_deleted', id);
+    deleted.push(id);
+  }
+  return c.json({ ok: true, deleted, skipped });
 });
 
 /**

@@ -23,6 +23,7 @@
     "test:maillog": "node test/maillog.mjs",
     "test:tools": "node test/tools-logic.mjs",
     "test:agency": "node test/agency.mjs",
+    "test:admin-delete": "node test/admin-delete.mjs",
     "test:home": "node test/home.mjs",
     "test:client-weekly": "node test/client-weekly.mjs",
     "test:integrations-status": "node test/integration-status.mjs",

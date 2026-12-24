@@ -303,23 +303,29 @@ auth.post('/delete-account', requireUser, strict, async (c) => {
   if (u.plan !== 'free' && u.paddle_subscription_id) return c.json({ error: 'Cancel your subscription on the Billing page first.' }, 409);
   const shop = await c.env.DB.prepare('SELECT 1 FROM shopify_shops WHERE user_id = ? AND subscription_id IS NOT NULL AND uninstalled_at IS NULL').bind(user.id).first();
   if (shop) return c.json({ error: 'A Shopify store is still billed through this account. Uninstall the app in Shopify first.' }, 409);
-  const sites = await c.env.DB.prepare('SELECT id, key FROM sites WHERE user_id = ?').bind(user.id).all<{ id: string; key: string }>();
-  // Database first: if it fails nothing is half-deleted. Foreign keys remove sites, consent rows, team links,
-  // invites, templates, notices, partner tokens and shop links with the account.
-  await c.env.DB.batch([
-    c.env.DB.prepare('DELETE FROM mail_log WHERE user_id = ?').bind(user.id),
-    c.env.DB.prepare('DELETE FROM audit_log WHERE user_id = ?').bind(user.id),
-    c.env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id),
-  ]);
-  await audit(c.env, null, 'user.deleted', user.id);
+  await deleteAccountData(c.env, user.id, (p) => c.executionCtx.waitUntil(p));
   await destroySession(c);
-  // Files after the database. A failure here is not shown to the person; the account is already gone.
-  c.executionCtx.waitUntil((async () => {
-    for (const s of sites.results) await deleteSiteFiles(c.env, s.id, s.key).catch(() => {});
-    await c.env.FILES.delete([`shots/_user/${user.id}.json`, `brand/${user.id}`]).catch(() => {});
-  })());
   return c.json({ ok: true });
 });
+
+/**
+ * Removes an account and everything of it. Database first, in one batch (if it fails nothing is half-deleted);
+ * foreign keys remove sites, consent rows, team links, invites, templates, notices, partner tokens and shop links.
+ * Files (R2 logs, scripts, logos) go after, in the background: a failure there is not shown to anyone.
+ */
+export async function deleteAccountData(env: Env, userId: string, later: (p: Promise<unknown>) => void) {
+  const sites = await env.DB.prepare('SELECT id, key FROM sites WHERE user_id = ?').bind(userId).all<{ id: string; key: string }>();
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM mail_log WHERE user_id = ?').bind(userId),
+    env.DB.prepare('DELETE FROM audit_log WHERE user_id = ?').bind(userId),
+    env.DB.prepare('DELETE FROM users WHERE id = ?').bind(userId),
+  ]);
+  await audit(env, null, 'user.deleted', userId);
+  later((async () => {
+    for (const s of sites.results) await deleteSiteFiles(env, s.id, s.key).catch(() => {});
+    await env.FILES.delete([`shots/_user/${userId}.json`, `brand/${userId}`]).catch(() => {});
+  })());
+}
 
 export async function deleteSiteFiles(env: Env, siteId: string, key: string) {
   await scriptsBucket(env).delete(`s/${key}.js`);
