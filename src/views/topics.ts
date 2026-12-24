@@ -215,6 +215,34 @@ const LAWS: Law[] = [
     ],
     sources: [['AEPD: cookie guide update, July 2023', 'https://www.aepd.es/prensa-y-comunicacion/notas-de-prensa/aepd-actualiza-guia-cookies-para-adaptarla-a-nuevas-directrices-cepd']],
   },
+  {
+    slug: 'netherlands', country: 'the Netherlands', adjective: 'Dutch', law: 'Telecommunicatiewet (Tw) and GDPR (AVG)', regulator: 'Autoriteit Persoonsgegevens (AP)',
+    regulatorUrl: 'https://www.autoriteitpersoonsgegevens.nl/', short: 'Cookie walls that block visitors who refuse are not valid consent; low-impact analytics need no consent',
+    intro: 'In the Netherlands the cookie rule sits in the Telecommunicatiewet and the Autoriteit Persoonsgegevens (AP) checks websites. Tracking cookies need consent before they are placed; necessary and functional cookies, and analytics cookies with little effect on privacy, do not.',
+    rules: [
+      'Consent before tracking cookies are placed, with a clear choice to accept or refuse, and proof that it was given.',
+      'Doing nothing, scrolling or carrying on browsing is not consent, and neither are pre-ticked boxes.',
+      'A cookie wall that blocks the site or limits normal use when visitors refuse does not give valid consent.',
+      'Withdrawing consent must be as easy as giving it, and visitors keep access to the site.',
+      'Necessary and functional cookies need no consent, nor do analytics cookies with few consequences for visitors’ privacy. You still have to say that you use cookies, for example in your privacy statement.',
+      'Tell visitors before they consent what data is collected, why, for how long, who receives it and how to withdraw.',
+    ],
+    sources: [['Ondernemersplein (Dutch government): cookies on your website', 'https://ondernemersplein.overheid.nl/gebruik-van-cookies-op-uw-website'], ['Autoriteit Persoonsgegevens', 'https://www.autoriteitpersoonsgegevens.nl/']],
+  },
+  {
+    slug: 'ireland', country: 'Ireland', adjective: 'Irish', law: 'Regulation 5 of S.I. No. 336 of 2011 (ePrivacy Regulations) and GDPR', regulator: 'Data Protection Commission (DPC)',
+    regulatorUrl: 'https://www.dataprotection.ie/', short: 'Scrolling is not consent; an accept-only banner is non-compliant; reconfirm consent records within six months',
+    intro: 'Ireland’s Data Protection Commission published cookie guidance and the results of a website sweep in April 2020. It applies Regulation 5 of the ePrivacy Regulations together with the GDPR’s standard of consent.',
+    rules: [
+      'Consent must be freely given, specific, informed and a clear affirmative action; it can’t be bundled across purposes or with terms and conditions.',
+      'Scrolling, continuing to use the site or clicking elsewhere is not consent, and pre-ticked boxes or sliders set to “on” don’t count.',
+      'A banner with only an accept button is non-compliant: rejecting must be as prominent as accepting, or visitors must be able to choose by type and purpose.',
+      'Strictly necessary cookies are exempt only for a service the visitor explicitly asked for, such as a shopping basket or language choice. Advertising cookies never qualify.',
+      'Analytics cookies need consent. The DPC says first-party analytics strictly limited to aggregated statistics, clearly disclosed and with an opt-out are unlikely to be an enforcement priority.',
+      'Keep demonstrable records of consent and withdrawal, and reaffirm consent no later than six months after it was stored.',
+    ],
+    sources: [['DPC: guidance note on cookies and other tracking technologies (April 2020)', 'https://www.dataprotection.ie/sites/default/files/uploads/2020-04/Guidance%20note%20on%20cookies%20and%20other%20tracking%20technologies.pdf'], ['Data Protection Commission', 'https://www.dataprotection.ie/']],
+  },
 ];
 
 function lawTopic(law: Law): Topic {
@@ -238,7 +266,7 @@ function lawTopic(law: Law): Topic {
   <li>“Accept all” and “Reject all” side by side on the first layer, same size and weight.</li>
   <li>Scripts and embeds wait for consent; known trackers can be held back without code changes.</li>
   <li>Every answer is logged with time, categories and banner version, without IP addresses.</li>
-  <li>The banner speaks ${l.slug === 'uk' ? 'English' : html`${l.adjective}`} and 12 other languages, picked per visitor.</li>
+  <li>The banner speaks ${l.slug === 'uk' || l.slug === 'ireland' ? 'English' : html`${l.adjective}`} and 12 other languages, picked per visitor.</li>
   <li>Google Consent Mode v2 defaults to denied until the visitor answers.</li>
 </ul>
 <p>Check what your site sets today with the free <a href="/scanner">cookie scanner</a>.</p>
@@ -439,8 +467,8 @@ ${cta(env)}`,
   },
   '/cookie-laws': {
     h1: 'Cookie laws by country',
-    title: 'Cookie consent laws by country: EU, UK, Germany, France',
-    description: 'What cookie consent rules apply in Germany, France, the UK, Italy and Spain, who enforces them, and what a cookie banner must do in each country.',
+    title: 'Cookie consent laws by country: EU and UK',
+    description: 'What cookie consent rules apply in Germany, France, the UK, Italy, Spain, the Netherlands and Ireland, who enforces them, and what a cookie banner must do in each country.',
     crumb: 'Cookie laws',
     body: (env) => html`
 <p class="lede">In the EU, cookie consent comes from the ePrivacy Directive, written into each country’s own law, with the GDPR setting what valid consent is. The core is the same everywhere: ask before non-essential cookies, make “no” as easy as “yes”, and keep proof. The details differ by regulator.</p>
