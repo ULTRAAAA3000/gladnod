@@ -2,6 +2,7 @@ import { html, raw } from 'hono/html';
 import type { Env, SessionUser } from '../env';
 import { LANGS } from '../lib/banner';
 import { billingOn } from '../lib/plans';
+import { WPORG_REVIEW_URL } from '../lib/wporg';
 import { appShell, face } from './layout';
 
 const LANG_NAMES: Record<string, string> = {
@@ -23,6 +24,10 @@ ${verifyNotice(user)}
   <a class="btn btn-small" id="report-all" href="/app/report" hidden>PDF report</a></div>
 ${billingOn(env) ? '' : html`<div class="notice beta-note" id="beta-note"><p><b>Public beta: everything is free.</b> <span id="founder-line">Thanks for trying Gladnod early.</span></p></div>`}
 <a class="news-bar" id="news-bar" href="/app/notifications" hidden></a>
+<div class="notice review-ask" id="review-ask" hidden>
+  <p><b>Is Gladnod working well on <span id="review-site">your site</span>?</b> It has recorded <span id="review-n">20+</span> visitor answers there in the last 30 days, through the WordPress plugin. We’re a small independent team, and an honest review on WordPress.org, good or bad, helps other site owners decide. It needs a free WordPress.org account. Nothing is offered in return, and nobody checks whether you wrote one.</p>
+  <span class="row-actions"><a class="btn btn-primary btn-small" id="review-go" href="${WPORG_REVIEW_URL}" target="_blank" rel="noopener noreferrer">Write a review</a> <button class="btn btn-quiet btn-small" type="button" id="review-later">Maybe later</button> <button class="btn btn-quiet btn-small" type="button" id="review-never">Don’t ask again</button></span>
+</div>
 <section class="overview" id="overview" aria-label="All sites at a glance" hidden>
   <div class="ov-figs">
     <div class="ov-fig hi"><span class="l">Consent rate <span class="hint">last 7 days</span></span><span class="n" id="ov-rate">–</span><span class="d" id="ov-rate-d">&nbsp;</span></div>

@@ -93,6 +93,13 @@ const RIVALS: Rival[] = [
     fit: 'Small sites with steady, low traffic.',
     col: { 10: 'On the Business plan' },
   },
+  {
+    name: 'Cookie Script', limits: 'Free plan up to 10,000 pageviews a month; paid plans sized by pages scanned', slug: 'cookie-script', pricingUrl: 'https://cookie-script.com/pricing',
+    model: 'A free plan up to 10,000 monthly pageviews (the banner is switched off above that), then Lite, Standard and Plus plans billed yearly, in packages of 2 to 200 domains and sized by how many pages are scanned.',
+    strengths: 'A free plan, Google Consent Mode on every plan, and on the Plus plan a Google-certified CMP with IAB TCF.',
+    fit: 'Sites that want a free start, or that need a Google-certified banner with IAB TCF on the top plan.',
+    col: { 2: 'Consent Mode on every plan', 3: 'Check their docs', 4: 'On the Plus plan', 6: 'Check their docs', 7: 'Check their docs', 8: 'GEO-targeting on paid plans', 9: 'Custom colours; check their docs for CSS', 10: 'On the Plus plan', 11: 'Check their docs' },
+  },
 ];
 
 function rivalTopic(r: Rival): Topic {
