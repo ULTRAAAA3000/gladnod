@@ -482,7 +482,12 @@ export function adminPage(env: Env, user: SessionUser) {
   </form>
 </section>
 <section class="panel"><h2>Accounts</h2>
-  <div class="table-wrap"><table class="data admin-users"><thead><tr><th>Email</th><th>Name</th><th>Plan (beta = free)</th><th>Sites (limit)</th><th>Source</th><th>Joined</th><th>Last sign-in</th><th>Status</th></tr></thead><tbody id="users"></tbody></table></div>
+  <div class="table-wrap"><table class="data admin-users"><thead><tr><th><input type="checkbox" id="users-all" aria-label="Select all accounts"></th><th>Email</th><th>Name</th><th>Plan (beta = free)</th><th>Sites (limit)</th><th>Source</th><th>Joined</th><th>Last sign-in</th><th>Status</th></tr></thead><tbody id="users"></tbody></table></div>
+  <div class="field" id="users-delete" hidden>
+    <label for="users-confirm"><span id="users-count">0</span> selected. Type DELETE to remove them for good (sites, consent logs, everything). This can’t be undone.</label>
+    <input id="users-confirm" type="text" autocomplete="off" spellcheck="false">
+    <button class="btn btn-danger" type="button" id="users-remove">Delete selected accounts</button>
+  </div>
 </section>
 <section class="panel"><h2>Busiest sites, 30 days</h2>
   <div class="table-wrap"><table class="data"><thead><tr><th>Domain</th><th>Owner</th><th>Integration</th><th>Answers</th><th>Last seen</th></tr></thead><tbody id="top"></tbody></table></div>
