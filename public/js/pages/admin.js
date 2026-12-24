@@ -122,6 +122,13 @@ async function load() {
         try { await api(`/api/admin/users/${u.id}/disabled`, { method: 'POST', body: { disabled: !u.disabled } }); toast(u.disabled ? 'Enabled.' : 'Disabled.'); load(); }
         catch (e) { toast(e.message); }
       } }, u.disabled ? 'Enable' : 'Disable')),
+      h('td', {}, h('button', { type: 'button', class: 'btn btn-small btn-danger', onclick: () => {
+        document.querySelectorAll('.user-pick').forEach((b) => { b.checked = b === pick; });
+        syncPicks();
+        $('#users-delete').scrollIntoView({ block: 'center' });
+        $('#users-confirm').focus();
+        toast(`Type DELETE to remove ${u.email}.`);
+      } }, 'Delete…')),
     ));
   }
   const top = $('#top');
@@ -133,7 +140,8 @@ load().catch((e) => toast(e.message));
 function syncPicks() {
   const n = document.querySelectorAll('.user-pick:checked').length;
   $('#users-count').textContent = n;
-  $('#users-delete').hidden = !n;
+  $('#users-confirm').disabled = !n;
+  $('#users-remove').disabled = !n;
 }
 $('#users-all').addEventListener('change', (e) => {
   document.querySelectorAll('.user-pick').forEach((b) => { b.checked = e.target.checked; });
