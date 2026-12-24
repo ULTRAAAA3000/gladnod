@@ -98,7 +98,9 @@ async function load() {
   const users = $('#users');
   users.textContent = '';
   for (const u of d.recent) {
+    const pick = h('input', { type: 'checkbox', class: 'user-pick', 'data-id': u.id, 'aria-label': `Select ${u.email}`, onchange: syncPicks });
     users.append(h('tr', {},
+      h('td', {}, pick),
       h('td', {}, u.email, u.email_verified ? '' : h('span', { class: 'small muted' }, ' (unconfirmed)')),
       h('td', {}, u.name), h('td', {}, (() => {
         const sel = h('select', { 'aria-label': `Plan for ${u.email}` }, ...[['free', d.beta ? 'Beta / free' : 'Free'], ['site', 'Per site features'], ['agency', 'Agency features']].map(([v, t]) => h('option', { value: v, selected: u.plan === v }, t)));
@@ -120,6 +122,13 @@ async function load() {
         try { await api(`/api/admin/users/${u.id}/disabled`, { method: 'POST', body: { disabled: !u.disabled } }); toast(u.disabled ? 'Enabled.' : 'Disabled.'); load(); }
         catch (e) { toast(e.message); }
       } }, u.disabled ? 'Enable' : 'Disable')),
+      h('td', {}, h('button', { type: 'button', class: 'btn btn-small btn-danger', onclick: () => {
+        document.querySelectorAll('.user-pick').forEach((b) => { b.checked = b === pick; });
+        syncPicks();
+        $('#users-delete').scrollIntoView({ block: 'center' });
+        $('#users-confirm').focus();
+        toast(`Type DELETE to remove ${u.email}.`);
+      } }, 'Delete…')),
     ));
   }
   const top = $('#top');
@@ -127,6 +136,28 @@ async function load() {
   for (const s of d.top) top.append(h('tr', {}, h('td', {}, s.domain), h('td', {}, s.email), h('td', {}, viaName(s.via)), h('td', {}, num(s.n)), h('td', {}, relTime(s.last_seen_at))));
 }
 load().catch((e) => toast(e.message));
+
+function syncPicks() {
+  const n = document.querySelectorAll('.user-pick:checked').length;
+  $('#users-count').textContent = n;
+  $('#users-confirm').disabled = !n;
+  $('#users-remove').disabled = !n;
+}
+$('#users-all').addEventListener('change', (e) => {
+  document.querySelectorAll('.user-pick').forEach((b) => { b.checked = e.target.checked; });
+  syncPicks();
+});
+$('#users-remove').addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  const ids = [...document.querySelectorAll('.user-pick:checked')].map((b) => b.dataset.id);
+  btn.disabled = true;
+  try {
+    const r = await api('/api/admin/users/delete', { method: 'POST', body: { ids, confirm: $('#users-confirm').value.trim() } });
+    toast(`Deleted ${r.deleted.length}.${r.skipped.length ? ` Skipped ${r.skipped.length}: ${r.skipped.map((s) => `${s.email || s.id} (${s.reason})`).join('; ')}` : ''}`);
+    $('#users-confirm').value = ''; $('#users-all').checked = false; syncPicks();
+    load();
+  } catch (err) { toast(err.message); } finally { btn.disabled = false; }
+});
 
 $('#republish').addEventListener('click', async (e) => {
   const btn = e.currentTarget; btn.disabled = true;
