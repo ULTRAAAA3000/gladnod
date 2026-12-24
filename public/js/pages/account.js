@@ -14,7 +14,7 @@ del.addEventListener('submit', async (e) => {
   showFormError(del, null, $('#delete-error'));
   setBusy(btn, true);
   try {
-    await api('/api/auth/delete-account', { method: 'POST', body: { password: $('#del-password').value } });
+    await api('/api/auth/delete-account', { method: 'POST', body: { password: $('#del-password').value, confirm: $('#del-confirm').value.trim() } });
     location.href = '/';
   } catch (err) { showFormError(del, err, $('#delete-error')); } finally { setBusy(btn, false); }
 });
