@@ -26,3 +26,6 @@ Before you submit:
 4. Slug will be `gladnod-cookie-consent` (from the Plugin Name). If you want a different slug, ask in the reply to the first review email, before approval.
 5. Wait for the review email (usually 1–10 days in the queue). Reply in the same email thread. Typical asks: data sent to external services, escaping, prefixing. Send fixes to Claude.
 6. After approval you get an SVN repository: put the plugin files in `trunk/`, copy to `tags/0.1.0/`, and add banner/icon/screenshots in `assets/` (banner-772x250.png, icon-256x256.png, screenshot-1.png …). Claude can prepare these files.
+
+## One-click connect (0.4.0)
+Settings → Gladnod → Connect to Gladnod sends the admin to `<server>/connect/wordpress?return=<settings page>&state=<one-time code>`. After Allow, Gladnod creates the site for the return host and redirects back with `gladnod_key` and `gladnod_state`. The plugin checks the state (transient, 15 minutes, once) and saves the key. Server side: `wpReturn()` in `src/lib/partner.ts` accepts only `https://<domain>/wp-admin/options-general.php?page=gladnod`. Test: `npm run test:wp-connect` against a local Worker (see the file header).

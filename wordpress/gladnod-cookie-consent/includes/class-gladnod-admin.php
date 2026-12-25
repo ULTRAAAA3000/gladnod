@@ -28,6 +28,8 @@ class Gladnod_Admin {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
 		add_action( 'admin_init', array( __CLASS__, 'register' ) );
 		add_action( 'admin_init', array( __CLASS__, 'privacy_text' ) );
+		add_action( 'admin_init', array( __CLASS__, 'finish_connect' ) );
+		add_action( 'admin_post_gladnod_connect', array( __CLASS__, 'start_connect' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'notice' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( GLADNOD_FILE ), array( __CLASS__, 'action_links' ) );
@@ -110,6 +112,104 @@ class Gladnod_Admin {
 	}
 
 	/**
+	 * One-click connect works only when the admin runs on https, which the Gladnod service requires.
+	 *
+	 * @return bool
+	 */
+	private static function can_one_click() {
+		$admin = strtolower( (string) wp_parse_url( admin_url(), PHP_URL_HOST ) );
+		$home  = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+		return 0 === strpos( admin_url(), 'https://' ) && '' !== $admin && preg_replace( '/^www\./', '', $admin ) === preg_replace( '/^www\./', '', $home );
+	}
+
+	/**
+	 * Settings page address, where Gladnod sends the visitor back to.
+	 *
+	 * @return string
+	 */
+	private static function settings_url() {
+		return admin_url( 'options-general.php?page=' . self::PAGE );
+	}
+
+	/**
+	 * The button was pressed: remember a one-time code and send the admin to Gladnod to allow the connection.
+	 */
+	public static function start_connect() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to do this.', 'gladnod-cookie-consent' ), 403 );
+		}
+		check_admin_referer( 'gladnod_connect' );
+		$state = wp_generate_password( 32, false );
+		set_transient( 'gladnod_state_' . get_current_user_id(), $state, 15 * MINUTE_IN_SECONDS );
+		$url = add_query_arg(
+			array(
+				'return' => rawurlencode( self::settings_url() ),
+				'state'  => $state,
+			),
+			Gladnod_Settings::default_server() . '/connect/wordpress'
+		);
+		$host = (string) wp_parse_url( $url, PHP_URL_HOST );
+		add_filter(
+			'allowed_redirect_hosts',
+			static function ( $hosts ) use ( $host ) {
+				$hosts[] = $host;
+				return $hosts;
+			}
+		);
+		wp_safe_redirect( $url );
+		exit;
+	}
+
+	/**
+	 * Gladnod sent the admin back with a site key: check the one-time code, save the key and show the result.
+	 */
+	public static function finish_connect() {
+		// The one-time code below is the check here: it is random, kept for 15 minutes, used once, and tied to this admin.
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		if ( ! isset( $_GET['page'], $_GET['gladnod_state'] ) || self::PAGE !== $_GET['page'] || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$got      = sanitize_text_field( wp_unslash( $_GET['gladnod_state'] ) );
+		$key      = isset( $_GET['gladnod_key'] ) ? sanitize_text_field( wp_unslash( $_GET['gladnod_key'] ) ) : '';
+		$denied   = isset( $_GET['gladnod_error'] );
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		$name     = 'gladnod_state_' . get_current_user_id();
+		$expected = get_transient( $name );
+		delete_transient( $name );
+		$back = self::settings_url();
+		if ( ! is_string( $expected ) || '' === $expected || ! hash_equals( $expected, $got ) ) {
+			wp_safe_redirect( add_query_arg( 'gladnod_result', 'expired', $back ) );
+			exit;
+		}
+		if ( $denied || ! Gladnod_Settings::valid_key( $key ) ) {
+			wp_safe_redirect( add_query_arg( 'gladnod_result', 'denied', $back ) );
+			exit;
+		}
+		$opts             = Gladnod_Settings::get();
+		$opts['site_key'] = $key;
+		$opts['server']   = '';
+		update_option( Gladnod_Settings::OPTION, $opts );
+		wp_safe_redirect( add_query_arg( 'gladnod_result', 'ok', $back ) );
+		exit;
+	}
+
+	/**
+	 * Message after coming back from Gladnod.
+	 */
+	private static function result_notice() {
+		// Read only to choose a message, nothing is changed here.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$result = isset( $_GET['gladnod_result'] ) ? sanitize_key( wp_unslash( $_GET['gladnod_result'] ) ) : '';
+		if ( 'ok' === $result ) {
+			printf( '<div class="notice notice-success"><p>%s</p></div>', esc_html__( 'Connected. The banner now shows on your site. Open your site in a private window to see it.', 'gladnod-cookie-consent' ) );
+		} elseif ( 'denied' === $result ) {
+			printf( '<div class="notice notice-warning"><p>%s</p></div>', esc_html__( 'The connection was cancelled. Nothing was changed.', 'gladnod-cookie-consent' ) );
+		} elseif ( 'expired' === $result ) {
+			printf( '<div class="notice notice-error"><p>%s</p></div>', esc_html__( 'That connection link has expired. Press the button again.', 'gladnod-cookie-consent' ) );
+		}
+	}
+
+	/**
 	 * Address of the dashboard sign-up, with this site's domain filled in.
 	 *
 	 * @return string
@@ -150,6 +250,7 @@ class Gladnod_Admin {
 		?>
 		<div class="wrap gladnod-wrap">
 			<h1><span class="gladnod-face" aria-hidden="true"></span><?php esc_html_e( 'Gladnod cookie consent', 'gladnod-cookie-consent' ); ?></h1>
+			<?php self::result_notice(); ?>
 
 			<div class="gladnod-card <?php echo $connected ? 'is-on' : ''; ?>">
 				<?php if ( $connected ) : ?>
@@ -158,13 +259,25 @@ class Gladnod_Admin {
 					<p><a class="button button-primary" href="<?php echo esc_url( $dashboard ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open Gladnod dashboard', 'gladnod-cookie-consent' ); ?></a>
 					<a class="button" href="<?php echo esc_url( home_url( '/' ) ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'View site', 'gladnod-cookie-consent' ); ?></a></p>
 				<?php else : ?>
-					<h2><?php esc_html_e( 'Connect your site in two steps', 'gladnod-cookie-consent' ); ?></h2>
-					<ol>
-						<li><?php esc_html_e( 'Create a free Gladnod account and add this site. Gladnod is free during its public beta.', 'gladnod-cookie-consent' ); ?>
-							<br><a class="button button-primary" href="<?php echo esc_url( self::signup_url() ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Create free account', 'gladnod-cookie-consent' ); ?></a>
-							<a class="button" href="<?php echo esc_url( $dashboard ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'I already have one', 'gladnod-cookie-consent' ); ?></a></li>
-						<li><?php esc_html_e( 'Copy the snippet from the Install section of your site and paste it below. The site key alone works too.', 'gladnod-cookie-consent' ); ?></li>
-					</ol>
+					<?php if ( self::can_one_click() ) : ?>
+						<h2><?php esc_html_e( 'Connect your site in one click', 'gladnod-cookie-consent' ); ?></h2>
+						<p><?php esc_html_e( 'Press the button, sign in to Gladnod (or create a free account, no card) and allow the connection. Gladnod adds this site and sends its key back here, so you copy nothing. Free during the public beta.', 'gladnod-cookie-consent' ); ?></p>
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+							<input type="hidden" name="action" value="gladnod_connect">
+							<?php wp_nonce_field( 'gladnod_connect' ); ?>
+							<p><button type="submit" class="button button-primary button-hero"><?php esc_html_e( 'Connect to Gladnod', 'gladnod-cookie-consent' ); ?></button></p>
+						</form>
+						<p class="description"><?php esc_html_e( 'Prefer to do it by hand? Use the key field below.', 'gladnod-cookie-consent' ); ?></p>
+					<?php else : ?>
+						<h2><?php esc_html_e( 'Connect your site in two steps', 'gladnod-cookie-consent' ); ?></h2>
+						<ol>
+							<li><?php esc_html_e( 'Create a free Gladnod account and add this site. Gladnod is free during its public beta.', 'gladnod-cookie-consent' ); ?>
+								<br><a class="button button-primary" href="<?php echo esc_url( self::signup_url() ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Create free account', 'gladnod-cookie-consent' ); ?></a>
+								<a class="button" href="<?php echo esc_url( $dashboard ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'I already have one', 'gladnod-cookie-consent' ); ?></a></li>
+							<li><?php esc_html_e( 'Copy the snippet from the Install section of your site and paste it below. The site key alone works too.', 'gladnod-cookie-consent' ); ?></li>
+						</ol>
+						<p class="description"><?php esc_html_e( 'One-click connection needs your WordPress admin to run on https, on the same address as your site.', 'gladnod-cookie-consent' ); ?></p>
+					<?php endif; ?>
 				<?php endif; ?>
 			</div>
 

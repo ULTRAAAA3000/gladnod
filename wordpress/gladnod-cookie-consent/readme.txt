@@ -1,18 +1,20 @@
 === Gladnod Cookie Consent – GDPR Cookie Banner & Consent Mode v2 ===
 Contributors: gladnodofficial
-Tags: cookie banner, cookie consent, gdpr, consent mode, ccpa
+Tags: cookie consent, cookie banner, gdpr, cookie notice, consent mode
 Requires at least: 5.7
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.3.1
+Stable tag: 0.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-GDPR cookie banner with Google Consent Mode v2, tracker blocking, cookie scanner, cookie policy and consent log. Free during the public beta.
+Cookie consent banner for GDPR and CCPA: Google Consent Mode v2, tracker blocking, cookie scanner, cookie policy, consent log. One-click setup.
 
 == Description ==
 
-Gladnod shows a clear cookie banner, asks before optional cookies and keeps a record of every answer. This plugin connects your WordPress site to your Gladnod account in two steps: create a free account, then paste your site key.
+Gladnod is a cookie consent banner for WordPress that asks before optional cookies, works with Google Consent Mode v2 and keeps a record of every answer. Press **Connect to Gladnod** in Settings → Gladnod, sign in or create a free account, and the banner is on your site: no key to copy, no code to paste.
+
+**Who it is for:** site owners who need a GDPR, ePrivacy or CCPA cookie notice and want to prove consent, without paying per page view. Gladnod is free during its public beta.
 
 **What happens before the visitor answers**
 
@@ -49,6 +51,7 @@ This plugin is a connector for the Gladnod cookie consent service, which runs ou
 * **Banner script.** On every front-end page, the visitor’s browser loads your site’s banner script from the Gladnod service (`https://gladnod.cc/s/YOUR-KEY.js`, or `https://cdn.gladnod.cc/s/YOUR-KEY.js` when served from our CDN). This sends the usual request data (IP address, browser user agent, and the page address as referrer). Gladnod uses it to deliver the script and does not store it.
 * **Consent record.** Only when a visitor makes or changes a choice, the banner sends to Gladnod: the chosen categories, a random consent ID that is also kept in the visitor’s `gn_consent` cookie, the time, the page address, the banner mode, version and language, whether a Global Privacy Control signal was present, the names (never the contents) of cookies the site has set, and that the banner came from the WordPress plugin. From the request, Gladnod records the visitor’s country, browser family and device type. IP addresses are not stored. This record is what lets you prove consent.
 * **Cookie policy (only if you use the `[gladnod_cookie_policy]` shortcode).** On the page with the shortcode, the visitor’s browser loads `https://gladnod.cc/b/policy.js` and then your site’s published cookie policy from `https://gladnod.cc/api/v1/policy/YOUR-KEY`, with the visitor’s language. This sends the usual request data (IP address, browser user agent, referrer). Gladnod uses it to deliver the text and does not store it. No cookies are read or set.
+* **One-click connect.** Only when you press Connect to Gladnod, your browser opens `https://gladnod.cc/connect/wordpress` with the address of this plugin’s settings page and a random one-time code. After you sign in and allow it, Gladnod creates the site for that domain in your account and sends its site key back to that settings page. Nothing is sent from your server, and nothing is sent unless you press the button.
 * **Key check.** When you save a new site key in Settings → Gladnod, your server requests the banner script once to check that the key exists. Only the key is sent.
 
 The service is provided by Gladnod, operated by AKERR-SHY s.r.o. (Czech Republic): https://gladnod.cc
@@ -61,9 +64,11 @@ Data processing agreement: https://gladnod.cc/legal/dpa
 == Installation ==
 
 1. Install and activate the plugin.
-2. Go to **Settings → Gladnod** and click **Create free account**. Add your site’s domain in the Gladnod dashboard.
-3. Copy the snippet from the site’s **Install** section, paste it into **Site key or snippet**, and save.
-4. Open your site: the banner appears for visitors who haven’t answered yet.
+2. Go to **Settings → Gladnod** and click **Connect to Gladnod**.
+3. Sign in to Gladnod, or create a free account, and press the button to allow the connection. Gladnod adds your site and sends its key back to your settings page.
+4. Open your site in a private window: the banner appears for visitors who haven’t answered yet.
+
+If your WordPress admin does not run on https, or on a different address than your site, the button is replaced by the manual way: create the account, add the site in the Gladnod dashboard, copy the snippet from the site’s **Install** section and paste it into **Site key or snippet**.
 
 To show a “Cookie settings” link, for example in a footer widget, add `[gladnod_settings]`. To list your cookies on your cookie policy page, add `[gladnod_cookie_list]`. To show the whole cookie policy from your Gladnod dashboard inside a page of your own, turn the policy page on in the dashboard and add `[gladnod_cookie_policy]`.
 
@@ -74,6 +79,10 @@ If you paste tracking code into your theme by hand, change `<script>` to `<scrip
 = My site has a Content-Security-Policy. What do I allow? =
 
 Add https://cdn.gladnod.cc to script-src. That is all the banner needs. Most sites have no such header and need nothing.
+
+= How do I connect the plugin? =
+
+Settings → Gladnod → **Connect to Gladnod**. You sign in (or sign up) on gladnod.cc, press one button, and you land back in WordPress with the banner on. The plugin receives only the site key of this site, nothing else from your account. You can still paste a key by hand.
 
 = Do I need a Gladnod account? =
 
@@ -110,11 +119,15 @@ Not yet. If you run Google AdSense or Ad Manager in the EU you need a TCF-certif
 == Screenshots ==
 
 1. The banner on a site, in the Light style.
-2. Settings → Gladnod: connect your site in two steps.
+2. Settings → Gladnod: connect your site in one click.
 3. The Gladnod dashboard: banner designer with live preview.
 4. The consent log.
 
 == Changelog ==
+
+= 0.4.0 =
+* One-click connect: Settings → Gladnod → Connect to Gladnod. Sign in or sign up, allow, and the banner is on; no key to copy. The manual key field still works.
+* Clearer readme and plugin description.
 
 = 0.3.1 =
 * The settings page lists the `[gladnod_cookie_policy]` shortcode too, and links to the support forum.
@@ -130,6 +143,9 @@ Not yet. If you run Google AdSense or Ad Manager in the EU you need a TCF-certif
 * First release: connect a site, banner in `<head>`, holding known trackers, WP Consent API bridge, shortcodes, privacy policy text.
 
 == Upgrade Notice ==
+
+= 0.4.0 =
+New one-click connect button in Settings → Gladnod. Nothing changes for sites that are already connected.
 
 = 0.3.1 =
 Small admin update: all shortcodes on the settings page, support links.

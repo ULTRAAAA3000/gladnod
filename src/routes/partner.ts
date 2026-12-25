@@ -13,7 +13,7 @@ import { isValidCookieName } from '../lib/vendors';
 import { DAY, clampStr, dayKey, normalizeDomain, now, publicKey, randomId } from '../lib/util';
 import { breakdown, summarise } from '../lib/insights';
 import { sniffPlatform } from '../lib/platform';
-import { STATE_RE, connectedApps, disconnectApp, isPartner, issueCode, linkSite, linkedSite, linkedSites, redeemCode, touchToken, userForToken, validReturn, type PartnerId, type PartnerSite, type PartnerUser } from '../lib/partner';
+import { STATE_RE, connectedApps, disconnectApp, isPartner, issueCode, linkSite, linkedSite, linkedSites, redeemCode, touchToken, userForToken, validReturn, wpReturn, type PartnerId, type PartnerSite, type PartnerUser } from '../lib/partner';
 
 /**
  * Partner connect flow (Eolian).
@@ -27,9 +27,9 @@ export const partnerApi = new Hono<AppEnv>();
 
 
 /** The user's site for this domain, created if missing (same limits as adding it by hand), and linked to the partner. */
-async function ensureSite(env: Env, user: PartnerUser, domain: string, partner: PartnerId) {
-  const have = await env.DB.prepare('SELECT id FROM sites WHERE user_id = ? AND domain = ?').bind(user.id, domain).first<{ id: string }>();
-  if (have) { await linkSite(env, partner, user.id, have.id); return { id: have.id }; }
+async function ensureSite(env: Env, user: Pick<PartnerUser, 'id' | 'plan' | 'site_quota' | 'email_verified'>, domain: string, partner: PartnerId | 'wordpress') {
+  const have = await env.DB.prepare('SELECT id, key FROM sites WHERE user_id = ? AND domain = ?').bind(user.id, domain).first<{ id: string; key: string }>();
+  if (have) { if (partner !== 'wordpress') await linkSite(env, partner, user.id, have.id); return { id: have.id, key: have.key }; }
   if (mailReady(env) && !user.email_verified) return { error: 'Confirm your email first. We sent you a code.', status: 403, code: 'verify' };
   const quota = siteQuota(env, user);
   const betaCap = billingOn(env) ? Number.MAX_SAFE_INTEGER : betaMaxSites(env);
@@ -42,12 +42,28 @@ async function ensureSite(env: Env, user: PartnerUser, domain: string, partner: 
     .bind(site.id, user.id, site.key, domain, JSON.stringify(DEFAULT_CONFIG), now(), pf, partner, quota, betaCap).run();
   if (!ins.meta.changes) return { error: `Your plan includes ${quota} site${quota === 1 ? '' : 's'}. Remove one in Gladnod or ask us for more.`, status: 402, code: 'quota' };
   await publishSite(env, { id: site.id, key: site.key, user_id: user.id, config: JSON.stringify(DEFAULT_CONFIG), revision: 1, domain });
-  await linkSite(env, partner, user.id, site.id);
+  if (partner !== 'wordpress') await linkSite(env, partner, user.id, site.id);
   await audit(env, user.id, 'site.created', `${domain} (${partner})`);
-  return { id: site.id };
+  return { id: site.id, key: site.key };
 }
 
 /* Browser side: the user pressed Allow */
+
+/** WordPress plugin: create (or find) the site for the plugin's own domain and send its key back to the plugin's settings page. */
+connectApi.post('/wordpress/allow', requireUser, rateLimit('RL_STRICT', 'connect'), async (c) => {
+  const user = c.get('user')!;
+  const b = await c.req.json<any>().catch(() => ({}));
+  const back = wpReturn(c.env, b.return);
+  if (!back || typeof b.state !== 'string' || !STATE_RE.test(b.state)) return c.json({ error: 'This link is not valid. Start again from the plugin.' }, 400);
+  if (mailReady(c.env) && !user.email_verified) return c.json({ error: 'Confirm your email first. We sent you a code.', code: 'verify' }, 403);
+  const r = await ensureSite(c.env, user, back.domain, 'wordpress');
+  if ('error' in r) return c.json({ error: r.error, code: r.code }, r.status as 402 | 403);
+  await audit(c.env, user.id, 'wordpress.connected', back.domain);
+  const out = new URL(back.url);
+  out.searchParams.set('gladnod_key', r.key);
+  out.searchParams.set('gladnod_state', b.state);
+  return c.json({ ok: true, url: out.toString() });
+});
 
 connectApi.post('/:partner/allow', requireUser, rateLimit('RL_STRICT', 'connect'), async (c) => {
   const partner = c.req.param('partner');

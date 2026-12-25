@@ -1,5 +1,5 @@
 import type { Env } from '../env';
-import { b64url, now, randomId, sha256 } from './util';
+import { b64url, hostMatches, normalizeDomain, now, randomId, sha256 } from './util';
 
 /**
  * Partner connections. A partner app (today only Eolian) sends a signed-in Gladnod user through
@@ -17,6 +17,26 @@ export const PARTNERS = {
 } as const;
 export type PartnerId = keyof typeof PARTNERS;
 export const isPartner = (v: unknown): v is PartnerId => typeof v === 'string' && Object.prototype.hasOwnProperty.call(PARTNERS, v);
+
+/**
+ * One-click connect from our WordPress plugin. Unlike a partner app, a WordPress site can be on any domain, so the
+ * return address is not on an allow-list. Instead it must be that site's own plugin settings page
+ * (https://<domain>/wp-admin/options-general.php?page=gladnod), and the only thing handed back is the site key of
+ * <domain> itself, which is public anyway (it is in the banner script address). No token, no other access.
+ */
+export function wpReturn(env: Env, value: unknown): { url: URL; domain: string } | null {
+  if (typeof value !== 'string' || value.length > 500) return null;
+  let u: URL;
+  try { u = new URL(value); } catch { return null; }
+  if (u.protocol !== 'https:' || u.username || u.password || u.hash || u.port) return null;
+  if (!/\/wp-admin\/options-general\.php$/.test(u.pathname) || u.searchParams.get('page') !== 'gladnod') return null;
+  const domain = normalizeDomain(u.hostname);
+  if (!domain || u.hostname.toLowerCase().replace(/^www\./, '') !== domain) return null;
+  let own = '';
+  try { own = new URL(env.APP_URL).hostname; } catch { /* APP_URL unset */ }
+  if (own && hostMatches(domain, own.replace(/^www\./, ''))) return null;
+  return { url: u, domain };
+}
 
 const CODE_TTL = 10 * 60_000;
 export const STATE_RE = /^[A-Za-z0-9._~-]{1,200}$/;

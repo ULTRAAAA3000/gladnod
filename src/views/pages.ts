@@ -407,6 +407,12 @@ ${ctaBand()}`);
 /** Newest first. Add an entry when a user-visible change ships. */
 export const CHANGELOG: { date: string; iso: string; title: string; items: string[] }[] = [
   {
+    date: '25 December 2026', iso: '2026-12-25', title: 'WordPress plugin: connect in one click',
+    items: [
+      'Plugin 0.4.0: in Settings → Gladnod press “Connect to Gladnod”, sign in or sign up, allow, and the banner is on. Nothing to copy or paste. Pasting a key by hand still works.',
+    ],
+  },
+  {
     date: '22 December 2026', iso: '2026-12-22', title: 'Connected apps, full exports and a security check',
     items: [
       'Your Account page lists the apps you connected, such as Eolian, with a button to end their access. Resetting your password ends it too.',

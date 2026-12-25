@@ -33,3 +33,30 @@ ${user
 <p class="auth-alt">One site is free in Gladnod. After signing in you come back here to press Allow.</p>`}`,
   { scripts: ['/js/pages/connect.js'], quote: 'Set up once. Ask once.' });
 }
+
+/** Same Allow screen for the WordPress plugin: names the exact site, so nobody allows a link someone else made up. */
+export function wordpressConnectPage(env: Env, user: SessionUser | null, i: { domain: string; back: string; state: string; next: string }) {
+  const enc = encodeURIComponent(i.next);
+  const cancel = (() => { const u = new URL(i.back); u.searchParams.set('gladnod_error', 'denied'); u.searchParams.set('gladnod_state', i.state); return u.toString(); })();
+  return authShell(env, 'Connect WordPress', html`
+<h1>Connect your WordPress site</h1>
+<p class="sub">The Gladnod plugin on <b>${i.domain}</b> asks to add this site to your Gladnod account.</p>
+<ul class="connect-list">
+  <li>Gladnod creates the cookie banner for <b>${i.domain}</b> (or uses the one already in your account) and sends its site key back to your WordPress, so you copy nothing.</li>
+  <li>Only the site key is sent. The plugin gets no access to your account, billing, password or other sites.</li>
+  <li>Only continue if you started this from <b>${i.domain}</b>. You can delete the site here at any time.</li>
+</ul>
+<div class="form-error" id="form-error" role="alert" tabindex="-1"></div>
+${user
+  ? html`<div class="row-actions" id="connect" data-partner="wordpress" data-return="${i.back}" data-state="${i.state}">
+  <button class="btn btn-primary" type="button" id="allow">Add ${i.domain} and connect</button>
+  <a class="btn" href="${cancel}">Cancel</a>
+</div>
+<p class="auth-alt">Signed in as ${user.email}.</p>`
+  : html`<div class="row-actions" data-next="${i.next}" id="connect-guest">
+  <a class="btn btn-primary" href="/signup?next=${enc}&amp;ref=wordpress">Create a free Gladnod account</a>
+  <a class="btn" href="/login?next=${enc}">I have an account</a>
+</div>
+<p class="auth-alt">Free during the beta, no card. After signing in you come back here to press the button.</p>`}`,
+  { scripts: ['/js/pages/connect.js'], quote: 'Set up once. Ask once.' });
+}
