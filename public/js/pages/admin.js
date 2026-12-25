@@ -77,7 +77,39 @@ $('#beta-form').addEventListener('submit', async (e) => {
   try { await api('/api/admin/beta', { method: 'POST', body }); toast('Beta settings saved.'); load(); } catch (err) { toast(err.message || 'Could not save.'); }
 });
 
+const STEPS = [['visits', 'site visits'], ['scanner', 'scanner opened'], ['signup_page', 'the sign-up page'], ['signed_up', 'sign-up'], ['verified', 'email confirmation'], ['with_site', 'adding a site'], ['published', 'publishing the banner'], ['answering', 'the first answers']];
+
+async function loadFunnel() {
+  const d = await api(`/api/admin/funnel?days=${$('#funnel-days').value}`);
+  const rows = new Map();
+  const row = (src) => { const k = src || 'direct'; if (!rows.has(k)) rows.set(k, { src: k, visits: 0, scanner: 0, scans: 0, signup_page: 0, signed_up: 0, verified: 0, with_site: 0, published: 0, answering: 0 }); return rows.get(k); };
+  for (const e of d.events) {
+    const r = row(e.src);
+    if (e.ev === 'scan') r.scans += e.n;
+    else if (e.page === 'signup') r.signup_page += e.n;
+    else { r.visits += e.n; if (e.page === 'scanner') r.scanner += e.n; }
+  }
+  for (const a of d.accounts) Object.assign(row(a.src), { signed_up: a.signed_up, verified: a.verified, with_site: a.with_site, published: a.published, answering: a.answering });
+  const list = [...rows.values()].sort((a, b) => b.visits + b.signed_up - (a.visits + a.signed_up));
+  const total = list.reduce((t, r) => { for (const k of Object.keys(r)) if (k !== 'src') t[k] = (t[k] || 0) + r[k]; return t; }, {});
+  const body = $('#funnel');
+  body.textContent = '';
+  const cells = (r) => [r.visits, r.scanner, r.scans, r.signup_page, r.signed_up, r.verified, r.with_site, r.published, r.answering].map((n) => h('td', {}, num(n)));
+  for (const r of [{ ...total, src: 'All sources' }, ...list]) body.append(h('tr', { class: r.src === 'All sources' ? 'strong' : '' }, h('td', {}, srcName(r.src)), ...cells(r)));
+  // The biggest loss between two neighbouring steps (steps with fewer than 5 people before them are too small to judge).
+  let worst = null;
+  for (let i = 1; i < STEPS.length; i++) {
+    const a = total[STEPS[i - 1][0]] || 0, b = total[STEPS[i][0]] || 0;
+    if (a >= 5 && (!worst || b / a < worst.rate)) worst = { rate: b / a, a, b, from: STEPS[i - 1][1], to: STEPS[i][1] };
+  }
+  $('#funnel-verdict').textContent = worst
+    ? `Biggest drop: from ${worst.from} (${num(worst.a)}) to ${worst.to} (${num(worst.b)}), ${Math.round(worst.rate * 100)}% go on. Page openings and accounts are different units, so read it as a hint, not an exact rate.`
+    : 'Too little data yet to say where people drop off.';
+  $('#funnel-note').textContent = `Since ${d.since}. Left out: ${num(d.testAccounts)} operator/test account(s), Shopify-app installs (they skip the website).`;
+}
+
 async function load() {
+  loadFunnel().catch(() => {});
   api('/api/admin/integrations/checks').then((r) => renderChecks(r.checks)).catch(() => {});
   const d = await api('/api/admin/overview');
   $('#a-users').textContent = num(d.users.n);
@@ -229,3 +261,5 @@ async function loadMail() {
 $('#mail-filter').addEventListener('submit', (e) => { e.preventDefault(); loadMail().catch((err) => toast(err.message)); });
 for (const id of ['#mail-status', '#mail-kind']) $(id).addEventListener('change', () => loadMail().catch((err) => toast(err.message)));
 loadMail().catch((e) => toast(e.message));
+
+$('#funnel-days')?.addEventListener('change', () => loadFunnel().catch(() => {}));

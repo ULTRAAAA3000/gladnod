@@ -34,7 +34,7 @@ ${legalNav('/legal/cookies')}
 <p class="lede">Effective ${v('effectiveDate')}. Cookies are small text files a website stores in your browser; similar technologies include local and session storage. This policy lists what gladnod.cc uses and what the ${env.APP_NAME} banner stores on our customers’ websites.</p>
 
 <h2 id="ours">1. On gladnod.cc</h2>
-<p>We use no analytics, advertising or social media cookies, and no third-party trackers. Everything below is strictly necessary for a service you ask for, so under Art. 5(3) of the ePrivacy Directive and § 89(3) of the Czech Electronic Communications Act it needs no consent.</p>
+<p>We use no analytics, advertising or social media cookies, and no third-party trackers. We count page openings and free scanner checks as anonymous daily totals on our own server, with no cookie, storage or identifier. Everything below is strictly necessary for a service you ask for, so under Art. 5(3) of the ePrivacy Directive and § 89(3) of the Czech Electronic Communications Act it needs no consent.</p>
 ${tableWrap(html`<table><thead><tr><th>Name</th><th>Type</th><th>Purpose</th><th>Duration</th></tr></thead><tbody>
 <tr><td><code>__Host-gn</code></td><td>Cookie, first-party, HttpOnly</td><td>Keeps you signed in to the dashboard</td><td>7 days</td></tr>
 <tr><td><code>gn_consent</code></td><td>Cookie, first-party</td><td>Remembers your answer to our own banner on public pages</td><td>About 6 months</td></tr>

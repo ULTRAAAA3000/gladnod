@@ -23,3 +23,9 @@ if (src) {
     a.setAttribute('href', u.pathname + u.search + u.hash);
   }
 }
+
+// Page-open counter for our own funnel numbers: a path and the source tag, no cookie, no id, nothing kept in the browser.
+// Skipped when the browser asks not to be tracked.
+if (navigator.doNotTrack !== '1' && !navigator.globalPrivacyControl && !/^\/(app|admin|api|s|b)(\/|$)/.test(location.pathname)) {
+  fetch('/api/tools/hit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p: location.pathname, s: src }), keepalive: true, credentials: 'omit' }).catch(() => {});
+}

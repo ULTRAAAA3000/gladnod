@@ -14,7 +14,7 @@ import { cookieName } from './security';
 const SELF_TEXTS: BannerConfig['texts'] = {
   en: {
     title: 'Only necessary cookies here',
-    body: 'gladnod.cc sets one cookie to keep you signed in to the dashboard, and one to remember this answer. No analytics, no ads, nothing to switch on. This is Gladnod running live, so you can see what your visitors would see.',
+    body: 'gladnod.cc sets one cookie to keep you signed in to the dashboard, and one to remember this answer. No analytics cookies, no ads, nothing to switch on. This is Gladnod running live, so you can see what your visitors would see.',
     oTitle: 'Your privacy choices',
     oBody: 'We don’t sell or share your personal information, and gladnod.cc sets no tracking cookies. This is the notice US visitors of your site would see with Gladnod, running live.',
   },

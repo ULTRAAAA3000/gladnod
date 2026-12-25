@@ -78,6 +78,7 @@ export async function dailyMaintenance(env: Env) {
     env.DB.prepare('DELETE FROM consent_daily WHERE day < ?').bind(dayKey(t - 2 * 365 * DAY)),
     env.DB.prepare('DELETE FROM consent_dims WHERE day < ?').bind(dayKey(t - 400 * DAY)),
     env.DB.prepare('DELETE FROM scans WHERE started_at < ?').bind(t - 90 * DAY),
+    env.DB.prepare('DELETE FROM funnel_daily WHERE day < ?').bind(dayKey(t - 120 * DAY)),
     env.DB.prepare('DELETE FROM tool_checks WHERE checked_at < ?').bind(t - 7 * DAY),
     env.DB.prepare('DELETE FROM invites WHERE expires_at < ?').bind(t - 7 * DAY),
     env.DB.prepare('DELETE FROM tool_quota WHERE day < ?').bind(Math.floor(t / DAY) - 1),

@@ -58,7 +58,7 @@ ${billingOn(env) ? html`<tr><td>Plan, number of sites paid for, subscription sta
 <p><b>Customers’ cookie policy pages.</b> A customer can publish a cookie policy page for their visitors at gladnod.cc/policy/… . We host it; the customer is responsible for its content and for their own privacy policy.</p>
 
 <h2 id="site">4. Visitors of gladnod.cc</h2>
-<p>Our website has no analytics, advertising or social media trackers. Public pages show our own banner as a live demo; it uses only the <code>gn_consent</code> cookie, and its answers are recorded as described in section 3, with us as controller. Sign-up and sign-in forms use Cloudflare Turnstile, which checks whether a visitor is a person by reading technical signals from the browser; Cloudflare processes these under its own privacy policy. Our hosting provider processes IP addresses and request data in operational logs to deliver and secure the site (legitimate interest, Art. 6(1)(f)).</p>
+<p>Our website has no third-party analytics, advertising or social media trackers. To see where visitors drop off, our own server keeps daily totals: how often a page group (for example home, scanner or sign-up) was opened and how many free scanner checks ran, split by the source tag in the link or the referring website’s name. This uses no cookie or browser storage and keeps no IP address, browser string or identifier, so a total cannot be tied to a person. It is skipped for browsers that send Do Not Track or Global Privacy Control. Public pages show our own banner as a live demo; it uses only the <code>gn_consent</code> cookie, and its answers are recorded as described in section 3, with us as controller. Sign-up and sign-in forms use Cloudflare Turnstile, which checks whether a visitor is a person by reading technical signals from the browser; Cloudflare processes these under its own privacy policy. Our hosting provider processes IP addresses and request data in operational logs to deliver and secure the site (legitimate interest, Art. 6(1)(f)).</p>
 
 <h2 id="retention">5. How long we keep data</h2>
 ${tableWrap(html`<table><thead><tr><th>Data</th><th>Kept for</th></tr></thead><tbody>
@@ -71,6 +71,7 @@ ${tableWrap(html`<table><thead><tr><th>Data</th><th>Kept for</th></tr></thead><t
 <tr><td>Home page screenshot</td><td>Replaced at least every 30 days, deleted with the site</td></tr>
 <tr><td>Dashboard notifications</td><td>120 days</td></tr>
 <tr><td>Email log (type, time, masked address, delivery status)</td><td>30 days</td></tr>
+<tr><td>Daily page and scanner totals (no personal data)</td><td>120 days</td></tr>
 <tr><td>Sign-in sessions; email codes and links</td><td>7 days; until they expire (15 minutes to 1 hour)</td></tr>
 <tr><td>Failed sign-in counters and IP hashes for rate limits</td><td>1 day</td></tr>
 <tr><td>Security log</td><td>2 years, also after the account is deleted, linked only to the random account ID and the site domain, to investigate abuse</td></tr>
