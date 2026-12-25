@@ -11,6 +11,21 @@ const q = new URLSearchParams(location.search);
 const pre = q.get('domain') || q.get('url');
 if (pre && /^[a-z0-9.:/-]{3,260}$/i.test(pre)) form.elements.domain.value = pre;
 
+
+// What to do on the detected platform. Only routes that exist today (see the install page and /docs/<guide>).
+const ROUTES = {
+  wordpress: { name: 'WordPress', guide: 'wordpress', step: 'In WordPress go to Plugins → Add New, search “Gladnod”, Install and Activate. Paste your snippet in Settings → Gladnod.' },
+  joomla: { name: 'Joomla', guide: 'joomla', step: 'Upload our plugin (.zip) in Extensions → Install, enable it, and paste your snippet in its settings.' },
+  drupal: { name: 'Drupal', guide: 'drupal', step: 'Add our module (.zip), enable it, and paste your snippet in its settings.' },
+  shopify: { name: 'Shopify', guide: 'shopify', step: 'Paste the snippet into layout/theme.liquid right after <head> (Online Store → Themes → Edit code).' },
+  webflow: { name: 'Webflow', guide: 'webflow', step: 'Paste the snippet into Site settings → Custom code → Head code, then Publish (needs a paid site plan).' },
+  framer: { name: 'Framer', guide: 'framer', step: 'Paste the snippet into Site settings → Custom code, at the start of <head>, then publish.' },
+  wix: { name: 'Wix', guide: 'wix', step: 'Paste the snippet into Settings → Custom code (All pages, Head), then Apply.' },
+  squarespace: { name: 'Squarespace', guide: 'squarespace', step: 'Paste the snippet into Settings → Developer tools → Code injection → Header.' },
+  ghost: { name: 'Ghost', guide: 'ghost', step: 'Paste the snippet into Settings → Code injection → Site header.' },
+  tilda: { name: 'Tilda', guide: 'tilda', step: 'Paste the snippet into Site settings → More → HTML code for the HEAD section, then publish all pages.' },
+};
+
 const CAT = { necessary: 'Necessary', preferences: 'Preferences', analytics: 'Analytics', marketing: 'Marketing', unknown: 'Not in our list' };
 const LEVEL = { ok: 'Good', warn: 'Check', bad: 'Fix', info: 'Note' };
 
@@ -114,6 +129,8 @@ function render(r, cached) {
   if (r.unreadable) {
     out.append(findingList([{ level: 'warn', text: 'We couldn’t read this site: it may block automated visits, be offline, or redirect to another domain.' }]));
     for (const n of r.notes) out.append(h('p', { class: 'muted' }, n));
+    out.append(h('div', { class: 'cta-box' }, h('p', {}, 'A scan can’t read every site, but the banner doesn’t need it. Add the site to a free account and we show you where to paste one line, then test it.'),
+      h('a', { class: 'btn btn-primary', href: `/signup?domain=${encodeURIComponent(r.domain)}&src=${src}` }, `Add ${r.domain} free`)));
     out.hidden = false;
     return;
   }
@@ -127,10 +144,20 @@ function render(r, cached) {
   for (const n of r.notes) out.append(h('p', { class: 'muted' }, n));
   out.append(shareBox(r, share));
   const bad = [...r.findings, ...r.modeFindings].some((f) => f.level === 'bad' || f.level === 'warn');
+  const signup = `/signup?domain=${encodeURIComponent(r.domain)}&src=${src}`;
+  const route = ROUTES[r.platform];
   out.append(h('div', { class: 'cta-box' },
-    h('p', {}, h('b', {}, bad ? 'Fix this in a few minutes.' : 'Keep it that way.'), ' Gladnod adds a GDPR cookie banner with Consent Mode v2, holds trackers back until consent, logs every answer and rescans the site every week. Free during the public beta.'),
-    h('a', { class: 'btn btn-primary', href: `/signup?domain=${encodeURIComponent(r.domain)}&src=${src}` }, `Add ${r.domain} free`),
+    h('p', {}, h('b', {}, bad ? 'Fix this in about 2 minutes.' : 'Keep it that way.'), ' Gladnod adds a GDPR cookie banner with Consent Mode v2, holds trackers back until consent, logs every answer and rescans the site every week. Free during the public beta, no card.'),
+    route ? h('div', {},
+      h('p', { class: 'small' }, h('b', {}, `${r.domain} looks like a ${route.name} site.`), ' Here is what you do:'),
+      h('ol', { class: 'small' },
+        h('li', {}, 'Create a free account. We add ', h('b', {}, r.domain), ' for you.'),
+        h('li', {}, route.step),
+        h('li', {}, 'Press “Test install” on the next page. It tells you if the banner is live.'))) : h('p', { class: 'small muted' }, 'You create a free account, we add ', h('b', {}, r.domain), ' for you, then you paste one line of code into your site’s head. We show where, and test it for you.'),
+    h('a', { class: 'btn btn-primary', href: signup }, `Add ${r.domain} free`),
     ' ',
+    route?.guide ? h('a', { class: 'btn btn-quiet', href: `/docs/${route.guide}` }, `${route.name} guide`) : null,
+    route?.guide ? ' ' : null,
     h('a', { class: 'btn btn-quiet', href: focus === 'cookies' ? `/consent-mode-checker?domain=${encodeURIComponent(r.domain)}` : `/scanner?domain=${encodeURIComponent(r.domain)}` }, focus === 'cookies' ? 'Check Consent Mode' : 'Full cookie scan')));
   out.hidden = false;
   out.scrollIntoView({ behavior: 'smooth', block: 'start' });

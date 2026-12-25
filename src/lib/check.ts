@@ -9,6 +9,7 @@
  */
 import type { Env } from '../env';
 import { scanSite, type ScanResult } from './scanner';
+import { detectPlatform, dnsPlatform } from './platform';
 import { VENDORS, cookiePattern, type Category } from './vendors';
 import { cookieSlug, slugify } from '../views/cookies';
 import { now } from './util';
@@ -70,6 +71,8 @@ export interface CheckResult {
   cookies: { name: string; category: Category | 'unknown'; vendor?: string; purpose?: string; duration?: string; beforeConsent?: boolean; slug?: string }[];
   cmp: { id: string; name: string }[];
   consentMode: ConsentModeResult;
+  /** What the site runs on (WordPress, Shopify…), when the page or DNS showed it. Missing in results saved before 25 Dec. */
+  platform?: string | null;
   /** Analytics and marketing services found. */
   trackers: number;
   findings: Finding[];
@@ -196,7 +199,9 @@ export async function runCheck(domain: string): Promise<CheckResult> {
     if (!consentMode.update && consentMode.status !== 'cmp' && consentMode.status !== 'gtm-template')
       modeFindings.push({ level: 'warn', text: 'No consent update call was found in the page. Something must send gtag(\'consent\', \'update\', …) when the visitor answers; usually the banner does it.' });
   }
-  return { domain, checkedAt: now(), pages: scan.pages.length, unreadable, vendors, cookies, cmp, consentMode, trackers: trackers.length, findings, modeFindings, notes };
+  // Only strong signals (the system's own markers, then DNS); null means "we can't tell", never a guess.
+  const platform = (home ? detectPlatform(home) : null) || await dnsPlatform(domain).catch(() => null);
+  return { domain, checkedAt: now(), pages: scan.pages.length, unreadable, platform, vendors, cookies, cmp, consentMode, trackers: trackers.length, findings, modeFindings, notes };
 }
 
 /** A saved result, up to 7 days old (the daily clean-up deletes older rows), never a fresh check. For shared links. */

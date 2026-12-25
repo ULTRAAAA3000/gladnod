@@ -61,7 +61,24 @@ async function load() {
   $('#report-all').hidden = d.sites.length === 0;
   let pending = null;
   try { pending = sessionStorage.getItem('gn_add_domain'); sessionStorage.removeItem('gn_add_domain'); } catch { /* storage off */ }
-  if (pending && !d.sites.some((s) => s.domain === pending) && $('#domain')) $('#domain').value = pending;
+  let auto = false;
+  try { auto = sessionStorage.getItem('gn_add_auto') === '1'; sessionStorage.removeItem('gn_add_auto'); } catch { /* storage off */ }
+  // Already signed in and sent here from a scanner result: /app?add=example.com&src=scanner
+  const qa = new URLSearchParams(location.search);
+  if (!pending && /^[a-z0-9.-]{3,253}$/i.test(qa.get('add') || '')) { pending = qa.get('add').toLowerCase(); auto = /^(scanner|cmchecker)$/.test(qa.get('src') || ''); history.replaceState(null, '', location.pathname); }
+  const existing = pending && d.sites.find((s) => s.domain === pending);
+  if (existing && auto) { location.href = `/app/sites/${existing.id}`; return; }
+  if (pending && !existing && $('#domain')) {
+    $('#domain').value = pending;
+    if (auto && used < d.quota) {
+      try {
+        const r = await api('/api/sites', { method: 'POST', body: { domain: pending } });
+        toast('Site added.');
+        location.href = `/app/sites/${r.id}`;
+        return;
+      } catch (e) { toast(e.message); }
+    }
+  }
   // Managers may add sites to the accounts they work for.
   const managed = workspaces.filter((w) => w.role === 'manager');
   const sel = $('#add-owner');
