@@ -83,6 +83,11 @@ export async function dailyMaintenance(env: Env) {
     env.DB.prepare('DELETE FROM invites WHERE expires_at < ?').bind(t - 7 * DAY),
     env.DB.prepare('DELETE FROM tool_quota WHERE day < ?').bind(Math.floor(t / DAY) - 1),
     env.DB.prepare('DELETE FROM notices WHERE created_at < ?').bind(t - 120 * DAY),
+    // Claude connector sign-in: expired codes and tokens, clients nobody used for 30 days, grants nobody used for 90 days.
+    env.DB.prepare('DELETE FROM oauth_codes WHERE expires_at < ?').bind(t),
+    env.DB.prepare('DELETE FROM oauth_tokens WHERE expires_at < ?').bind(t),
+    env.DB.prepare('DELETE FROM oauth_grants WHERE COALESCE(last_used_at, created_at) < ?').bind(t - 90 * DAY),
+    env.DB.prepare('DELETE FROM oauth_clients WHERE COALESCE(last_used_at, created_at) < ? AND client_id NOT IN (SELECT client_id FROM oauth_grants)').bind(t - 30 * DAY),
     purgeMailLog(env),
   ]);
   await archiveMaintenance(env);

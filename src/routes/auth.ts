@@ -201,6 +201,8 @@ auth.post('/reset', strict, async (c) => {
     // A reset is what people do after a break-in: apps connected by the intruder must go too. They can be connected again.
     c.env.DB.prepare('DELETE FROM partner_tokens WHERE user_id = ?').bind(userId),
     c.env.DB.prepare('DELETE FROM partner_codes WHERE user_id = ?').bind(userId),
+    c.env.DB.prepare('DELETE FROM oauth_grants WHERE user_id = ?').bind(userId),
+    c.env.DB.prepare('DELETE FROM oauth_codes WHERE user_id = ?').bind(userId),
   ]);
   await audit(c.env, userId, 'password.reset');
   await createSession(c, userId);

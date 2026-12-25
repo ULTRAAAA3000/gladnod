@@ -11,9 +11,11 @@ if (box) {
     e.target.disabled = true;
     err.textContent = '';
     try {
-      const r = await api(`/api/connect/${box.dataset.partner}/allow`, {
-        method: 'POST', body: { return: box.dataset.return, state: box.dataset.state },
-      });
+      const r = box.dataset.partner === 'claude'
+        ? await api('/api/oauth/allow', { method: 'POST', body: JSON.parse(box.dataset.oauth) })
+        : await api(`/api/connect/${box.dataset.partner}/allow`, {
+          method: 'POST', body: { return: box.dataset.return, state: box.dataset.state },
+        });
       location.href = r.url;
     } catch (ex) {
       err.textContent = ex.message;

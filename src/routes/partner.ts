@@ -13,6 +13,7 @@ import { isValidCookieName } from '../lib/vendors';
 import { DAY, clampStr, dayKey, normalizeDomain, now, publicKey, randomId } from '../lib/util';
 import { breakdown, summarise } from '../lib/insights';
 import { sniffPlatform } from '../lib/platform';
+import { grantsOf, revokeGrant } from '../lib/mcp-oauth';
 import { STATE_RE, connectedApps, disconnectApp, isPartner, issueCode, linkSite, linkedSite, linkedSites, redeemCode, touchToken, userForToken, validReturn, wpReturn, type PartnerId, type PartnerSite, type PartnerUser } from '../lib/partner';
 
 /**
@@ -82,9 +83,19 @@ connectApi.post('/:partner/allow', requireUser, rateLimit('RL_STRICT', 'connect'
 });
 
 /** Account page: which apps are connected, and a way to end that without the app's help. */
-connectApi.get('/', requireUser, async (c) => c.json({ apps: await connectedApps(c.env, c.get('user')!.id) }));
+connectApi.get('/', requireUser, async (c) => {
+  const uid = c.get('user')!.id;
+  // Apps allowed through the Claude connector sign-in (read only) are listed next to the partner apps.
+  const grants = (await grantsOf(c.env, uid)).map((g) => ({ id: `mcp-${g.id}`, name: `${g.client_name} (read only)`, sites: null, connectedAt: g.created_at, lastUsedAt: g.last_used_at }));
+  return c.json({ apps: [...(await connectedApps(c.env, uid)), ...grants] });
+});
 connectApi.delete('/:partner', requireUser, async (c) => {
   const partner = c.req.param('partner');
+  if (partner.startsWith('mcp-')) {
+    await revokeGrant(c.env, c.get('user')!.id, partner.slice(4));
+    await audit(c.env, c.get('user')!.id, 'mcp.revoked', partner.slice(4, 12));
+    return c.json({ ok: true });
+  }
   if (!isPartner(partner)) return c.json({ error: 'Unknown app.' }, 404);
   await disconnectApp(c.env, c.get('user')!.id, partner);
   await audit(c.env, c.get('user')!.id, 'partner.disconnected', partner);

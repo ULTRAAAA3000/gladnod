@@ -145,7 +145,8 @@ export function scriptsOf(html: string) {
     if (body < 0) break;
     close.lastIndex = body;
     if (!close.exec(html)) break;
-    out.push(html.slice(m.index, close.lastIndex));
+    // Structured data and other data blocks (JSON-LD often names competitors in its description) are not code that loads a banner or a tag.
+    if (!/^<script\b[^>]*\btype\s*=\s*["']?(application\/(ld\+)?json|importmap|speculationrules)/i.test(html.slice(m.index, body + 1))) out.push(html.slice(m.index, close.lastIndex));
     open.lastIndex = close.lastIndex;
   }
   return out.join('\n').replace(/\\\//g, '/');
@@ -221,7 +222,7 @@ export function shareLine(r: CheckResult): string {
 }
 
 /** Cached result (6 h) or a fresh check, with a daily per-visitor cap on fresh checks. */
-export async function cachedCheck(env: Env, domain: string, quotaKey: string): Promise<{ result: CheckResult; cached: boolean } | { error: string; status: 429 | 502 }> {
+export async function cachedCheck(env: Env, domain: string, quotaKey: string, limit = CHECKS_PER_DAY): Promise<{ result: CheckResult; cached: boolean } | { error: string; status: 429 | 502 }> {
   const row = await env.DB.prepare('SELECT checked_at, result FROM tool_checks WHERE domain = ?').bind(domain).first<{ checked_at: number; result: string }>();
   if (row && row.checked_at > now() - CHECK_CACHE_MS) {
     try { return { result: JSON.parse(row.result), cached: true }; } catch { /* re-check */ }
@@ -229,7 +230,7 @@ export async function cachedCheck(env: Env, domain: string, quotaKey: string): P
   const day = Math.floor(now() / 86_400_000);
   const q = await env.DB.prepare(`INSERT INTO tool_quota (key, day, n) VALUES (?, ?, 1)
     ON CONFLICT(key) DO UPDATE SET n = CASE WHEN tool_quota.day = excluded.day THEN tool_quota.n + 1 ELSE 1 END, day = excluded.day RETURNING n`).bind(quotaKey, day).first<{ n: number }>();
-  if ((q?.n ?? 0) > CHECKS_PER_DAY) return { error: `That’s ${CHECKS_PER_DAY} checks today. Come back tomorrow, or add your site to a free account for weekly scans.`, status: 429 };
+  if ((q?.n ?? 0) > limit) return { error: `That’s ${limit} checks today. Come back tomorrow, or add your site to a free account for weekly scans.`, status: 429 };
   let result: CheckResult;
   try { result = await runCheck(domain); } catch (e: any) {
     console.error('tool check', e?.message);
