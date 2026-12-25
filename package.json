@@ -31,6 +31,7 @@
     "test:audit": "node test/audit.mjs",
     "test:beta": "node test/beta-logic.mjs",
     "test:bots": "node test/bots.mjs",
+    "test:wp-connect": "node test/wp-connect.mjs",
     "test:i18n": "node test/i18n.mjs",
     "wp:zip": "sh scripts/wp-zip.sh",
     "integrations:zip": "sh scripts/integrations-zip.sh",

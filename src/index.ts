@@ -19,8 +19,8 @@ import shopifyApp from './routes/shopify';
 import webflowApp from './routes/webflow';
 import mailHooks from './routes/mailhooks';
 import { connectApi, partnerApi } from './routes/partner';
-import { connectPage } from './views/connect';
-import { isPartner, validReturn, STATE_RE } from './lib/partner';
+import { connectPage, wordpressConnectPage } from './views/connect';
+import { isPartner, validReturn, wpReturn, STATE_RE } from './lib/partner';
 import toolsApi from './routes/tools';
 import { docsPage, landing, notFound, proseShell } from './views/marketing';
 import { licensePage } from './views/license';
@@ -244,6 +244,18 @@ app.use('/app', async (c, next) => (needsCode(c) ? c.redirect('/verify-email') :
 app.use('/app/*', async (c, next) => (needsCode(c) ? c.redirect('/verify-email') : next()));
 app.use('/admin', async (c, next) => (needsCode(c) ? c.redirect('/verify-email') : next()));
 // Partner Allow screen (Eolian). Signed-out visitors see sign-in/sign-up first; both carry them back here.
+app.get('/connect/wordpress', (c) => {
+  const q = c.req.query();
+  const back = wpReturn(c.env, q.return);
+  if (!back || !STATE_RE.test(q.state || '')) return c.html(notFound(c.env), 404);
+  const user = c.get('user');
+  const next = c.req.path + new URL(c.req.url).search;
+  if (!user && c.req.header('Sec-Fetch-Site') === 'cross-site') {
+    return c.html(html`<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${next}"><title>Gladnod</title>`, 200, { 'Cache-Control': 'no-store' });
+  }
+  if (user && needsCode(c)) return c.redirect(`/verify-email?next=${encodeURIComponent(next)}`);
+  return c.html(wordpressConnectPage(c.env, user, { domain: back.domain, back: back.url.toString(), state: q.state, next }));
+});
 app.get('/connect/:partner', (c) => {
   const partner = c.req.param('partner');
   const q = c.req.query();

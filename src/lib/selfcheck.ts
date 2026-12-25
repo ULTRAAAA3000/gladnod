@@ -13,7 +13,7 @@ import { DAY, dayKey, now } from './util';
  */
 
 /** Versions of the files in this repository. test/integration-status.mjs fails if they drift from the sources. */
-export const EXPECTED = { wordpress: '0.3.1', npm: '0.1.0', joomla: '0.1.0' } as const;
+export const EXPECTED = { wordpress: '0.4.0', npm: '0.1.0', joomla: '0.1.0' } as const;
 const WP_SLUG = 'gladnod-cookie-consent';
 const GTM_REPO = 'ULTRAAAA3000/gladnod-gtm-template';
 
