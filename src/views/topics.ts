@@ -479,6 +479,47 @@ ${LAWS.map((l) => html`<tr><td><a href="/cookie-laws/${l.slug}">${l.country}</a>
 <p class="muted">General information, checked ${CONTENT_UPDATED}, not legal advice.</p>
 ${cta(env)}`,
   },
+  '/research/european-website-trackers': {
+    h1: 'We read the code of 1,393 European websites: 31% have a tracker in it',
+    title: 'Trackers on 1,393 European websites: what we found',
+    description: 'We checked the page code of 1,393 ordinary European websites in December 2026. 31% have an analytics or ad tracker in the code, and 24% show no consent tool next to it.',
+    crumb: 'Research: trackers on European websites',
+    body: (env) => html`
+<p class="lede">In December 2026 we read the home page code of 1,393 European websites with the same detector that powers our free <a href="/scanner">cookie scanner</a>. <b>31% have an analytics or advertising tracker in the page code. In 24% of all sites, we found a tracker and no consent tool next to it.</b></p>
+<p><img src="/img/research/headline.png" alt="Bar chart. 31% of 1,393 European websites have an analytics or ad tracker in the page code, 19% an ad or marketing pixel, 24% a tracker and no consent tool in the code, 17% the same without a Tag Manager." width="1200" height="675" style="max-width:100%;height:auto"></p>
+<h2>What we did</h2>
+<ul>
+  <li><b>The sample.</b> We took the public <a href="https://tranco-list.eu">Tranco</a> ranking of popular domains and picked domains under 18 European country endings (.de, .fr, .nl, .es, .it, .pl, .cz, .se, .at, .be, .dk, .fi, .pt, .ie, .hu, .ro, .gr, .sk), from rank 20,000 to 600,000. That keeps out the big brands and leaves ordinary business, shop, club and service sites. We drew up to 110 at random per country, 1,980 in all.</li>
+  <li><b>The check.</b> One request to each home page, like a visitor’s first click, with a User-Agent that names us. We read the HTML only. We did not run any script, accept or reject any banner, or look at any other page.</li>
+  <li><b>The count.</b> 1,393 sites answered with a readable page (286 sat behind bot protection, 301 did not answer or returned an error). All numbers below are shares of these 1,393.</li>
+  <li><b>What counts as a tracker.</b> A script, pixel or embed from our list of known analytics and advertising services (Google Analytics, Google Ads, Meta Pixel, Hotjar, Microsoft Clarity, Matomo, TikTok and others). Google Tag Manager is not counted, because we cannot see which tags are inside it. Our free <a href="/consent-mode-checker">Consent Mode checker</a> uses the same list.</li>
+</ul>
+<h2>What we found</h2>
+<ul>
+  <li><b>31%</b> (433 sites) have an analytics or ad tracker in the page code. Another 15% have Google Tag Manager and no tracker we can see directly, so the real share is higher.</li>
+  <li><b>19%</b> have an advertising or marketing pixel.</li>
+  <li><b>24%</b> (336 sites) have a tracker and no consent tool that we could recognise in the code. Without Tag Manager on the page, which could hide a banner, it is <b>17%</b> (236 sites).</li>
+  <li>The most common tools: Google Analytics on 16.7% of sites, Google Ads on 11.1%, the Meta Pixel on 8.3%, Matomo on 3.3%. Google Tag Manager is on 25%.</li>
+  <li>22% load fonts from Google’s servers. Fonts set no cookies, but the visitor’s IP address goes to Google. A Munich court awarded damages over this in 2022.</li>
+</ul>
+<p><img src="/img/research/tools.png" alt="Bar chart of the most common trackers: Google Analytics 16.7%, Google Ads 11.1%, Meta Pixel 8.3%, Matomo 3.3%, Hotjar 1.7%, Microsoft Clarity 1.6%, TikTok Pixel 0.9%." width="1200" height="620" style="max-width:100%;height:auto" loading="lazy"></p>
+<h2>Country by country</h2>
+<p>Germany (17%) and Austria (18%) have the lowest share of sites with a tracker in the code. Greece (48%), Poland (45%), Romania (44%), Hungary (43%) and Portugal (42%) have the highest. Each country has 73 to 90 sites in the sample, except Italy with 37, so treat the gaps between neighbours as noise and only the big picture as a finding.</p>
+<p><img src="/img/research/countries.png" alt="Bar chart of the share of sites with a tracker in the page code per country, from Germany 17% to Greece 48%." width="1200" height="800" style="max-width:100%;height:auto" loading="lazy"></p>
+<h2>What this does not say</h2>
+<ul>
+  <li><b>It does not say these sites break the law.</b> A tracker in the code can wait for consent, and the banner can be loaded in a way we cannot see, for example through Tag Manager. We read the code, not what happens after a click.</li>
+  <li><b>Our numbers are a lower bound for trackers.</b> Tags inside Tag Manager and scripts added after the page loads are invisible to us.</li>
+  <li><b>Our “no consent tool” number is an upper bound.</b> A banner that is only loaded by script, or a consent tool we do not know, would not show up. That is why we give the 17% figure beside the 24%.</li>
+  <li>The sample is popular-but-not-huge domains with European endings. It is not every European site, and sites on .com or .eu are not in it.</li>
+  <li>Sites that block automated requests are left out, and they may differ from the rest.</li>
+  <li>We do not name sites, and we do not publish the list.</li>
+</ul>
+<h2>Check your own site</h2>
+<p>The <a href="/scanner">free scanner</a> uses the same detector on any address, with no sign-up. If it finds trackers on your site, the rules are in our guides: <a href="/gdpr-cookie-banner">GDPR cookie banner</a> and <a href="/cookie-laws">cookie laws by country</a>.</p>
+<p class="muted">Data collected 25 December 2026. Method and numbers are open to questions: write to us and we will share how each figure was counted.</p>
+${cta(env, 'Scan your site free')}`,
+  },
   ...Object.fromEntries(LAWS.map((l) => [`/cookie-laws/${l.slug}`, lawTopic(l)])),
 };
 
