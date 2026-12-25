@@ -1,5 +1,5 @@
 import { LOCAL_PAGES } from './views/i18n';
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { AppEnv, Env } from './env';
 import { isPublicEmbed, isSuperadmin, loadSession, rateLimit, requireUser, sameOrigin, securityHeaders } from './lib/security';
@@ -227,7 +227,13 @@ app.get('/services/:slug', (c) => {
 });
 // Someone already signed in goes on to the partner Allow screen they were heading for (?next=, same rule as public/js/next.js).
 const signedInTo = (next: string | undefined) => (next && /^\/connect\/[a-z]+\?[A-Za-z0-9%=&._~+-]{1,1500}$/.test(next) ? next : '/app');
-app.get('/signup', (c) => (c.get('user') ? c.redirect(signedInTo(c.req.query('next'))) : c.html(signupPage(c.env))));
+// Someone who is already signed in and comes from a scanner result (?domain=) lands on the add-site step with the site filled in.
+const addSiteFrom = (c: Context<AppEnv>) => {
+  const d = normalizeDomain(c.req.query('domain'));
+  const src = c.req.query('src');
+  return d ? `/app?add=${encodeURIComponent(d)}${src === 'scanner' || src === 'cmchecker' ? `&src=${src}` : ''}` : null;
+};
+app.get('/signup', (c) => (c.get('user') ? c.redirect(addSiteFrom(c) || signedInTo(c.req.query('next'))) : c.html(signupPage(c.env))));
 app.get('/login', (c) => (c.get('user') ? c.redirect(signedInTo(c.req.query('next'))) : c.html(loginPage(c.env))));
 app.get('/forgot', (c) => c.html(forgotPage(c.env)));
 app.get('/reset', (c) => c.html(resetPage(c.env)));

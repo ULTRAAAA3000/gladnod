@@ -21,6 +21,7 @@
     "test:platform": "node test/platform.mjs",
     "test:notify": "node test/notify-logic.mjs && node test/notify.mjs",
     "test:maillog": "node test/maillog.mjs",
+    "test:funnel": "node test/scanner-funnel.mjs",
     "test:tools": "node test/tools-logic.mjs",
     "test:agency": "node test/agency.mjs",
     "test:admin-delete": "node test/admin-delete.mjs",
