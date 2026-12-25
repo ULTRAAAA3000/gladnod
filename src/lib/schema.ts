@@ -18,9 +18,10 @@ import clientWeekly from '../../migrations/0018_client_weekly.sql';
 import integrationChecks from '../../migrations/0019_integration_checks.sql';
 import settings from '../../migrations/0020_settings.sql';
 import partner from '../../migrations/0021_partner.sql';
+import funnel from '../../migrations/0022_funnel.sql';
 
 /** Migrations after 0001, applied on the first request if missing. Each must be safe to run twice. */
-const LATER: [string, string][] = [['0002_shopify.sql', shopify], ['0003_integrations.sql', integrations], ['0004_signup_source.sql', signupSrc], ['0005_insights.sql', insights], ['0006_security.sql', security], ['0007_logos.sql', logos], ['0008_install_check.sql', installCheck], ['0009_detected_platform.sql', detectedPf], ['0010_notifications.sql', notifications], ['0011_policy.sql', policy], ['0012_mail_log.sql', mailLog], ['0013_tools.sql', tools], ['0016_agency.sql', agency], ['0017_domain_proof.sql', domainProof], ['0018_client_weekly.sql', clientWeekly], ['0019_integration_checks.sql', integrationChecks], ['0020_settings.sql', settings], ['0021_partner.sql', partner]];
+const LATER: [string, string][] = [['0002_shopify.sql', shopify], ['0003_integrations.sql', integrations], ['0004_signup_source.sql', signupSrc], ['0005_insights.sql', insights], ['0006_security.sql', security], ['0007_logos.sql', logos], ['0008_install_check.sql', installCheck], ['0009_detected_platform.sql', detectedPf], ['0010_notifications.sql', notifications], ['0011_policy.sql', policy], ['0012_mail_log.sql', mailLog], ['0013_tools.sql', tools], ['0016_agency.sql', agency], ['0017_domain_proof.sql', domainProof], ['0018_client_weekly.sql', clientWeekly], ['0019_integration_checks.sql', integrationChecks], ['0020_settings.sql', settings], ['0021_partner.sql', partner], ['0022_funnel.sql', funnel]];
 
 const split = (sql: string) => sql.replace(/--[^\n]*/g, '').split(';').map((s) => s.trim()).filter(Boolean);
 

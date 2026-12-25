@@ -465,6 +465,13 @@ export function adminPage(env: Env, user: SessionUser) {
   <p class="sub">The banner ran on a domain the site doesn’t list, so answers were not saved. Usually a staging site or a new domain the owner should add.</p>
   <div class="table-wrap"><table class="data"><thead><tr><th>Site</th><th>Owner</th><th>Integration</th><th>Seen on</th><th>When</th></tr></thead><tbody id="problems"></tbody></table></div></div>
 </section>
+<section class="panel"><h2>Funnel: where people drop off</h2>
+  <p class="sub">Visits, scanner checks and sign-up page views are plain daily totals counted by us, with no cookie, IP or visitor ID, so they count page openings, not people (browsers that send “Do Not Track” or Global Privacy Control, and known bots, are not counted). The account steps come from the database. Operator and test accounts (<code>example</code> / <code>test</code> addresses) are left out. Counters start on the day this was added.</p>
+  <p><label>Period <select id="funnel-days"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></label></p>
+  <p id="funnel-verdict" class="small"></p>
+  <div class="table-wrap"><table class="data"><thead><tr><th>Source</th><th>Site visits</th><th>Scanner opened</th><th>Scans run</th><th>Sign-up page</th><th>Signed up</th><th>Email confirmed</th><th>Added a site</th><th>Banner published</th><th>Answers coming in</th></tr></thead><tbody id="funnel"></tbody></table></div>
+  <p class="small muted" id="funnel-note"></p>
+</section>
 <section class="panel"><h2>Where accounts came from</h2>
   <p class="sub">Set once at sign-up. Integration names (wordpress, shopify, webflow) come from the plugin or app, “banner” from the “Consent by Gladnod” link on customers’ banners, other tags from <code>?ref=</code> or <code>?utm_source=</code> links, and “site:…” from the referring website. “direct” means none of these.</p>
   <div class="table-wrap"><table class="data"><thead><tr><th>Source</th><th>Accounts</th><th>New, 30 days</th><th>Added a site</th><th>Live this week</th></tr></thead><tbody id="sources"></tbody></table></div>

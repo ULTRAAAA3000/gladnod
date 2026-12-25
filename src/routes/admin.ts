@@ -13,6 +13,30 @@ import { MAIL_LOG_KEEP_DAYS, addressHash } from '../lib/maillog';
 const admin = new Hono<AppEnv>();
 admin.use('*', requireUser, requireSuperadmin);
 
+/**
+ * Funnel: visits and scanner checks (counters, from funnel_daily) next to what the database already knows about accounts
+ * (signed up, email confirmed, added a site, banner answering). Test accounts (operator emails, example/test domains) are
+ * left out and counted apart. Per source tag, last N days (7, 30 or 90).
+ */
+admin.get('/funnel', async (c) => {
+  const days = [7, 30, 90].includes(Number(c.req.query('days'))) ? Number(c.req.query('days')) : 30;
+  const db = c.env.DB;
+  const from = now() - days * DAY;
+  const op = (c.env.SUPERADMIN_EMAILS || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
+  const marks = op.map(() => '?').join(',') || `''`;
+  const test = `(LOWER(u.email) IN (${marks}) OR u.email LIKE '%@example.%' OR u.email LIKE '%@test.%' OR u.email LIKE '%.test' OR u.email LIKE '%+test%')`;
+  const [events, accounts, testAcc] = await db.batch([
+    db.prepare(`SELECT ev, src, page, SUM(n) AS n FROM funnel_daily WHERE day >= ? GROUP BY ev, src, page`).bind(dayKey(from)),
+    db.prepare(`SELECT COALESCE(NULLIF(u.signup_src, ''), 'direct') AS src, COUNT(*) AS signed_up, COALESCE(SUM(u.email_verified = 1), 0) AS verified,
+      COALESCE(SUM(EXISTS (SELECT 1 FROM sites s WHERE s.user_id = u.id)), 0) AS with_site,
+      COALESCE(SUM(EXISTS (SELECT 1 FROM sites s WHERE s.user_id = u.id AND s.published_at IS NOT NULL)), 0) AS published,
+      COALESCE(SUM(EXISTS (SELECT 1 FROM sites s WHERE s.user_id = u.id AND s.last_seen_at IS NOT NULL)), 0) AS answering
+      FROM users u WHERE u.created_at > ? AND u.signup_src IS NOT 'shopify' AND NOT ${test} GROUP BY 1`).bind(from, ...op),
+    db.prepare(`SELECT COUNT(*) AS n FROM users u WHERE u.created_at > ? AND ${test}`).bind(from, ...op),
+  ]);
+  return c.json({ days, events: events.results, accounts: accounts.results, testAccounts: (testAcc.results[0] as any)?.n ?? 0, since: dayKey(from), tracking: 'from the day the counters were added (visits and scans are 0 before it)' });
+});
+
 admin.get('/overview', async (c) => {
   const db = c.env.DB;
   const since = dayKey(now() - 29 * DAY);

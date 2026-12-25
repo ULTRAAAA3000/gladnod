@@ -1,5 +1,6 @@
 // Free public checks: /scanner (focus "cookies") and /consent-mode-checker (focus "consent-mode").
 // Everything from the server is rendered with textContent (h()), never innerHTML.
+import { signupSource } from '../src.js';
 import { $, api, h, onSubmit, resetTurnstile, turnstileToken, relTime, copyText, downloadBlob, toast } from '../lib.js';
 
 const form = $('#check');
@@ -167,7 +168,7 @@ onSubmit(form, async () => {
   out.hidden = false;
   out.replaceChildren(h('p', { class: 'muted' }, 'Reading the site… this takes up to 30 seconds.'));
   try {
-    const d = await api('/api/tools/check', { method: 'POST', body: { domain: form.elements.domain.value, turnstile: turnstileToken(form), hp: form.elements.website.value } });
+    const d = await api('/api/tools/check', { method: 'POST', body: { domain: form.elements.domain.value, turnstile: turnstileToken(form), hp: form.elements.website.value, src: signupSource() } });
     render(d.result, d.cached);
     history.replaceState(null, '', `?domain=${encodeURIComponent(d.result.domain)}`);
   } catch (e) { out.hidden = true; throw e; } finally { resetTurnstile(); }
