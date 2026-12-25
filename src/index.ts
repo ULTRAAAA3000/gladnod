@@ -19,7 +19,8 @@ import shopifyApp from './routes/shopify';
 import webflowApp from './routes/webflow';
 import mailHooks from './routes/mailhooks';
 import { connectApi, partnerApi } from './routes/partner';
-import { connectPage, wordpressConnectPage } from './views/connect';
+import { claudeConnectPage, connectPage, wordpressConnectPage } from './views/connect';
+import { mcpApi, oauthBrowser, oauthDenied, parseAuthRequest } from './routes/mcp';
 import { isPartner, validReturn, wpReturn, STATE_RE } from './lib/partner';
 import toolsApi from './routes/tools';
 import { docsPage, landing, notFound, proseShell } from './views/marketing';
@@ -120,6 +121,8 @@ app.use('*', securityHeaders);
 // webhooks and the consent beacon have their own small caps; everything else is small JSON.
 const BODY_MAX: [RegExp, number][] = [
   [/^\/api\/v1\//, 8 * 1024],
+  [/^\/mcp$/, 32 * 1024],
+  [/^\/oauth\/(register|token|revoke)$/, 16 * 1024],
   [/^\/api\/sites\/[^/]+\/logo$|^\/api\/team\/brand\/logo$/, 400 * 1024],
   [/^\/api\/billing\/paddle-webhook$/, 520 * 1024],
   [/^\/shopify\/webhooks$/, 210 * 1024],
@@ -170,8 +173,11 @@ app.route('/', embed);
 app.route('/', shopifyApp);
 // Resend delivery events for the email log (signed, no session).
 app.route('/', mailHooks);
+// Claude connector (MCP server) and its OAuth endpoints: Bearer tokens, no cookies.
+app.route('/', mcpApi);
 
 app.use('*', loadSession);
+app.route('/', oauthBrowser);
 // Webflow app: OAuth install and the setup page (Webflow token in an encrypted cookie, no database).
 app.route('/', webflowApp);
 app.route('/api/auth', authApi);
@@ -250,6 +256,20 @@ app.use('/app', async (c, next) => (needsCode(c) ? c.redirect('/verify-email') :
 app.use('/app/*', async (c, next) => (needsCode(c) ? c.redirect('/verify-email') : next()));
 app.use('/admin', async (c, next) => (needsCode(c) ? c.redirect('/verify-email') : next()));
 // Partner Allow screen (Eolian). Signed-out visitors see sign-in/sign-up first; both carry them back here.
+// Claude connector Allow screen: /oauth/authorize checks the request and sends the browser here.
+app.get('/connect/claude', async (c) => {
+  const q = c.req.query();
+  const p = await parseAuthRequest(c.env, q);
+  if (!p.ok) return p.redirect ? c.redirect(oauthDenied(p.redirect, p.state, p.code!), 302) : c.html(notFound(c.env), 404);
+  const user = c.get('user');
+  const url = new URL(c.req.url);
+  if (!user && c.req.header('Sec-Fetch-Site') === 'cross-site') {
+    return c.html(html`<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${c.req.path + url.search}"><title>Gladnod</title>`, 200, { 'Cache-Control': 'no-store' });
+  }
+  if (user && needsCode(c)) return c.redirect(`/verify-email?next=${encodeURIComponent(c.req.path + url.search)}`);
+  const params = { client_id: p.req.client.client_id, redirect_uri: p.req.redirect.toString(), state: p.req.state, code_challenge: p.req.challenge, scope: p.req.scope, resource: q.resource || '' };
+  return c.html(claudeConnectPage(c.env, user, { appName: p.req.client.client_name, host: p.req.redirect.hostname, params, cancel: oauthDenied(p.req.redirect, p.req.state, 'access_denied'), next: c.req.path + url.search }));
+});
 app.get('/connect/wordpress', (c) => {
   const q = c.req.query();
   const back = wpReturn(c.env, q.return);

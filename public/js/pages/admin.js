@@ -263,3 +263,13 @@ for (const id of ['#mail-status', '#mail-kind']) $(id).addEventListener('change'
 loadMail().catch((e) => toast(e.message));
 
 $('#funnel-days')?.addEventListener('change', () => loadFunnel().catch(() => {}));
+
+$('#demo-make')?.addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  btn.disabled = true;
+  try {
+    const r = await api('/api/admin/demo-account', { method: 'POST', body: {} });
+    $('#demo-text').textContent = `Email: ${r.email}   Password: ${r.password}   Sites: ${r.sites.join(', ')}. Copy the password now: it is not shown again.`;
+    $('#demo-out').hidden = false;
+  } catch (err) { toast(err.message || 'Could not create the account.'); } finally { btn.disabled = false; }
+});

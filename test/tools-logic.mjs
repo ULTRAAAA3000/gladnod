@@ -63,6 +63,8 @@ assert(m.cookiePage(env, null, 'nope') === null && m.servicePage(env, null, 'nop
 ok(`cookie directory: ${Object.keys(m.COOKIES).length} cookies, ${Object.keys(m.SERVICE_SLUGS).length} services`);
 
 // Pages come from strangers: reading one must take time in step with its size, whatever it is made of.
+assert(m.scriptsOf('<script type="application/ld+json">{"description":"vs Cookiebot"}</script><script>3</script>') === '<script>3</script>', 'JSON-LD blocks are not code');
+assert(m.findCmps('<script type="application/ld+json">{"description":"better than Cookiebot and CookieYes"}</script>').length === 0, 'competitor names in JSON-LD are not a banner');
 assert(m.scriptsOf('<p>a</p><SCRIPT src="x">1</SCRIPT><b><script>2</script>') === '<SCRIPT src="x">1</SCRIPT>\n<script>2</script>', 'script tags are read');
 const hostile = ['<link ', '<meta ', '<script ', '<script>', '<script type="application/json" ', '<html ', 'src="a', "class='", 'type="application/json" ', '/static/frontend/a', 'https:\\/\\/', '//a.'];
 for (const start of ['', '<script ', 'src="', '<meta ']) for (const part of hostile) {

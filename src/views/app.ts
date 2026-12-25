@@ -416,7 +416,7 @@ ${verifyNotice(user)}
 </section>
 <section class="panel" id="apps" aria-labelledby="apps-h" hidden>
   <h2 id="apps-h">Connected apps</h2>
-  <p class="sub">Apps you allowed to manage banners on the sites you added there. Disconnecting ends their access at once. Your banners keep running.</p>
+  <p class="sub">Apps you allowed to manage banners on the sites you added there, and assistants such as Claude that you allowed to read your account (read only). Disconnecting ends their access at once. Your banners keep running.</p>
   <div class="table-wrap"><table class="data"><thead><tr><th>App</th><th>Sites</th><th>Connected</th><th>Last used</th><th></th></tr></thead><tbody id="apps-rows"></tbody></table></div>
 </section>
 <form id="delete-form" class="panel" novalidate>
@@ -464,6 +464,11 @@ export function adminPage(env: Env, user: SessionUser) {
   <div id="problems-wrap" hidden><h3>Wrong-domain answers, 7 days</h3>
   <p class="sub">The banner ran on a domain the site doesn’t list, so answers were not saved. Usually a staging site or a new domain the owner should add.</p>
   <div class="table-wrap"><table class="data"><thead><tr><th>Site</th><th>Owner</th><th>Integration</th><th>Seen on</th><th>When</th></tr></thead><tbody id="problems"></tbody></table></div></div>
+</section>
+<section class="panel"><h2>Demo account for reviewers</h2>
+  <p class="sub">Creates (or rebuilds) an account with two sites, 30 days of made-up consent totals, cookies and a scan, for the people who review the Claude connector. Nothing in it is real visitor data. Pressing the button again deletes the old demo account and shows a new password, once.</p>
+  <p><button class="btn btn-small btn-ink" type="button" id="demo-make">Create demo account</button></p>
+  <div class="notice" id="demo-out" hidden><p id="demo-text"></p></div>
 </section>
 <section class="panel"><h2>Funnel: where people drop off</h2>
   <p class="sub">Visits, scanner checks and sign-up page views are plain daily totals counted by us, with no cookie, IP or visitor ID, so they count page openings, not people (browsers that send “Do Not Track” or Global Privacy Control, and known bots, are not counted). The account steps come from the database. Operator and test accounts (<code>example</code> / <code>test</code> addresses) are left out. Counters start on the day this was added.</p>

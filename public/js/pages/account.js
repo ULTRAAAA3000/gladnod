@@ -41,7 +41,7 @@ async function loadApps() {
   const { apps } = await api('/api/connect');
   appsBox.hidden = !apps.length;
   appRows.replaceChildren(...apps.map((a) => h('tr', {},
-    h('td', {}, a.name), h('td', {}, a.sites), h('td', {}, fmtDate(a.connectedAt)), h('td', {}, a.lastUsedAt ? fmtDate(a.lastUsedAt) : 'Not yet'),
+    h('td', {}, a.name), h('td', {}, a.sites ?? '–'), h('td', {}, fmtDate(a.connectedAt)), h('td', {}, a.lastUsedAt ? fmtDate(a.lastUsedAt) : 'Not yet'),
     h('td', {}, h('button', { class: 'btn btn-small', type: 'button', onclick: (e) => disconnect(a, e.currentTarget) }, 'Disconnect')))));
 }
 async function disconnect(a, btn) {

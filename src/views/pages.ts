@@ -5,6 +5,7 @@ import { FAQ, TICK, betaSection, pricingSection } from './marketing';
 import { GUIDES } from './guides';
 import { BETA, FOUNDING_SEATS, PLANS, billingOn } from '../lib/plans';
 import { LEGAL } from '../legal/config';
+import { tableWrap } from '../legal/common';
 import { CONTENT_UPDATED, breadcrumbs, faqPage, organization } from '../lib/seo';
 
 /**
@@ -258,7 +259,7 @@ ${INTEGRATIONS.map((g, i) => html`<section class="section ${i === 1 ? 'yolk' : '
 Gladnod.open()       // open the settings
 Gladnod.on(fn)       // called now and after every change
 window.addEventListener('gladnod:consent', (e) =&gt; console.log(e.detail));</code></pre>
-  <p>Full reference in the <a href="/docs#api">install guide</a>. Missing a platform? Write to <a href="mailto:${LEGAL.contactEmail}">${LEGAL.contactEmail}</a>.</p>
+  <p>Full reference in the <a href="/docs#api">install guide</a>. Using Claude? There is a <a href="/docs/claude">connector</a> that scans sites, checks Consent Mode and reads your sites. Missing a platform? Write to <a href="mailto:${LEGAL.contactEmail}">${LEGAL.contactEmail}</a>.</p>
 </div></section>
 ${ctaBand()}`);
 }
@@ -406,6 +407,13 @@ ${ctaBand()}`);
 
 /** Newest first. Add an entry when a user-visible change ships. */
 export const CHANGELOG: { date: string; iso: string; title: string; items: string[] }[] = [
+  {
+    date: '25 December 2026', iso: '2026-12-25', title: 'Gladnod in Claude',
+    items: [
+      'A connector for Claude: ask Claude to scan a website for trackers and cookies, check Google Consent Mode v2, explain a cookie or look up install steps and cookie rules by region. These tools need no account.',
+      'After signing in, Claude can read your own sites: install status, consent totals, cookie lists and scan results. Read only, and you can end access under Account, Connected apps. Setup is at gladnod.cc/docs/claude.',
+    ],
+  },
   {
     date: '25 December 2026', iso: '2026-12-25', title: 'WordPress plugin: connect in one click',
     items: [
@@ -690,6 +698,64 @@ ${head('Talk to a human.', 'Questions, bugs, a platform we don’t support yet, 
 </div></section>`);
 }
 
+
+/* ---------- Claude connector docs ---------- */
+
+const CLAUDE_TOOLS: [string, string, string][] = [
+  ['scan_website', 'Scans a public website (up to 5 pages) for tracking services, cookies, the installed consent banner and Google Consent Mode, and says what to fix.', 'No'],
+  ['check_consent_mode', 'Checks Google Consent Mode v2: the four default signals, their order before Google tags, the update call, and where the setup comes from.', 'No'],
+  ['lookup_tracking_service', 'Looks up a known service (Hotjar, Meta Pixel…): category, cookies, and how to hold it back until consent.', 'No'],
+  ['explain_cookie', 'Explains a cookie by name: service, purpose, lifetime, category, whether it needs consent.', 'No'],
+  ['get_install_guide', 'Install steps for a platform: WordPress, Shopify, Wix, Squarespace, Webflow, Framer, Joomla, Drupal, Ghost, Tilda, Google Tag Manager, React/Next.js, plain HTML.', 'No'],
+  ['get_region_requirements', 'What cookie consent rules ask for in the EU, UK, Switzerland, US, Canada, Brazil or Australia. General information, not legal advice.', 'No'],
+  ['list_my_sites', 'Your sites with install status, answers in the last 30 days, accept rate and open issues.', 'Yes'],
+  ['get_site_report', 'One of your sites: answers per week, country and device totals, latest scan, issues.', 'Yes'],
+  ['get_site_cookies', 'The cookie list of one of your sites, cookies without a category first.', 'Yes'],
+];
+
+function claudePage(env: Env, user: SessionUser | null) {
+  const mcp = `${env.APP_URL.replace(/\/$/, '')}/mcp`;
+  return shell(env, user, '/docs/claude', html`
+${head('Gladnod in Claude.', 'Ask Claude to scan a website for trackers, check Google Consent Mode, explain a cookie, or look at your own Gladnod sites. Every tool only reads.',
+    html`<div class="ctas"><a class="btn btn-primary" href="/signup">Create a free account</a><a class="btn btn-quiet" href="/scanner">Try the scanner on the web</a></div>`)}
+<section class="section" aria-labelledby="setup-h"><div class="wrap prose">
+  <h2 id="setup-h">Set it up</h2>
+  <ol>
+    <li>In Claude (claude.ai, the desktop or mobile app) open <b>Customize → Connectors</b> and find <b>Gladnod</b> in the directory, then press <b>Connect</b>. If it is not listed yet, choose <b>Add custom connector</b> and enter <code>${mcp}</code>. Custom connectors may need a paid Claude plan, and in a Team or Enterprise organization an owner adds them.</li>
+    <li>The scanning, cookie and guide tools work at once, with no account. They are about public information.</li>
+    <li>To let Claude look at <b>your own</b> sites, ask it something about them (“How is my banner doing?”). Claude shows a <b>Connect</b> button; sign in to Gladnod (or <a href="/signup">create a free account</a>) and press <b>Allow read access</b>.</li>
+  </ol>
+  <p>Claude Code: <code>claude mcp add --transport http gladnod ${mcp}</code></p>
+  <h2 id="try-h">Things to ask</h2>
+  <ul>
+    <li>“Scan example.com for trackers and tell me what needs a consent banner.”</li>
+    <li>“Is Google Consent Mode v2 set up correctly on example.com? How do I fix it?”</li>
+    <li>“What does the cookie <code>_fbp</code> do, and does it need consent?”</li>
+    <li>“How do I add a cookie banner to my Shopify store?”</li>
+    <li>“What do I need for cookie consent for visitors from Brazil and California?”</li>
+    <li>After signing in: “Which of my sites have problems?”, “Which of my cookies have no category?”, “Is my consent rate falling?”</li>
+  </ul>
+  <h2 id="tools-h">The tools</h2>
+  ${tableWrap(html`<table><thead><tr><th>Tool</th><th>What it does</th><th>Sign-in</th></tr></thead><tbody>${CLAUDE_TOOLS.map(([n, d, a]) => html`<tr><td><code>${n}</code></td><td>${d}</td><td>${a}</td></tr>`)}</tbody></table>`)}
+  <p>All nine tools only read. Nothing can change your banner, cookie list, account or billing, and nothing starts a scan of your own site.</p>
+  <h2 id="limits-h">Limits</h2>
+  <ul>
+    <li>A website scan reads up to 5 pages of HTML. It cannot see scripts that other scripts add later, or cookies only a real browser sets, so it says what it <i>found</i>, never that a site is compliant.</li>
+    <li>Results are saved for 6 hours per site. Scans through the connector have a daily cap shared by all users; when it is reached, the free <a href="/scanner">web scanner</a> still works.</li>
+    <li>Rules by region are general information from December 2026, not legal advice.</li>
+    <li>Plans: no paid plan is needed on the Gladnod side. The sign-in tools need a Gladnod account, free during the beta.</li>
+  </ul>
+  <h2 id="privacy-h">Privacy and sign-in</h2>
+  <ul>
+    <li>Without signing in, Gladnod receives only the domain name you ask Claude to scan. It does not receive your name, email address or conversation.</li>
+    <li>With sign-in the connector gets a read-only token (1 hour, refreshed for up to 30 days). It can read your sites, consent totals (counts by day, country and device), cookie lists and scan results. It never sees individual visitors’ consent records, passwords or billing data.</li>
+    <li>End access any time under <a href="/app/account">Account → Connected apps</a>. Details in the <a href="/legal/privacy#claude">privacy policy</a>.</li>
+  </ul>
+  <h2 id="support-h">Help</h2>
+  <p>Write to <a href="mailto:${LEGAL.contactEmail}">${LEGAL.contactEmail}</a>. Technical details for developers: Streamable HTTP at <code>${mcp}</code>, OAuth 2.1 with dynamic client registration, PKCE (S256) and the single scope <code>read</code>.</p>
+</div></section>`);
+}
+
 /* ---------- registry ---------- */
 
 export const SITE_PAGES: Record<string, SitePage> = {
@@ -705,6 +771,10 @@ export const SITE_PAGES: Record<string, SitePage> = {
   '/integrations': {
     title: 'Integrations: WordPress, GTM, Shopify, Webflow and more', crumb: 'Integrations', priority: '0.8', render: integrationsPage,
     description: 'Add the Gladnod cookie banner to WordPress, Google Tag Manager, Shopify, Webflow, Framer, Wix, Squarespace, Joomla, Drupal, React or any website.',
+  },
+  '/docs/claude': {
+    title: 'Gladnod connector for Claude', crumb: 'Claude connector', priority: '0.6', render: claudePage,
+    description: 'Use Gladnod in Claude: scan a website for trackers and cookies, check Google Consent Mode v2, explain a cookie, and read your own Gladnod sites. Read-only tools; setup, sign-in, limits and privacy.',
   },
   '/security': {
     title: 'Security and data protection', crumb: 'Security', priority: '0.6', render: securityPage,

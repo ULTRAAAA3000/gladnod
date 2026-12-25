@@ -8,6 +8,7 @@ import { publishSite } from '../lib/banner';
 import { mailReady } from '../lib/mail';
 import { loadSelfChecks, mailOperator, runSelfChecks, saveSelfChecks } from '../lib/selfcheck';
 import { MAIL_LOG_KEEP_DAYS, addressHash } from '../lib/maillog';
+import { DEMO_EMAIL, createDemoAccount } from '../lib/demo';
 
 /** Platform admin for the operator (SUPERADMIN_EMAILS). */
 const admin = new Hono<AppEnv>();
@@ -231,6 +232,15 @@ admin.post('/users/delete', async (c) => {
     deleted.push(id);
   }
   return c.json({ ok: true, deleted, skipped });
+});
+
+/** The reviewer demo account (Claude connector directory): two sites with 30 days of made-up data. Replaces the old one and returns the new password once. */
+admin.post('/demo-account', async (c) => {
+  const old = await c.env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(DEMO_EMAIL).first<{ id: string }>();
+  if (old) await deleteAccountData(c.env, old.id, (p) => c.executionCtx.waitUntil(p));
+  const r = await createDemoAccount(c.env);
+  await audit(c.env, c.get('user')!.id, 'admin.demo_account', r.email);
+  return c.json({ ok: true, ...r });
 });
 
 /**

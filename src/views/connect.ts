@@ -60,3 +60,35 @@ ${user
 <p class="auth-alt">Free during the beta, no card. After signing in you come back here to press the button.</p>`}`,
   { scripts: ['/js/pages/connect.js'], quote: 'Set up once. Ask once.' });
 }
+
+export interface ClaudeConnectInfo { appName: string; host: string; params: Record<string, string>; cancel: string; next: string }
+
+/** "Allow Claude to read your Gladnod sites" screen (OAuth for the Claude connector). The app's own name is self-declared, so the return address is shown too. */
+export function claudeConnectPage(env: Env, user: SessionUser | null, i: ClaudeConnectInfo) {
+  const enc = encodeURIComponent(i.next);
+  const known = i.host === 'claude.ai' || i.host === 'claude.com';
+  const name = known ? 'Claude' : i.appName;
+  return authShell(env, `Connect ${name}`, html`
+<h1>Connect ${name} to Gladnod</h1>
+<p class="sub"><b>${name}</b> asks to read your Gladnod account, so it can answer questions about your sites.</p>
+${known ? '' : html`<div class="notice"><p>This app is not Claude. Its name is chosen by the app itself. After you allow, your browser goes back to <b>${i.host}</b>. Continue only if you started this connection and trust that address.</p></div>`}
+<ul class="connect-list">
+  <li>${name} can <b>read</b>: your sites and their install status, consent totals (counts of answers by day, country and device), cookie lists and scan results.</li>
+  <li>${name} <b>cannot change anything</b>: no banner edits, no deleting, no scans started, no account or billing changes.</li>
+  <li>It never sees individual visitors’ consent records, your password, billing details or other people’s accounts.</li>
+  <li>You can end access any time under <a href="/app/account">Account</a>, “Connected apps”.</li>
+</ul>
+<div class="form-error" id="form-error" role="alert" tabindex="-1"></div>
+${user
+  ? html`<div class="row-actions" id="connect" data-partner="claude" data-oauth="${JSON.stringify(i.params)}">
+  <button class="btn btn-primary" type="button" id="allow">Allow read access</button>
+  <a class="btn" href="${i.cancel}">Cancel</a>
+</div>
+<p class="auth-alt">Signed in as ${user.email}. Returning to ${i.host}.</p>`
+  : html`<div class="row-actions" data-next="${i.next}" id="connect-guest">
+  <a class="btn btn-primary" href="/signup?next=${enc}&amp;ref=claude">Create a free Gladnod account</a>
+  <a class="btn" href="/login?next=${enc}">I have an account</a>
+</div>
+<p class="auth-alt">Free during the beta, no card. After signing in you come back here to press Allow.</p>`}`,
+  { scripts: ['/js/pages/connect.js'], quote: 'Set up once. Ask once.' });
+}

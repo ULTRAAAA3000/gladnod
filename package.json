@@ -35,6 +35,7 @@
     "test:bots": "node test/bots.mjs",
     "test:wp-connect": "node test/wp-connect.mjs",
     "test:i18n": "node test/i18n.mjs",
+    "test:mcp": "node test/mcp.mjs && node test/mcp-demo.mjs",
     "wp:zip": "sh scripts/wp-zip.sh",
     "integrations:zip": "sh scripts/integrations-zip.sh",
     "gtm:build": "python3 integrations/gtm/build.py",

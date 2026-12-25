@@ -11,7 +11,7 @@ export const LEGAL = {
   contactEmail: 'hello@gladnod.cc' as string | null,
   privacyEmail: 'hello@gladnod.cc' as string | null,
   dpo: 'not appointed (not required for our processing under Art. 37 GDPR)' as string | null,          // Data Protection Officer, or "not appointed"
-  effectiveDate: '17 December 2026' as string | null, // e.g. "1 February 2027"
+  effectiveDate: '25 December 2026' as string | null, // e.g. "1 February 2027"
   courtCity: 'Prague' as string | null,    // e.g. "Prague"
 };
 export type LegalKey = keyof typeof LEGAL;
