@@ -23,7 +23,7 @@ import { claudeConnectPage, connectPage, wordpressConnectPage } from './views/co
 import { mcpApi, oauthBrowser, oauthDenied, parseAuthRequest } from './routes/mcp';
 import { isPartner, validReturn, wpReturn, STATE_RE } from './lib/partner';
 import toolsApi from './routes/tools';
-import { docsPage, landing, notFound, proseShell } from './views/marketing';
+import { docsPage, errorPage, landing, notFound, proseShell } from './views/marketing';
 import { licensePage } from './views/license';
 import { GUIDES, guidePage } from './views/guides';
 import { TOPICS, topicPage } from './views/topics';
@@ -378,9 +378,16 @@ app.get('/policy/:key/logo', rateLimit('RL_API', 'policy'), async (c) => {
 app.get('/admin', (c) => (isSuperadmin(c.env, c.get('user')) ? c.html(adminPage(c.env, c.get('user')!)) : c.html(notFound(c.env), 404)));
 
 app.notFound((c) => (c.req.path.startsWith('/api/') ? c.json({ error: 'Not found.' }, 404) : c.html(notFound(c.env), 404)));
+function renderServerError(c: Context<AppEnv>) {
+  try {
+    return c.html(errorPage(c.env, 500), 500);
+  } catch {
+    return c.text('Something went wrong.', 500);
+  }
+}
 app.onError((err, c) => {
   console.error('unhandled', err?.message);
-  return c.req.path.startsWith('/api/') ? c.json({ error: 'Something went wrong on our side. Try again.' }, 500) : c.text('Something went wrong.', 500);
+  return c.req.path.startsWith('/api/') ? c.json({ error: 'Something went wrong on our side. Try again.' }, 500) : renderServerError(c);
 });
 
 export default {
