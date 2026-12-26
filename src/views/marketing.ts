@@ -119,7 +119,7 @@ const TOUR: { id: string; tab: string; title: string; text: string; points: stri
 /** More questions for the home page only (the shared FAQ above also feeds /faq). */
 const HOME_FAQ: [string, H][] = [
   ['How long does setup take?', html`<p>Usually about five minutes: add your site, paste one line into the page head (or install the plugin), publish. Marking tracking scripts so they wait for consent takes a few minutes more, or turn on the switch that holds back known trackers for you. See the <a href="/docs">install guide</a>.</p>`],
-  ['Will the banner slow my site down?', html`<p>The banner is one script of about 21 KB compressed, served from Cloudflare’s network and cached in the browser. It draws itself in its own shadow DOM and doesn’t wait for our database.</p>`],
+  ['Will the banner slow my site down?', html`<p>The banner is one script of about 23 KB compressed, served from Cloudflare’s network and cached in the browser. It draws itself in its own shadow DOM and doesn’t wait for our database.</p>`],
   ['Where is the data stored?', html`<p>Accounts and consent logs are stored in the EU on Cloudflare. Gladnod is run by a company registered in the Czech Republic. Details on the <a href="/security">security page</a> and in the <a href="/legal/dpa">Data Processing Agreement</a>.</p>`],
   ['Can I switch from Cookiebot, CookieYes, Complianz or iubenda?', html`<p>Yes. The scanner rebuilds your cookie list and a free converter rewrites your blocked tags for Gladnod. Export your old consent records first: they stay with the old tool. <a href="/migrate">Switching guides</a>.</p>`],
 ];

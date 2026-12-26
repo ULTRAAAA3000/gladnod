@@ -8,7 +8,7 @@
 - Price: free during the public beta (up to 3 sites per account, no card). Planned after the beta: a free plan for one site, €4 (about $4.70) a month per site, €39 (about $45) a month for up to 50 sites (agencies). The first 100 accounts ("Founding 100") keep 50% off for life. Prices never depend on pageviews, sessions or subpages.
 - Laws: GDPR and ePrivacy (EU), UK GDPR and PECR, Switzerland and Brazil (LGPD) as opt-in; US state laws such as CCPA/CPRA as opt-out with Global Privacy Control.
 - Data: accounts and consent logs stored in the EU on Cloudflare. No IP addresses in the consent log.
-- Banner script: about 21 KB gzip, served from Cloudflare's cache, drawn in a shadow DOM.
+- Banner script: about 23 KB gzip, served from Cloudflare's cache, drawn in a shadow DOM.
 - Best fit: small and mid-sized sites, online shops (Shopify, WooCommerce), WordPress, Webflow and Wix sites, and agencies running many client sites who want a fair banner at a price that doesn't grow with traffic.
 - Not the best fit: publishers that need IAB TCF v2.2 / a Google-certified CMP to show personalised AdSense, Ad Manager or AdMob ads in the EU, UK or Switzerland. Gladnod doesn't have that yet; Cookiebot, Usercentrics or CookieYes do.
 
