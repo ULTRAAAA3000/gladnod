@@ -449,12 +449,27 @@ window.addEventListener('gladnod:consent', (e) =&gt; console.log(e.detail));</co
   });
 }
 
-export function notFound(env: Env) {
+const ERR_COPY: Record<number, { title: string; h: string; p: string }> = {
+  404: { title: 'Page not found', h: 'This page said no.', p: 'We take no for an answer, so we won’t push. The page you asked for doesn’t exist or has moved.' },
+  500: { title: 'Something went wrong', h: 'We tripped over our own cookie.', p: 'Something broke on our side. It isn’t you. Try again in a minute; if it keeps happening, tell us at the contact page.' },
+};
+
+/** Branded error page in the Nod style. Only 404 and 500 exist; shows a big code with the Nod as the middle digit. */
+export function errorPage(env: Env, code: 404 | 500) {
+  const e = ERR_COPY[code];
+  const a = String(code)[0], b = String(code)[2];
   return page({
-    env, title: `Not found | ${env.APP_NAME}`, noindex: true,
-    body: html`<main id="main" class="wrap prose-page"><div class="empty">${face()}<h2>Nothing here.</h2><p>The page you asked for doesn’t exist or was moved.</p><a class="btn btn-primary" href="/">Go to the home page</a></div></main>`,
+    env, title: `${e.title} | ${env.APP_NAME}`, noindex: true,
+    body: html`<main id="main" class="wrap prose-page"><div class="err-page">
+  <p class="err-code" role="img" aria-label="Error ${code}"><span aria-hidden="true">${a}</span>${face()}<span aria-hidden="true">${b}</span></p>
+  <h1>${e.h}</h1><p class="err-lead">${e.p}</p>
+  <div class="err-actions"><a class="btn btn-primary" href="/">Go to the home page</a><a class="btn" href="${code === 500 ? '/contact' : '/tools'}">${code === 500 ? 'Tell us' : 'Try the free scanner'}</a></div>
+  <p class="err-links"><a href="/docs">Install guide</a> · <a href="/pricing">Pricing</a> · <a href="/contact">Contact</a></p>
+</div></main>`,
   });
 }
+
+export const notFound = (env: Env) => errorPage(env, 404);
 
 export { botTraps };
 

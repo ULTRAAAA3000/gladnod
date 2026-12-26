@@ -1089,3 +1089,13 @@ fieldset.field legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
 .stats.admin-stats .stat { min-width: 0; }
 @media (max-width: 1100px) { .stats.admin-stats { grid-template-columns: repeat(2, 1fr); } }
 .chip.ny { background: var(--butter); border-color: var(--ink); margin-left: 6px; white-space: nowrap; }
+
+/* Error pages (404, 500) */
+.err-page { text-align: center; padding: 56px 0 40px; }
+.err-code { display: flex; justify-content: center; align-items: center; gap: 6px; margin: 0 0 10px; font: 400 clamp(5rem, 22vw, 11rem)/1 var(--display); color: var(--ink); }
+.err-code .nod-face { width: .85em; height: .85em; margin: 0; animation: nod 2.4s ease-in-out infinite; }
+.err-page h1 { font: 400 clamp(1.8rem, 5vw, 2.6rem)/1.1 var(--display); margin: 0 0 10px; }
+.err-lead { max-width: 34em; margin: 0 auto 24px; color: var(--ink-2); }
+.err-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 22px; }
+.err-links { font-size: .95rem; color: var(--ink-3); }
+@media (prefers-reduced-motion: reduce) { .err-code .nod-face { animation: none; } }
