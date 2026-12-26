@@ -5,7 +5,7 @@ import { audit, requireSuperadmin, requireUser } from '../lib/security';
 import { DAY, dayKey, now } from '../lib/util';
 import { applyBeta, betaMaxSites, billingOn, cleanBeta, getBeta, loadBeta, planOf, siteQuota } from '../lib/plans';
 import { publishSite } from '../lib/banner';
-import { checkInstall, grantGift, saveCheck } from '../lib/installcheck';
+import { checkInstall, grantGift, republishStaleGifts, saveCheck } from '../lib/installcheck';
 import { giftOpen, GIFT_DEADLINE } from '../lib/plans';
 import { mailReady } from '../lib/mail';
 import { loadSelfChecks, mailOperator, runSelfChecks, saveSelfChecks } from '../lib/selfcheck';
@@ -58,6 +58,7 @@ admin.get('/overview', async (c) => {
   const since = dayKey(now() - 29 * DAY);
   const week = now() - 7 * DAY;
   const answers30 = `LEFT JOIN (SELECT site_id, SUM(accept_all + reject_all + custom) AS n FROM consent_daily WHERE day >= ? GROUP BY site_id) a ON a.site_id = s.id`;
+  await republishStaleGifts(c.env).catch(() => {}); // heals gifted sites still carrying the link
   const [users, sites, consents, plans, recent, top, integrations, platforms, problems, sources, giftTotal, giftInfo] = await db.batch([
     db.prepare('SELECT COUNT(*) AS n, SUM(created_at > ?) AS new30 FROM users').bind(now() - 30 * DAY),
     db.prepare('SELECT COUNT(*) AS n, SUM(last_seen_at > ?) AS live FROM sites').bind(now() - 7 * DAY),
