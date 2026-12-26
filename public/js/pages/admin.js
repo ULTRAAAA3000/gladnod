@@ -135,7 +135,9 @@ async function load() {
     const pick = h('input', { type: 'checkbox', class: 'user-pick', 'data-id': u.id, 'aria-label': `Select ${u.email}`, onchange: syncPicks });
     users.append(h('tr', {},
       h('td', {}, pick),
-      h('td', {}, u.email, u.email_verified ? '' : h('span', { class: 'small muted' }, ' (unconfirmed)')),
+      h('td', {}, u.email, u.email_verified ? '' : h('span', { class: 'small muted' }, ' (unconfirmed)'),
+        u.gift && u.gift.state === 'received' ? h('span', { class: 'chip ny', title: `Free forever: ${u.gift.site}` }, '🎁 New Year gift')
+          : u.created_at >= NY_START ? h('span', { class: 'chip ny', title: 'Signed up during the New Year offer' }, '🎁 New Year offer') : ''),
       h('td', {}, u.name), h('td', {}, (() => {
         const sel = h('select', { 'aria-label': `Plan for ${u.email}` }, ...[['free', d.beta ? 'Beta / free' : 'Free'], ['site', 'Per site features'], ['agency', 'Agency features']].map(([v, t]) => h('option', { value: v, selected: u.plan === v }, t)));
         sel.addEventListener('change', async () => {
@@ -170,6 +172,8 @@ async function load() {
   top.textContent = '';
   for (const s of d.top) top.append(h('tr', {}, h('td', {}, s.domain), h('td', {}, s.email), h('td', {}, viaName(s.via)), h('td', {}, num(s.n)), h('td', {}, relTime(s.last_seen_at))));
 }
+// New Year offer went live 26 Dec 2026, 15:58 Kyiv.
+const NY_START = Date.UTC(2026, 11, 26, 13, 58);
 load().catch((e) => toast(e.message));
 
 /** New Year gift cell: received (site), waiting (why) or blocked (why); buttons to check now or grant anyway. */
