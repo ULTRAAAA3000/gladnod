@@ -141,7 +141,7 @@ export async function breakdown(env: Env, siteIds: string[], days: number) {
  */
 export async function accountOverview(env: Env, userId: string, days = 30, ids?: string[]) {
   const t = now();
-  const cols = 'id, user_id, key, name, domain, client, config, last_seen_at, created_at, published_at, rejected_at, rejected_host, via, platform, logo_at, icon_at, icon_ok, check_at, check_ok, check_result';
+  const cols = 'id, user_id, key, name, domain, client, config, last_seen_at, created_at, published_at, rejected_at, rejected_host, via, platform, logo_at, icon_at, icon_ok, check_at, check_ok, check_result, gift_free';
   const idList = ids ? JSON.stringify(ids) : null;
   const [sites, daily, unknown] = idList === null ? await env.DB.batch([
     env.DB.prepare(`SELECT ${cols} FROM sites WHERE user_id = ? ORDER BY created_at`).bind(userId),
