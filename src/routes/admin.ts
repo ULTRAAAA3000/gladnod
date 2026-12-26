@@ -49,15 +49,6 @@ admin.get('/funnel', async (c) => {
       COALESCE(SUM(EXISTS (SELECT 1 FROM sites s WHERE s.user_id = u.id AND s.last_seen_at IS NOT NULL)), 0) AS answering
       FROM users u WHERE u.created_at > ? AND u.signup_src IS NOT 'shopify' AND NOT ${test} GROUP BY 1`).bind(from, ...op),
     db.prepare(`SELECT COUNT(*) AS n FROM users u WHERE u.created_at > ? AND ${test}`).bind(from, ...op),
-    db.prepare('SELECT COUNT(*) AS n FROM sites WHERE gift_free = 1'),
-    // Per account: the gift site, and why there is none yet. Only the 100 accounts the table shows.
-    db.prepare(`SELECT u.id, u.signup_flag, u.email_verified,
-        (SELECT domain FROM sites g WHERE g.user_id = u.id AND g.gift_free = 1) AS gift_domain,
-        (SELECT gift_at FROM sites g WHERE g.user_id = u.id AND g.gift_free = 1) AS gift_at,
-        (SELECT COUNT(*) FROM sites q WHERE q.user_id = u.id AND q.via IS NOT 'demo') AS real_sites,
-        (SELECT COUNT(*) FROM sites q WHERE q.user_id = u.id AND q.check_ok = 1) AS passed,
-        (u.signup_net IS NOT NULL AND EXISTS (SELECT 1 FROM users o JOIN sites g ON g.user_id = o.id AND g.gift_free = 1 WHERE o.signup_net = u.signup_net AND o.id != u.id)) AS net_taken
-      FROM users u ORDER BY u.created_at DESC LIMIT 100`),
   ]);
   return c.json({ days, events: events.results, accounts: accounts.results, testAccounts: (testAcc.results[0] as any)?.n ?? 0, since: dayKey(from), tracking: 'from the day the counters were added (visits and scans are 0 before it)' });
 });
@@ -98,6 +89,15 @@ admin.get('/overview', async (c) => {
       COALESCE(SUM(EXISTS (SELECT 1 FROM sites s WHERE s.user_id = u.id)), 0) AS with_site,
       COALESCE(SUM(EXISTS (SELECT 1 FROM sites s WHERE s.user_id = u.id AND s.last_seen_at > ?)), 0) AS live
       FROM users u GROUP BY 1 ORDER BY accounts DESC LIMIT 50`).bind(now() - 30 * DAY, week),
+    db.prepare('SELECT COUNT(*) AS n FROM sites WHERE gift_free = 1'),
+    // Per account: the gift site, and why there is none yet. Only the 100 accounts the table shows.
+    db.prepare(`SELECT u.id, u.signup_flag, u.email_verified,
+        (SELECT domain FROM sites g WHERE g.user_id = u.id AND g.gift_free = 1) AS gift_domain,
+        (SELECT gift_at FROM sites g WHERE g.user_id = u.id AND g.gift_free = 1) AS gift_at,
+        (SELECT COUNT(*) FROM sites q WHERE q.user_id = u.id AND q.via IS NOT 'demo') AS real_sites,
+        (SELECT COUNT(*) FROM sites q WHERE q.user_id = u.id AND q.check_ok = 1) AS passed,
+        (u.signup_net IS NOT NULL AND EXISTS (SELECT 1 FROM users o JOIN sites g ON g.user_id = o.id AND g.gift_free = 1 WHERE o.signup_net = u.signup_net AND o.id != u.id)) AS net_taken
+      FROM users u ORDER BY u.created_at DESC LIMIT 100`),
   ]);
   const e = c.env;
   const setup = [
