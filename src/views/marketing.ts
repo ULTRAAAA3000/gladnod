@@ -48,12 +48,12 @@ export const pricingSection = (heading = true) => html`<section class="section" 
     </div>
     <div class="plan featured">
       <h3>Per site</h3><div class="price">€4 <span class="usd">≈ $4.70</span></div><p class="per">A month for each site. Add or remove sites any time.</p>
-      <ul><li>1 to 49 sites</li><li>No Gladnod link</li><li>12-month consent log, no limits</li><li>No pageview limits</li></ul>
+      <ul><li>1 to 49 sites</li><li>Gladnod link can be turned off</li><li>12-month consent log, no limits</li><li>No pageview limits</li></ul>
       <a class="btn btn-primary" href="/signup">Start free, upgrade later</a>
     </div>
     <div class="plan">
       <h3>Agency</h3><div class="price">€39 <span class="usd">≈ $45</span></div><p class="per">A month for up to 50 client sites.</p>
-      <ul><li>Up to 50 sites in one dashboard</li><li>No Gladnod link</li><li>24-month consent log, no limits</li><li>No pageview limits</li></ul>
+      <ul><li>Up to 50 sites in one dashboard</li><li>Gladnod link can be turned off</li><li>24-month consent log, no limits</li><li>No pageview limits</li></ul>
       <a class="btn" href="/signup">Start free, upgrade later</a>
     </div>
   </div>
@@ -463,7 +463,7 @@ export { botTraps };
 
 export const GIFT_TERMS: string[] = [
   'Create an account and put the banner on your first real site. The install check in your dashboard has to pass by 3 January 2027, 23:59 Kyiv time (21:59 UTC).',
-  'That one site then stays on the paid per-site plan (no “Consent by Gladnod” link, 12-month consent log, no answer limit) for free, forever. It is saved on the site itself, so it stays when paid plans start.',
+  'That one site then stays on the paid per-site plan (you can turn off the “Consent by Gladnod” link in the banner settings, 12-month consent log, no answer limit) for free, forever. It is saved on the site itself, so it stays when paid plans start.',
   'One gift per account and per person. Only the site that passed the check; every other site is at the normal price.',
   'The gift site doesn’t count against your site limit and can’t be combined with Founding 100 on the same site.',
   'It needs a confirmed email and a real, public domain (not localhost or a test address). Accounts created through hosting, VPN or Tor networks, or from a network that already claimed a gift, don’t get it. We keep only a keyed hash of the sign-up network for this, and delete it two weeks after the gift ends.',
