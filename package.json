@@ -23,6 +23,7 @@
     "test:maillog": "node test/maillog.mjs",
     "test:funnel": "node test/scanner-funnel.mjs",
     "test:tools": "node test/tools-logic.mjs",
+    "test:live": "node test/live.mjs",
     "test:agency": "node test/agency.mjs",
     "test:admin-delete": "node test/admin-delete.mjs",
     "test:home": "node test/home.mjs",

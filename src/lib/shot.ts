@@ -57,7 +57,7 @@ export const deleteShot = (env: Env, siteId: string) => env.FILES.delete(key(sit
  * Count one use against a limit kept in R2 as { p: period, n: count }; a new period starts at 0.
  * Racing requests can overshoot by a shot or two, which is fine here.
  */
-async function bump(env: Env, k: string, period: string, max: number): Promise<boolean> {
+export async function bump(env: Env, k: string, period: string, max: number): Promise<boolean> {
   const o = await env.FILES.get(k);
   const v = o ? await o.json<{ p: string; n: number }>().catch(() => null) : null;
   const n = v && v.p === period ? Number(v.n) || 0 : 0;
