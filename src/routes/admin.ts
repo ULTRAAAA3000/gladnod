@@ -5,10 +5,25 @@ import { audit, requireSuperadmin, requireUser } from '../lib/security';
 import { DAY, dayKey, now } from '../lib/util';
 import { applyBeta, betaMaxSites, billingOn, cleanBeta, getBeta, loadBeta, planOf, siteQuota } from '../lib/plans';
 import { publishSite } from '../lib/banner';
+import { checkInstall, grantGift, saveCheck } from '../lib/installcheck';
+import { giftOpen, GIFT_DEADLINE } from '../lib/plans';
 import { mailReady } from '../lib/mail';
 import { loadSelfChecks, mailOperator, runSelfChecks, saveSelfChecks } from '../lib/selfcheck';
 import { MAIL_LOG_KEEP_DAYS, addressHash } from '../lib/maillog';
 import { DEMO_EMAIL, createDemoAccount } from '../lib/demo';
+
+const FLAG_WHY: Record<string, string> = { tor: 'signed up through Tor', vpn: 'signed up through a VPN', hosting: 'signed up from a hosting network' };
+/** New Year gift status of one account, for the Accounts table. */
+function giftStatus(g: any) {
+  if (!g) return { state: 'none' };
+  if (g.gift_domain) return { state: 'received', site: g.gift_domain, at: g.gift_at };
+  if (g.signup_flag) return { state: 'blocked', why: FLAG_WHY[g.signup_flag] || 'signed up from a flagged network' };
+  if (g.net_taken) return { state: 'blocked', why: 'same network as an account that already has the gift' };
+  if (!g.email_verified) return { state: 'pending', why: 'email not confirmed' };
+  if (!g.real_sites) return { state: 'pending', why: 'no site yet' };
+  if (g.passed) return { state: 'pending', why: 'install check passed, gift is granted by the daily sweep (press Check now)' };
+  return { state: 'pending', why: 'install check has not passed' };
+}
 
 /** Platform admin for the operator (SUPERADMIN_EMAILS). */
 const admin = new Hono<AppEnv>();
@@ -34,6 +49,15 @@ admin.get('/funnel', async (c) => {
       COALESCE(SUM(EXISTS (SELECT 1 FROM sites s WHERE s.user_id = u.id AND s.last_seen_at IS NOT NULL)), 0) AS answering
       FROM users u WHERE u.created_at > ? AND u.signup_src IS NOT 'shopify' AND NOT ${test} GROUP BY 1`).bind(from, ...op),
     db.prepare(`SELECT COUNT(*) AS n FROM users u WHERE u.created_at > ? AND ${test}`).bind(from, ...op),
+    db.prepare('SELECT COUNT(*) AS n FROM sites WHERE gift_free = 1'),
+    // Per account: the gift site, and why there is none yet. Only the 100 accounts the table shows.
+    db.prepare(`SELECT u.id, u.signup_flag, u.email_verified,
+        (SELECT domain FROM sites g WHERE g.user_id = u.id AND g.gift_free = 1) AS gift_domain,
+        (SELECT gift_at FROM sites g WHERE g.user_id = u.id AND g.gift_free = 1) AS gift_at,
+        (SELECT COUNT(*) FROM sites q WHERE q.user_id = u.id AND q.via IS NOT 'demo') AS real_sites,
+        (SELECT COUNT(*) FROM sites q WHERE q.user_id = u.id AND q.check_ok = 1) AS passed,
+        (u.signup_net IS NOT NULL AND EXISTS (SELECT 1 FROM users o JOIN sites g ON g.user_id = o.id AND g.gift_free = 1 WHERE o.signup_net = u.signup_net AND o.id != u.id)) AS net_taken
+      FROM users u ORDER BY u.created_at DESC LIMIT 100`),
   ]);
   return c.json({ days, events: events.results, accounts: accounts.results, testAccounts: (testAcc.results[0] as any)?.n ?? 0, since: dayKey(from), tracking: 'from the day the counters were added (visits and scans are 0 before it)' });
 });
@@ -43,7 +67,7 @@ admin.get('/overview', async (c) => {
   const since = dayKey(now() - 29 * DAY);
   const week = now() - 7 * DAY;
   const answers30 = `LEFT JOIN (SELECT site_id, SUM(accept_all + reject_all + custom) AS n FROM consent_daily WHERE day >= ? GROUP BY site_id) a ON a.site_id = s.id`;
-  const [users, sites, consents, plans, recent, top, integrations, platforms, problems, sources] = await db.batch([
+  const [users, sites, consents, plans, recent, top, integrations, platforms, problems, sources, giftTotal, giftInfo] = await db.batch([
     db.prepare('SELECT COUNT(*) AS n, SUM(created_at > ?) AS new30 FROM users').bind(now() - 30 * DAY),
     db.prepare('SELECT COUNT(*) AS n, SUM(last_seen_at > ?) AS live FROM sites').bind(now() - 7 * DAY),
     db.prepare('SELECT COALESCE(SUM(accept_all + reject_all + custom), 0) AS n, COALESCE(SUM(accept_all), 0) AS accept_all, COALESCE(SUM(reject_all), 0) AS reject_all FROM consent_daily WHERE day >= ?').bind(since),
@@ -88,7 +112,7 @@ admin.get('/overview', async (c) => {
     ['Per-site consent limit (RL_SITE binding)', Boolean(e.RL_SITE)],
     ['APP_URL is https', e.APP_URL.startsWith('https://')],
   ];
-  return c.json({ setup, beta: billingOn(e) ? null : { ...getBeta(), users: users.results[0] ? (users.results[0] as any).n : 0 }, users: users.results[0], sites: sites.results[0], consents: consents.results[0], plans: plans.results, recent: recent.results.map((u: any) => ({ ...u, quota: siteQuota(e, u) })), top: top.results, integrations: integrations.results, platforms: platforms.results, problems: problems.results, sources: sources.results });
+  return c.json({ setup, beta: billingOn(e) ? null : { ...getBeta(), users: users.results[0] ? (users.results[0] as any).n : 0 }, users: users.results[0], sites: sites.results[0], consents: consents.results[0], plans: plans.results, gift: { open: giftOpen(), deadline: GIFT_DEADLINE, total: (giftTotal.results[0] as any).n }, recent: recent.results.map((u: any) => ({ ...u, quota: siteQuota(e, u), gift: giftStatus((giftInfo.results as any[]).find((g) => g.id === u.id)) })), top: top.results, integrations: integrations.results, platforms: platforms.results, problems: problems.results, sources: sources.results });
 });
 
 const MAIL_STATUSES = ['sent', 'failed', 'delayed', 'delivered', 'bounced', 'complained', 'suppressed'];
@@ -192,6 +216,29 @@ admin.post('/users/:id/quota', async (c) => {
   if (!r.meta.changes) return c.json({ error: 'Account not found.' }, 404);
   await audit(c.env, c.get('user')!.id, 'admin.site_quota', `${id}:${quota}`);
   return c.json({ ok: true });
+});
+
+/**
+ * Run the install check on every site of an account now and grant the New Year gift if it passes.
+ * force = the operator overrides the network block (VPN, hosting, same network): checked with a typed decision in the UI.
+ */
+admin.post('/users/:id/gift', async (c) => {
+  const b = await c.req.json<any>().catch(() => ({}));
+  const id = c.req.param('id');
+  if (!giftOpen()) return c.json({ error: 'The gift period is over.' }, 400);
+  const sites = await c.env.DB.prepare(`SELECT id, key, name, domain, extra_domains, last_seen_at, via, platform, detected_pf FROM sites WHERE user_id = ? AND gift_free = 0 AND via IS NOT 'demo' ORDER BY created_at LIMIT 5`).bind(id).all<any>();
+  if (!sites.results.length) return c.json({ error: 'This account has no site to check.' }, 400);
+  let granted = false, passed = false;
+  for (const s of sites.results) {
+    try {
+      const r = await checkInstall(c.env, s);
+      await saveCheck(c.env, s.id, r);
+      if (r.ok) { passed = true; if (b.force && await grantGift(c.env, s.id, true)) { granted = true; break; } }
+    } catch (e: any) { console.error('admin gift check', s.domain, e?.message); }
+  }
+  const g = await c.env.DB.prepare('SELECT domain FROM sites WHERE user_id = ? AND gift_free = 1').bind(id).first<{ domain: string }>();
+  if (g) { await audit(c.env, c.get('user')!.id, 'admin.gift', `${id}:${b.force ? 'force' : 'check'}`); return c.json({ ok: true, site: g.domain, granted }); }
+  return c.json({ ok: true, site: null, passed });
 });
 
 admin.post('/users/:id/disabled', async (c) => {
