@@ -3,7 +3,7 @@ import { html, raw } from 'hono/html';
 import type { Env, SessionUser } from '../env';
 import { accountOverview, breakdown, rate } from '../lib/insights';
 import { accessibleSites, brandOf } from '../lib/access';
-import { limitsFor } from '../lib/plans';
+import { limitsFor, sitePlan } from '../lib/plans';
 import { DAY, now } from '../lib/util';
 import { FACE_SVG, page } from './layout';
 
@@ -94,7 +94,7 @@ export async function reportPage(env: Env, user: SessionUser, scopeIn: ReportSco
   const idj = JSON.stringify(ids2);
   const logged = await env.DB.prepare(`SELECT (SELECT COUNT(*) FROM consents WHERE site_id IN (SELECT value FROM json_each(?1))) + (SELECT COALESCE(SUM(rows), 0) FROM archives WHERE site_id IN (SELECT value FROM json_each(?1))) AS n`)
     .bind(idj).first<{ n: number }>();
-  const retention = limitsFor(env, ownerPlan).retentionDays;
+  const retention = limitsFor(env, site && (site as any).gift_free ? sitePlan(ownerPlan, 1) : ownerPlan).retentionDays;
   const from = now() - (days - 1) * DAY;
   const title = site ? site.name || site.domain : scopeIn.client ? `${scopeIn.client} (${sites.length} site${sites.length === 1 ? '' : 's'})` : `All sites (${sites.length})`;
   const q = (d: number) => `/app/report?${site ? `site=${encodeURIComponent(site.id)}&` : ''}${!site && scopeIn.client ? `client=${encodeURIComponent(scopeIn.client)}&` : ''}${!site && scopeIn.ws ? `ws=${encodeURIComponent(scopeIn.ws)}&` : ''}days=${d}`;
