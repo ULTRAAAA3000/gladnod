@@ -23,6 +23,7 @@ ${verifyNotice(user)}
 <div class="page-head"><div><h1>Your sites</h1><p class="sub" id="quota-line">&nbsp;</p></div>
   <a class="btn btn-small" id="report-all" href="/app/report" hidden>PDF report</a></div>
 ${billingOn(env) ? '' : html`<div class="notice beta-note" id="beta-note"><p><b>Public beta: everything is free.</b> <span id="founder-line">Thanks for trying Gladnod early.</span></p></div>`}
+<div class="notice gift-note" id="gift-box" hidden><p id="gift-text"></p></div>
 <a class="news-bar" id="news-bar" href="/app/notifications" hidden></a>
 <div class="notice review-ask" id="review-ask" hidden>
   <p><b>Is Gladnod working well on <span id="review-site">your site</span>?</b> It has recorded <span id="review-n">20+</span> visitor answers there in the last 30 days, through the WordPress plugin. We’re a small independent team, and an honest review on WordPress.org, good or bad, helps other site owners decide. It needs a free WordPress.org account. Nothing is offered in return, and nobody checks whether you wrote one.</p>
@@ -94,6 +95,7 @@ function siteShell(env: Env, user: SessionUser, siteId: string, tab: Tab, conten
 <a class="crumb" href="/app">All sites</a>
 <div class="page-head"><div class="site-head"><span id="site-mark"></span><div><h1 id="site-title">&nbsp;</h1><p class="sub" id="site-domain">&nbsp;</p></div></div>
   <a class="btn btn-small" href="/app/report?site=${siteId}">PDF report</a></div>
+<div class="notice gift-note" id="gift-note" hidden><p><b>New Year gift:</b> this site is free forever. It keeps the paid per-site plan (no badge, a year of consent log) at no cost, also after paid plans start.</p></div>
 <nav class="tabs" aria-label="Site sections">
   ${tabs.map(([k, p, l]) => html`<a href="/app/sites/${siteId}${p}" ${k === tab ? raw('aria-current="page"') : ''}>${l}</a>`)}
 </nav>

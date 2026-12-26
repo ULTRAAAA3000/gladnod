@@ -1,7 +1,7 @@
 import type { Env } from '../env';
 import core from '../../public/b/core.js';
 import { HEX_RE, clampStr, now, sha256 } from './util';
-import { limitsFor } from './plans';
+import { limitsFor, sitePlan } from './plans';
 import { HOLD_LIST } from './vendors';
 
 export const LANGS = ['en', 'de', 'fr', 'es', 'it', 'nl', 'pl', 'cs', 'pt', 'sv', 'da', 'uk', 'ru'] as const;
@@ -124,7 +124,7 @@ export const coreVersion = () => (coreTag ||= sha256(core).then((h) => h.slice(0
 /** Build the per-site script (config + banner core) and store it in R2. */
 export async function publishSite(env: Env, site: SiteRow) {
   const cfg = sanitizeConfig(JSON.parse(site.config));
-  const owner = await env.DB.prepare('SELECT plan FROM users WHERE id = ?').bind(site.user_id).first<{ plan: string }>();
+  const owner = await env.DB.prepare('SELECT u.plan, (SELECT gift_free FROM sites WHERE id = ?2) AS gift FROM users u WHERE u.id = ?1').bind(site.user_id, site.id).first<{ plan: string; gift: number }>();
   const cookies = await env.DB.prepare(`SELECT name, category, vendor, purpose, duration FROM cookies WHERE site_id = ? AND category != 'unknown' ORDER BY category, name LIMIT 150`)
     .bind(site.id).all<{ name: string; category: string; vendor: string | null; purpose: string | null; duration: string | null }>();
   const hash = (await sha256(JSON.stringify([cfg, site.revision]))).slice(0, 12);
@@ -139,7 +139,7 @@ export async function publishSite(env: Env, site: SiteRow) {
     sapi: `${scriptBase(env)}/api/v1/c.js`,
     rev: site.revision,
     hash,
-    badge: limitsFor(env, owner?.plan || 'free').badge,
+    badge: limitsFor(env, sitePlan(owner?.plan || 'free', owner?.gift)).badge,
     ...(cfg.block ? { bl: HOLD_LIST } : {}),
     cookies: cookies.results.map((c) => [c.name, c.category, c.vendor || '', c.purpose || '', c.duration || '']),
   };
