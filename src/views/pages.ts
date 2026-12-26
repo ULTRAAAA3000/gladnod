@@ -183,7 +183,7 @@ ${beta ? betaSection(false) : pricingSection(false)}
       <tr><th scope="row">Consent log kept for</th><td>${months(f.retentionDays)}</td><td>${months(s.retentionDays)}</td><td>${months(a.retentionDays)}</td></tr>
       <tr><th scope="row">Logged answers a month</th><td>${f.monthlyLog.toLocaleString('en')} per site</td><td>No limit</td><td>No limit</td></tr>
       <tr><th scope="row">Pageview limits</th><td>None</td><td>None</td><td>None</td></tr>
-      <tr><th scope="row">“Consent by Gladnod” link</th><td>Yes</td><td>No</td><td>No</td></tr>
+      <tr><th scope="row">“Consent by Gladnod” link</th><td>Always on</td><td>Can be turned off</td><td>Can be turned off</td></tr>
       <tr><th scope="row">All banner features</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
       <tr><th scope="row">Team members and clients</th><td>No</td><td>${s.team}</td><td>${a.team}</td></tr>
       <tr><th scope="row">Templates, bulk actions, client reports</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>

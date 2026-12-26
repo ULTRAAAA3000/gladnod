@@ -1,6 +1,6 @@
 import { html, raw } from 'hono/html';
 import type { Env } from '../env';
-import { LANGS, sanitizeConfig, type Lang } from './banner';
+import { LANGS, sanitizeConfig, showLink, type Lang } from './banner';
 import { ASSET_VERSION, FACE_SVG } from '../views/layout';
 import { limitsFor, sitePlan } from './plans';
 import { fetchPage, BROWSER_UA } from './scanner';
@@ -104,7 +104,7 @@ async function loadPolicy(env: Env, key: string, opts: { lang?: string; acceptLa
   try { vendors = last ? JSON.parse(last.result).vendors ?? [] : []; } catch { /* old row */ }
   vendors = vendors.filter((v) => !NOT_LISTED.has(v.id));
   const updated = Math.max(last?.finished_at ?? 0, ...list.map((c) => c.last_seen)) || Date.now();
-  const badge = limitsFor(env, sitePlan((owner.results[0] as { plan: string } | undefined)?.plan || 'free', s.gift_free)).badge;
+  const badge = showLink(limitsFor(env, sitePlan((owner.results[0] as { plan: string } | undefined)?.plan || 'free', s.gift_free)).badge, cfg);
   const label: string = s.name || s.domain;
   const catOf = (c: string): Cat => (ORDER.includes(c as Cat) ? (c as Cat) : 'unknown');
   const groups = ORDER.map((k) => [k, list.filter((c) => catOf(c.category) === k)] as const).filter(([, l]) => l.length);

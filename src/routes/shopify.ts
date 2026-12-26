@@ -84,7 +84,7 @@ const embeddedPage = (env: Env, shop: string | null) => html`<!doctype html>
         <ul><li>All banner features, no pageview limit</li><li>Consent log: 30 days, 20,000 answers a month</li><li>Small “Consent by Gladnod” link in the banner</li></ul>
         <button class="btn" type="button" id="to-free" hidden>Switch to Free</button><span class="sh-current" data-current="free" hidden>Your plan</span></div>
       <div class="plan featured" data-plan="site"><h3>Pro</h3><div class="price">$<span id="price"></span></div><p class="per">a month, billed by Shopify. <span id="trial"></span></p>
-        <ul><li>No Gladnod link in the banner</li><li>Consent log kept 12 months, no answer limit</li><li>Proof of consent for every visitor</li></ul>
+        <ul><li>Gladnod link in the banner can be turned off</li><li>Consent log kept 12 months, no answer limit</li><li>Proof of consent for every visitor</li></ul>
         <button class="btn btn-primary" type="button" id="to-pro">Upgrade to Pro</button><span class="sh-current" data-current="site" hidden>Your plan</span></div>
     </div>
   </section>

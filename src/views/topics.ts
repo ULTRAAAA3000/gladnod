@@ -407,7 +407,7 @@ ${cta(env)}
     faq: [
       ['Does the embedded policy update itself?', html`<p>Yes. It is drawn from your cookie list each time the page opens (cached for up to 5 minutes), so a rescan or a change in your dashboard shows up without touching your site.</p>`],
       ['Can I use it without the banner?', html`<p>Yes, the embed works on its own. The “open cookie settings” button shows only when your banner is published.</p>`],
-      ['Is there a Gladnod link in it?', html`<p>On the free plan a small “Cookie banner and this page by Gladnod” line sits at the end, as in the banner. Paid plans have no credit.</p>`],
+      ['Is there a Gladnod link in it?', html`<p>On the free plan a small “Cookie banner and this page by Gladnod” line sits at the end, as in the banner. On paid plans you can turn the credit off in the banner settings.</p>`],
     ],
   },
   '/alternatives': {

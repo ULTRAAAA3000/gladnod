@@ -95,7 +95,7 @@ function siteShell(env: Env, user: SessionUser, siteId: string, tab: Tab, conten
 <a class="crumb" href="/app">All sites</a>
 <div class="page-head"><div class="site-head"><span id="site-mark"></span><div><h1 id="site-title">&nbsp;</h1><p class="sub" id="site-domain">&nbsp;</p></div></div>
   <a class="btn btn-small" href="/app/report?site=${siteId}">PDF report</a></div>
-<div class="notice gift-note" id="gift-note" hidden><p><b>New Year gift:</b> this site is free forever. It keeps the paid per-site plan (no badge, a year of consent log) at no cost, also after paid plans start.</p></div>
+<div class="notice gift-note" id="gift-note" hidden><p><b>New Year gift:</b> this site is free forever. It keeps the paid per-site plan (you can turn off the “Consent by Gladnod” link in the banner settings, a year of consent log) at no cost, also after paid plans start.</p></div>
 <nav class="tabs" aria-label="Site sections">
   ${tabs.map(([k, p, l]) => html`<a href="/app/sites/${siteId}${p}" ${k === tab ? raw('aria-current="page"') : ''}>${l}</a>`)}
 </nav>
@@ -551,6 +551,8 @@ export const bannerDesigner = () => html`
       <div class="field"><label for="radius">Corner roundness <span class="hint" id="radius-val"></span></label><input type="range" id="radius" name="radius" min="0" max="28" step="1"></div>
       <div class="field"><label class="check"><input type="checkbox" name="icon"> Show the Nod face in the banner</label>
         <label class="check"><input type="checkbox" name="reopen"> Settings button after the visitor answers</label>
+        <label class="check"><input type="checkbox" name="link"> Show the small “Consent by Gladnod” link</label>
+        <span class="hint" id="link-hint"></span>
         <span class="hint">If you turn the button off, add a link with <code>data-gn-open</code> to your footer.</span></div>
       <details class="css-texts" id="css-box"><summary>Your own CSS</summary>
         <div class="field"><label for="css">CSS for the banner</label><textarea id="css" name="css" maxlength="8000" spellcheck="false" class="mono" placeholder=".panel { border-radius: 0; }&#10;.pri { text-transform: uppercase; }"></textarea>

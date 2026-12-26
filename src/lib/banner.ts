@@ -31,12 +31,14 @@ export interface BannerConfig {
   css: string;
   reopen: boolean;
   icon: boolean;
+  /** Show the small "Consent by Gladnod" link. Only sites whose plan allows it can turn it off. */
+  link: boolean;
   expiryDays: number;
 }
 
 export const DEFAULT_CONFIG: BannerConfig = {
   mode: 'optin', layout: 'box', position: 'left', theme: 'light', accent: '#1D1A5C', radius: 16, lang: 'auto', texts: {},
-  categories: { preferences: true, analytics: true, marketing: true }, policyUrl: '', gcm: true, ms: true, gpc: true, block: false, google: false, elsewhere: 'notice', css: '', reopen: true, icon: true, expiryDays: 182,
+  categories: { preferences: true, analytics: true, marketing: true }, policyUrl: '', gcm: true, ms: true, gpc: true, block: false, google: false, elsewhere: 'notice', css: '', reopen: true, icon: true, link: true, expiryDays: 182,
 };
 
 const pick = <T extends string>(v: unknown, allowed: readonly T[], d: T): T => (allowed.includes(v as T) ? (v as T) : d);
@@ -52,6 +54,9 @@ export function sanitizeCss(v: unknown): string {
   if (typeof v !== 'string') return '';
   return v.replace(/\r\n?/g, '\n').replace(/@[\w\\-]*\\[^\s{;]*[^;{]*;?/g, '').replace(/@import[^;]*;?/gi, '').replace(/<\/?(style|script)/gi, '').trim().slice(0, CSS_MAX);
 }
+
+/** The link shows when the plan requires it, or when the owner has left it on (the default). */
+export const showLink = (planBadge: boolean, cfg: { link?: boolean }) => planBadge || cfg.link !== false;
 
 /** Validate untrusted config from the dashboard; anything unknown falls back to defaults. */
 export function sanitizeConfig(input: any): BannerConfig {
@@ -92,6 +97,7 @@ export function sanitizeConfig(input: any): BannerConfig {
     css: sanitizeCss(i.css),
     reopen: bool(i.reopen, d.reopen),
     icon: bool(i.icon, d.icon),
+    link: bool(i.link, d.link),
     expiryDays: Number.isFinite(Number(i.expiryDays)) ? Math.max(30, Math.min(395, Math.round(Number(i.expiryDays)))) : d.expiryDays,
   };
 }
@@ -139,7 +145,7 @@ export async function publishSite(env: Env, site: SiteRow) {
     sapi: `${scriptBase(env)}/api/v1/c.js`,
     rev: site.revision,
     hash,
-    badge: limitsFor(env, sitePlan(owner?.plan || 'free', owner?.gift)).badge,
+    badge: showLink(limitsFor(env, sitePlan(owner?.plan || 'free', owner?.gift)).badge, cfg),
     ...(cfg.block ? { bl: HOLD_LIST } : {}),
     cookies: cookies.results.map((c) => [c.name, c.category, c.vendor || '', c.purpose || '', c.duration || '']),
   };

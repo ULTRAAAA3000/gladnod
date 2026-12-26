@@ -23,6 +23,10 @@ function fill(c) {
   form.elements.policyUrl.value = c.policyUrl;
   form.elements.expiryDays.value = String(c.expiryDays);
   for (const k of ['gcm', 'ms', 'gpc', 'block', 'google', 'reopen', 'icon']) form.elements[k].checked = c[k];
+  // Plans without the right to hide it keep the link; the others can switch it off.
+  form.elements.link.checked = badge || c.link !== false;
+  form.elements.link.disabled = badge;
+  $('#link-hint').textContent = badge ? 'This plan always shows the link. Per-site, Agency and New Year gift sites can turn it off.' : 'Thanks for keeping it: it helps other sites find us. You can turn it off on your plan.';
   form.elements.elsewhere.value = c.elsewhere || 'notice';
   form.elements.css.value = c.css || '';
   if (c.css) $('#css-box').open = true;
@@ -37,7 +41,7 @@ function read() {
     mode: d.mode, layout: d.layout, position: d.position, theme: d.theme,
     accent: /^#[0-9a-fA-F]{6}$/.test(d.accent) ? d.accent.toUpperCase() : cfg.accent,
     radius: Number(d.radius), lang: d.lang, policyUrl: d.policyUrl.trim(), expiryDays: Number(d.expiryDays),
-    gcm: d.gcm, ms: d.ms, gpc: d.gpc, block: d.block, google: d.google, reopen: d.reopen, icon: d.icon,
+    gcm: d.gcm, ms: d.ms, gpc: d.gpc, block: d.block, google: d.google, reopen: d.reopen, icon: d.icon, link: form.elements.link.disabled ? true : d.link,
     elsewhere: d.elsewhere, css: d.css,
     categories: { preferences: d['cat-preferences'], analytics: d['cat-analytics'], marketing: d['cat-marketing'] },
     texts: cfg.texts,
@@ -72,7 +76,7 @@ function preview() {
   const lang = cfg.lang === 'auto' ? $('#preview-lang').value : cfg.lang;
   $('#preview-lang').disabled = cfg.lang !== 'auto';
   const view = form.ownerDocument.querySelector('input[name="preview-view"]:checked')?.value || 'main';
-  window.GladnodPreview.render(stage, { ...cfg, badge }, { lang, mode: cfg.mode === 'auto' ? 'optin' : cfg.mode, view, onChoice: () => {} });
+  window.GladnodPreview.render(stage, { ...cfg, badge: badge || cfg.link !== false }, { lang, mode: cfg.mode === 'auto' ? 'optin' : cfg.mode, view, onChoice: () => {} });
 }
 
 /* The owner's own home page behind the banner (a screenshot taken by the server), else the placeholder page. */
