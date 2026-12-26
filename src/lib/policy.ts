@@ -2,7 +2,7 @@ import { html, raw } from 'hono/html';
 import type { Env } from '../env';
 import { LANGS, sanitizeConfig, type Lang } from './banner';
 import { ASSET_VERSION, FACE_SVG } from '../views/layout';
-import { limitsFor } from './plans';
+import { limitsFor, sitePlan } from './plans';
 import { fetchPage, BROWSER_UA } from './scanner';
 import { hmacHex } from './util';
 import { LANG_NAMES, POLICY_TEXT, type PolicyText } from './policy-i18n';
@@ -69,7 +69,7 @@ export function policyThemeCss(hexParam: string): string | null {
 
 export async function policyLogo(env: Env, key: string): Promise<R2ObjectBody | null> {
   if (!KEY_RE.test(key)) return null;
-  const s = await env.DB.prepare('SELECT s.id, s.logo_at, s.icon_at, s.icon_ok FROM sites s JOIN users u ON u.id = s.user_id WHERE s.key = ? AND s.policy_on = 1 AND s.verified_at IS NOT NULL AND u.disabled = 0').bind(key).first<{ id: string; logo_at: number | null; icon_at: number | null; icon_ok: number }>();
+  const s = await env.DB.prepare('SELECT s.id, s.logo_at, s.icon_at, s.icon_ok, s.gift_free FROM sites s JOIN users u ON u.id = s.user_id WHERE s.key = ? AND s.policy_on = 1 AND s.verified_at IS NOT NULL AND u.disabled = 0').bind(key).first<{ id: string; logo_at: number | null; icon_at: number | null; icon_ok: number }>();
   if (!s) return null;
   // Only images already stored: a public page never makes the Worker fetch anything.
   if (s.logo_at) { const o = await env.FILES.get(`logos/${s.id}/custom`); if (o) return o; }
@@ -104,7 +104,7 @@ async function loadPolicy(env: Env, key: string, opts: { lang?: string; acceptLa
   try { vendors = last ? JSON.parse(last.result).vendors ?? [] : []; } catch { /* old row */ }
   vendors = vendors.filter((v) => !NOT_LISTED.has(v.id));
   const updated = Math.max(last?.finished_at ?? 0, ...list.map((c) => c.last_seen)) || Date.now();
-  const badge = limitsFor(env, (owner.results[0] as { plan: string } | undefined)?.plan || 'free').badge;
+  const badge = limitsFor(env, sitePlan((owner.results[0] as { plan: string } | undefined)?.plan || 'free', s.gift_free)).badge;
   const label: string = s.name || s.domain;
   const catOf = (c: string): Cat => (ORDER.includes(c as Cat) ? (c as Cat) : 'unknown');
   const groups = ORDER.map((k) => [k, list.filter((c) => catOf(c.category) === k)] as const).filter(([, l]) => l.length);

@@ -55,6 +55,12 @@ async function load() {
   const label = d.plan === 'site' ? 'Per site' : d.plan === 'agency' ? 'Agency' : d.beta ? 'Beta' : 'Free';
   const shared = d.sites.length - used;
   $('#quota-line').textContent = `${used} of ${d.quota} site${d.quota === 1 ? '' : 's'} on the ${label} plan.${shared ? ` ${shared} more shared with you.` : ''}`;
+  const box = $('#gift-box');
+  if (box && d.gift) {
+    const end = new Date(d.gift.deadline).toLocaleString(undefined, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Kyiv' });
+    if (d.gift.site) { box.hidden = false; $('#gift-text').replaceChildren(h('b', {}, 'New Year gift: '), `${d.gift.site} is free forever, with the paid per-site plan. It doesn’t count against your site limit.`); }
+    else if (d.gift.open) { box.hidden = false; $('#gift-text').replaceChildren(h('b', {}, 'New Year gift: '), `install the banner on your first real site and pass the install check before ${end} (Kyiv time): that site stays on the paid per-site plan for free, forever. `, h('a', { href: '/gift' }, 'Terms')); }
+  }
   if (d.beta && d.founder && d.founder <= d.foundingSeats && $('#founder-line'))
     $('#founder-line').textContent = `You are founding member #${d.founder} of ${d.foundingSeats}: when paid plans start, you keep 50% off for life.`;
   $('#sites-empty').hidden = d.sites.length > 0;

@@ -1,9 +1,9 @@
 import { html } from 'hono/html';
 import type { Env, SessionUser } from '../env';
 import { face, page, siteFooter, siteHeader, type H } from './layout';
-import { FAQ, TICK, betaSection, pricingSection } from './marketing';
+import { FAQ, GIFT_TERMS, TICK, betaSection, giftStrip, pricingSection } from './marketing';
 import { GUIDES } from './guides';
-import { BETA, FOUNDING_SEATS, PLANS, billingOn } from '../lib/plans';
+import { BETA, FOUNDING_SEATS, PLANS, billingOn, giftOpen } from '../lib/plans';
 import { LEGAL } from '../legal/config';
 import { tableWrap } from '../legal/common';
 import { CONTENT_UPDATED, breadcrumbs, faqPage, organization } from '../lib/seo';
@@ -170,6 +170,7 @@ function pricingPage(env: Env, user: SessionUser | null) {
 ${head(beta ? 'Free while we’re in beta. Fair after.' : 'Pay per site, not per pageview.',
     beta ? `Every feature, up to ${BETA.sites} sites per account, no card. When paid plans start, they will be a flat price per site, whatever your traffic.`
       : 'Three prices. Every plan has every banner feature. You pay for more sites and a longer log.')}
+${giftOpen() ? giftStrip() : ''}
 ${beta ? betaSection(false) : pricingSection(false)}
 <section class="section tight-top" aria-labelledby="cmp-h"><div class="wrap">
   <h2 id="cmp-h">${beta ? 'Plans after the beta.' : 'Compare plans.'}</h2>
@@ -661,6 +662,17 @@ ${head('What’s new.', 'Every change that you can see, newest first.')}
 
 /* ---------- Contact ---------- */
 
+function giftPage(env: Env, user: SessionUser | null) {
+  const open = giftOpen();
+  return shell(env, user, '/gift', html`
+${head(open ? 'One site, free forever.' : 'The New Year gift has ended.', open ? 'Put the banner on your first site by 3 January 2027 and keep the paid per-site plan for that site at no cost, for good.' : 'The offer closed on 3 January 2027. Sites that qualified keep their free plan.')}
+<section class="section" aria-labelledby="gift-h"><div class="wrap prose">
+  <h2 id="gift-h">${open ? 'How it works' : 'The terms that applied'}</h2>
+  <ol>${GIFT_TERMS.map((t) => html`<li>${t}</li>`)}</ol>
+  <p>${open ? html`<a class="btn btn-primary" href="/signup">Create an account</a>` : ''} Questions: <a href="mailto:${LEGAL.contactEmail}">${LEGAL.contactEmail}</a></p>
+</div></section>`);
+}
+
 function contactPage(env: Env, user: SessionUser | null) {
   const mail = LEGAL.contactEmail;
   return shell(env, user, '/contact', html`
@@ -767,6 +779,10 @@ export const SITE_PAGES: Record<string, SitePage> = {
     title: 'Pricing: free beta, then a flat price per site', crumb: 'Pricing', priority: '0.9', render: pricingPage,
     description: 'Gladnod is free during the public beta. Planned after it: a free plan for one site, €4 (about $4.70) a month per site, €39 (about $45) for up to 50 sites. No pageview limits.',
     jsonLd: () => [faqPage(PRICE_FAQ)],
+  },
+  '/gift': {
+    title: 'New Year gift: one site free forever', crumb: 'New Year gift', priority: '0.6', render: giftPage,
+    description: 'Install the Gladnod cookie banner on your first site by 3 January 2027 and that site keeps the paid per-site plan for free, forever. Terms.',
   },
   '/integrations': {
     title: 'Integrations: WordPress, GTM, Shopify, Webflow and more', crumb: 'Integrations', priority: '0.8', render: integrationsPage,
