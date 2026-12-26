@@ -434,7 +434,7 @@ ${verifyNotice(user)}
 export function adminPage(env: Env, user: SessionUser) {
   return appShell(env, user, 'admin', 'Platform admin', html`
 <div class="page-head"><div><h1>Platform admin</h1><p class="sub">Operator view of all accounts.</p></div></div>
-<div class="stats">
+<div class="stats admin-stats">
   <div class="stat hi"><span class="n" id="a-users">0</span><span class="l">Accounts (<span id="a-new">0</span> new in 30 days)</span></div>
   <div class="stat"><span class="n" id="a-sites">0</span><span class="l">Sites (<span id="a-live">0 live this week</span>)</span></div>
   <div class="stat"><span class="n" id="a-consents">0</span><span class="l">Answers, 30 days</span></div>

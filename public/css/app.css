@@ -1083,3 +1083,9 @@ fieldset.field legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
 .gift-strip p { margin: 0; padding: .55rem 0; }
 .gift-strip a { color: var(--yolk); font-weight: 700; text-decoration: underline; }
 .gift-note { background: #fff6cc; border: 1px solid #f0d34a; }
+
+/* Admin top panel: five tiles in one row */
+.stats.admin-stats { grid-template-columns: repeat(5, 1fr); }
+.stats.admin-stats .stat { min-width: 0; }
+@media (max-width: 1100px) { .stats.admin-stats { grid-template-columns: repeat(2, 1fr); } }
+.chip.ny { background: var(--butter); border-color: var(--ink); margin-left: 6px; white-space: nowrap; }
