@@ -59,6 +59,47 @@ function modeTable(m) {
       `wait_for_update: ${m.waitForUpdate ? 'yes' : 'no'} · url_passthrough: ${m.urlPassthrough ? 'yes' : 'no'} · ads_data_redaction: ${m.adsDataRedaction ? 'yes' : 'no'}.`));
 }
 
+function storageTable(r) {
+  if (!r.storage || !r.storage.length) return null;
+  return h('div', {}, h('h3', {}, 'Browser storage'),
+    h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Key'), h('th', {}, 'Where'), h('th', {}, 'Category'))),
+      h('tbody', {}, r.storage.map((k) => h('tr', {}, h('td', {}, h('code', {}, k.key), k.vendor ? h('small', { class: 'muted' }, ` ${k.vendor}`) : null), h('td', {}, `${k.kind}Storage`), h('td', {}, h('span', { class: `chip cat-${k.category}` }, CAT[k.category] || k.category)))))),
+    h('p', { class: 'muted small' }, 'Only keys written by code in the page. The live test below also reads what a real browser ends up storing.'));
+}
+
+/* ---------- Live test: real browser, presses Reject ---------- */
+function snapRows(label, s) {
+  const trackers = s.cookies.filter((c) => c.category === 'analytics' || c.category === 'marketing').length;
+  const keys = s.storage.filter((c) => c.category === 'analytics' || c.category === 'marketing').length;
+  const g = s.google.hits ? `${s.google.hits} (${s.google.gcs.join(', ') || 'no gcs'})` : 'none';
+  return h('tr', {}, h('td', {}, label), h('td', {}, s.services.length ? s.services.map((x) => x.name).join(', ') : 'none'), h('td', {}, g), h('td', {}, String(trackers)), h('td', {}, String(keys)));
+}
+
+function liveResult(box, r) {
+  box.replaceChildren(h('h3', {}, 'Live test result'), findingList(r.findings));
+  if (r.before) {
+    box.append(h('table', {}, h('thead', {}, h('tr', {}, ['', 'Tracking services contacted', 'Google hits (gcs)', 'Tracking cookies', 'Tracking storage keys'].map((t) => h('th', {}, t)))),
+      h('tbody', {}, snapRows('Before any answer', r.before), r.afterReject ? snapRows('After Reject + reload', r.afterReject) : null)),
+      h('p', { class: 'muted small' }, 'gcs is Google’s consent signal on each hit: G100 = ads and analytics denied, G111 = both granted. One visit from a data-centre browser; other pages, countries or visitors can differ.'));
+  }
+}
+
+function liveBox(r) {
+  const box = h('div', { class: 'share-box' });
+  const btn = h('button', { class: 'btn btn-primary btn-small', type: 'button' }, 'Run the live test');
+  const note = h('p', { class: 'muted small' }, 'Opens the home page in a real browser, records what is sent and stored before any answer, presses the banner’s Reject button, reloads and records again. Takes up to a minute. Nothing is submitted or bought.');
+  box.append(h('b', {}, 'Test the banner in a real browser'), note, btn);
+  btn.addEventListener('click', async () => {
+    btn.disabled = true; btn.textContent = 'Testing… up to a minute';
+    try {
+      const d = await api('/api/tools/live', { method: 'POST', body: { domain: r.domain } });
+      liveResult(box, d.result);
+    } catch (e) { btn.disabled = false; btn.textContent = 'Run the live test'; toast(e.message || 'The live test could not run.'); }
+  });
+  api(`/api/tools/live?domain=${encodeURIComponent(r.domain)}`).then((d) => liveResult(box, d.result)).catch(() => { /* none saved */ });
+  return box;
+}
+
 /* ---------- Sharing: link, picture, post ---------- */
 function summary(r) {
   const t = r.trackers;
@@ -139,8 +180,10 @@ function render(r, cached) {
   out.append(h('p', {}, h('b', {}, 'Consent banner: '), banner, ' · ', h('b', {}, 'Tracking services: '), String(r.trackers)));
   if (focus === 'consent-mode') {
     out.append(h('h3', {}, 'Google Consent Mode'), findingList(r.modeFindings), r.consentMode.google ? modeTable(r.consentMode) : null, h('h3', {}, 'Cookies and trackers'), findingList(r.findings), servicesTable(r));
+    out.append(liveBox(r));
   } else {
-    out.append(h('h3', {}, 'What we found'), findingList([...r.findings, ...r.modeFindings.filter((f) => f.level !== 'info')]), h('h3', {}, 'Services'), servicesTable(r), h('h3', {}, 'Cookies'), cookiesTable(r));
+    out.append(h('h3', {}, 'What we found'), findingList([...r.findings, ...r.modeFindings.filter((f) => f.level !== 'info')]), h('h3', {}, 'Services'), servicesTable(r), h('h3', {}, 'Cookies'), cookiesTable(r), storageTable(r));
+    out.append(liveBox(r));
   }
   for (const n of r.notes) out.append(h('p', { class: 'muted' }, n));
   out.append(shareBox(r, share));

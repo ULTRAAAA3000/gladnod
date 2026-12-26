@@ -55,10 +55,15 @@ export const TOOLS: Record<string, Tool> = {
   <li><b>Tracking services.</b> ${knownCount}+ known services in the page code: Google Analytics, Google Ads, Meta Pixel, TikTok, LinkedIn, Hotjar, Microsoft Clarity, HubSpot, Klaviyo and more. <a href="/cookies">See the full list</a>.</li>
   <li><b>Cookies.</b> The cookies those services set, with purpose, lifetime and category, and the cookies the server sets on the very first visit.</li>
   <li><b>Consent banner.</b> Whether a consent banner (CMP) is installed: Cookiebot, CookieYes, OneTrust, Usercentrics, Complianz, iubenda and ${CMPS.length - 6} others.</li>
+  <li><b>Necessary or tracking.</b> Cookies are sorted into strictly necessary (security, load balancing, session) and the rest, so a firewall or load-balancer cookie isn’t counted as tracking.</li>
+  <li><b>Browser storage.</b> Keys the page’s code writes to localStorage and sessionStorage, which need consent like cookies.</li>
+  <li><b>Server-side tagging.</b> Google tags served from the site’s own domain or a server container address.</li>
   <li><b>Google Consent Mode v2.</b> Whether Google’s tags get consent defaults before they load. For the details, use the <a href="/consent-mode-checker">Consent Mode checker</a>.</li>
 </ul>
+<h2>The live test: what happens after Reject</h2>
+<p>After a scan, the optional live test opens the home page in a real browser. It records the requests, cookies and stored keys before any answer, checks that the banner’s first layer has a Reject button, presses it, reloads the page and records again. For Google tags it reads the consent signal on each hit (<code>gcs=G100</code> means denied, <code>G111</code> granted), so you can see whether Consent Mode really switches off after Reject. It submits nothing and visits only the home page.</p>
 <h2>What it can’t see</h2>
-<p>The scanner reads the HTML your server sends, without running it in a browser. Cookies that scripts set later, after a click or a delay, don’t show up here. Gladnod’s dashboard catches those too: the banner reports the cookies it finds in real visitors’ browsers, and the site is rescanned every week.</p>
+<p>The plain scan reads the HTML your server sends, without running it. The live test runs one visit from a data-centre browser, so a banner that appears only for certain countries, after a long delay or inside a frame we can’t read, can be missed, and sites that block automated visits can’t be tested. What a server sends on its own (Meta or Google conversion APIs) can’t be seen from outside at all. Gladnod’s dashboard catches more: the banner reports the cookies it finds in real visitors’ browsers, and the site is rescanned every week.</p>
 <h2>Why it matters</h2>
 <p>Under the GDPR and the ePrivacy rules, analytics and marketing cookies need the visitor’s consent first, in the EU, the UK and Switzerland. Regulators such as France’s CNIL and Germany’s data protection authorities fine sites that set them before asking. Knowing what runs on your site is the first step.</p>`,
     faq: [

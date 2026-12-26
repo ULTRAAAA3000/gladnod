@@ -10,7 +10,7 @@
 import type { Env } from '../env';
 import { scanSite, type ScanResult } from './scanner';
 import { detectPlatform, dnsPlatform } from './platform';
-import { VENDORS, cookiePattern, type Category } from './vendors';
+import { VENDORS, cookiePattern, classifyStorage, type Category } from './vendors';
 import { cookieSlug, slugify } from '../views/cookies';
 import { now } from './util';
 
@@ -73,6 +73,10 @@ export interface CheckResult {
   consentMode: ConsentModeResult;
   /** What the site runs on (WordPress, Shopify…), when the page or DNS showed it. Missing in results saved before 25 Dec. */
   platform?: string | null;
+  /** Keys the page's own code writes to localStorage or sessionStorage. Missing in results saved before 26 Dec. */
+  storage?: { kind: 'local' | 'session'; key: string; category: Category | 'unknown'; vendor?: string }[];
+  /** Signs of server-side tagging (Google tags served from the site's own domain, a server container URL). Missing in older results. */
+  serverSide?: { found: boolean; hosts: string[] };
   /** Analytics and marketing services found. */
   trackers: number;
   findings: Finding[];
@@ -158,6 +162,42 @@ export function findCmps(html: string) {
   return CMPS.filter((c) => c.marks.some((m) => (m === m.toLowerCase() ? lower.includes(m) : src.includes(m)))).map(({ id, name }) => ({ id, name }));
 }
 
+/** localStorage / sessionStorage keys written by inline code or script tags in the HTML. Keys built at run time stay invisible. */
+export function storageInScripts(html: string): NonNullable<CheckResult['storage']> {
+  const src = scriptsOf(html);
+  const out: NonNullable<CheckResult['storage']> = [];
+  const seen = new Set<string>();
+  const add = (kind: 'local' | 'session', key: string) => {
+    const id = `${kind}:${key}`;
+    if (seen.has(id) || out.length >= 30 || !/^[\x21-\x7E]{1,80}$/.test(key)) return;
+    seen.add(id);
+    const c = classifyStorage(key);
+    out.push({ kind, key, category: c.category, ...(c.vendor ? { vendor: c.vendor } : {}) });
+  };
+  for (const m of src.matchAll(/\b(local|session)Storage\s*\.\s*(?:setItem|getItem)\s*\(\s*['"]([^'"]{1,80})['"]/g)) add(m[1] as 'local' | 'session', m[2]);
+  for (const m of src.matchAll(/\b(local|session)Storage\s*\[\s*['"]([^'"]{1,80})['"]\s*\]/g)) add(m[1] as 'local' | 'session', m[2]);
+  return out;
+}
+
+/**
+ * Server-side tagging that shows in the page: Google's loader served from the site's own domain, or a server container address
+ * in the config. What a server sends to Meta, Google or others on its own (conversion APIs) can't be seen from outside.
+ */
+export function serverSideTagging(html: string, domain: string): { found: boolean; hosts: string[] } {
+  const src = scriptsOf(html);
+  const hosts = new Set<string>();
+  for (const m of src.matchAll(/['"]?(?:server_container_url|transport_url)['"]?\s*[:,]\s*['"]((?:https?:)?\/\/[^'"\s]{3,120}|\/[^'"\s]{1,80})['"]/g)) {
+    try { hosts.add(m[1].startsWith('/') ? domain : new URL(m[1].startsWith('//') ? `https:${m[1]}` : m[1]).hostname); } catch { /* skip */ }
+  }
+  // The usual loader names, with a Google tag ID, from a host that isn't Google's.
+  for (const m of src.matchAll(/(?:https?:)?\/\/([a-z0-9.-]{3,80})\/[^'"\s]{0,60}?(?:gtm\.js|gtag\/js|\/g\/collect)[^'"\s]{0,200}?(?:id|tid)=(?:GTM|G|AW|DC)-[A-Z0-9]{4,12}/gi)) {
+    const h = m[1].toLowerCase();
+    if (!/(^|\.)(googletagmanager|google-analytics|google|googleadservices)\.com$/.test(h)) hosts.add(h);
+  }
+  const list = [...hosts].slice(0, 4);
+  return { found: list.length > 0, hosts: list };
+}
+
 const MODE_TEXT: Record<ConsentModeResult['status'], (r: ConsentModeResult) => Finding> = {
   'not-needed': () => ({ level: 'info', text: 'No Google tags (Google Analytics, Google Ads, Tag Manager) were found, so Google Consent Mode isn’t needed for this site.' }),
   ok: () => ({ level: 'ok', text: 'Consent Mode v2 defaults are set in the page before Google’s tags load, with all four signals, including ad_user_data and ad_personalization.' }),
@@ -193,6 +233,16 @@ export async function runCheck(domain: string): Promise<CheckResult> {
     const unknown = cookies.filter((c) => c.category === 'unknown');
     if (unknown.length) findings.push({ level: 'info', text: `${unknown.length} ${unknown.length === 1 ? 'cookie isn’t' : 'cookies aren’t'} in our list yet (${unknown.slice(0, 5).map((c) => c.name).join(', ')}${unknown.length > 5 ? '…' : ''}). Check what ${unknown.length === 1 ? 'it does' : 'they do'} before you sort ${unknown.length === 1 ? 'it' : 'them'} into a category.` });
   }
+  const storage = home ? storageInScripts(home) : [];
+  const serverSide = home ? serverSideTagging(home, domain) : { found: false, hosts: [] };
+  if (!unreadable) {
+    const necessary = cookies.filter((c) => c.category === 'necessary');
+    if (necessary.length) findings.push({ level: 'info', text: `${necessary.length} ${necessary.length === 1 ? 'cookie is' : 'cookies are'} strictly necessary (security, load balancing, session) and ${necessary.length === 1 ? 'needs' : 'need'} no consent: ${necessary.slice(0, 6).map((c) => c.name).join(', ')}${necessary.length > 6 ? '…' : ''}. We don’t count ${necessary.length === 1 ? 'it' : 'them'} as tracking.` });
+    const track = storage.filter((s) => s.category === 'analytics' || s.category === 'marketing');
+    if (track.length) findings.push({ level: 'warn', text: `The page’s code writes ${track.length === 1 ? 'a tracking key' : `${track.length} tracking keys`} to browser storage (${track.slice(0, 5).map((s) => `${s.kind}Storage “${s.key}”`).join(', ')}). Storage needs consent the same way cookies do.` });
+    else if (storage.length) findings.push({ level: 'info', text: `The page’s code uses browser storage (${storage.slice(0, 5).map((s) => `${s.kind}Storage “${s.key}”`).join(', ')}${storage.length > 5 ? '…' : ''}). Check what is kept there: only data the site needs to work is exempt from consent.` });
+    if (serverSide.found) findings.push({ level: 'info', text: `Server-side tagging found (${serverSide.hosts.join(', ')}). Tags run on a server, so the banner must pass the visitor’s answer to it: check that a rejected visitor’s events are not forwarded. What a server sends on its own (Meta or Google conversion APIs) can’t be seen from outside.` });
+  }
   const modeFindings: Finding[] = unreadable ? [] : [MODE_TEXT[consentMode.status](consentMode)];
   if (!unreadable && consentMode.google && consentMode.status !== 'missing') {
     if (consentMode.defaults.ad_storage === 'granted' || consentMode.defaults.analytics_storage === 'granted')
@@ -202,7 +252,7 @@ export async function runCheck(domain: string): Promise<CheckResult> {
   }
   // Only strong signals (the system's own markers, then DNS); null means "we can't tell", never a guess.
   const platform = (home ? detectPlatform(home) : null) || await dnsPlatform(domain).catch(() => null);
-  return { domain, checkedAt: now(), pages: scan.pages.length, unreadable, platform, vendors, cookies, cmp, consentMode, trackers: trackers.length, findings, modeFindings, notes };
+  return { domain, checkedAt: now(), pages: scan.pages.length, unreadable, platform, vendors, cookies, cmp, consentMode, trackers: trackers.length, storage, serverSide, findings, modeFindings, notes };
 }
 
 /** A saved result, up to 7 days old (the daily clean-up deletes older rows), never a fresh check. For shared links. */

@@ -56,6 +56,12 @@ export const VENDORS: Vendor[] = [
   { id: 'recaptcha', name: 'Google reCAPTCHA', category: 'necessary', urls: ['google.com/recaptcha', 'gstatic.com/recaptcha', 'recaptcha.net'], cookies: [['_GRECAPTCHA', 'Spam protection', '6 months']] },
   { id: 'turnstile', name: 'Cloudflare Turnstile', category: 'necessary', urls: ['challenges.cloudflare.com'], cookies: [] },
   { id: 'cloudflare', name: 'Cloudflare', category: 'necessary', urls: [], cookies: [['__cf_bm', 'Bot protection', '30 minutes'], ['cf_clearance', 'Bot protection', '1 year'], ['__cflb', 'Load balancing', 'Session'], ['_cfuvid', 'Rate limiting', 'Session']] },
+  { id: 'awslb', name: 'AWS load balancer', category: 'necessary', urls: [], cookies: [['AWSALB', 'Load balancing', '7 days'], ['AWSALBCORS', 'Load balancing', '7 days'], ['AWSALBTG', 'Load balancing', '7 days'], ['AWSALBTGCORS', 'Load balancing', '7 days'], ['AWSELB', 'Load balancing', 'Session'], ['AWSELBCORS', 'Load balancing', 'Session']] },
+  { id: 'imperva', name: 'Imperva firewall', category: 'necessary', urls: [], cookies: [['incap_ses_*', 'Firewall session', 'Session'], ['visid_incap_*', 'Firewall visitor check', '1 year'], ['nlbi_*', 'Load balancing', 'Session'], ['reese84', 'Bot protection', '1 day']] },
+  { id: 'akamai', name: 'Akamai bot protection', category: 'necessary', urls: [], cookies: [['ak_bmsc', 'Bot protection', '2 hours'], ['bm_sz', 'Bot protection', '4 hours'], ['bm_sv', 'Bot protection', '2 hours'], ['bm_mi', 'Bot protection', '1 hour'], ['_abck', 'Bot protection', '1 year']] },
+  { id: 'f5', name: 'F5 load balancer', category: 'necessary', urls: [], cookies: [['BIGipServer*', 'Load balancing', 'Session'], ['TS01*', 'Firewall session', 'Session']] },
+  { id: 'datadome', name: 'DataDome', category: 'necessary', urls: ['js.datadome.co', 'api-js.datadome.co'], cookies: [['datadome', 'Bot protection', '1 year']] },
+  { id: 'lbmisc', name: 'Load balancer', category: 'necessary', urls: [], cookies: [['SERVERID', 'Load balancing', 'Session'], ['SERVERID*', 'Load balancing', 'Session'], ['SRVID', 'Load balancing', 'Session'], ['ARRAffinity', 'Load balancing (Azure)', 'Session'], ['ARRAffinitySameSite', 'Load balancing (Azure)', 'Session'], ['sucuri_cloudproxy_*', 'Firewall check', '1 day']] },
   { id: 'cfwa', name: 'Cloudflare Web Analytics', category: 'necessary', urls: ['static.cloudflareinsights.com'], cookies: [], note: 'Cookieless.' },
   { id: 'stripe', name: 'Stripe', category: 'necessary', urls: ['js.stripe.com'], cookies: [['__stripe_mid', 'Fraud prevention', '1 year'], ['__stripe_sid', 'Fraud prevention', '30 minutes']] },
   { id: 'paypal', name: 'PayPal', category: 'necessary', urls: ['paypal.com/sdk', 'paypalobjects.com'], cookies: [] },
@@ -99,5 +105,39 @@ export function cookiePattern(name: string): string | null {
 }
 
 export const isValidCookieName = (n: unknown): n is string => typeof n === 'string' && /^[\x21-\x7E]{1,80}$/.test(n) && !/[;,=\s"]/.test(n);
+
+/** Keys that known services keep in localStorage or sessionStorage (* = any characters). Cookie names are also tried. */
+const STORAGE: [string, string, Category, string][] = [
+  ['_hj*', 'Hotjar', 'analytics', 'Records how visitors use the site'],
+  ['ajs_*', 'Segment', 'analytics', 'Identifies visitors'],
+  ['mp_*', 'Mixpanel', 'analytics', 'Tracks product usage'],
+  ['amplitude_*', 'Amplitude', 'analytics', 'Tracks product usage'],
+  ['AMP_*', 'Amplitude', 'analytics', 'Tracks product usage'],
+  ['ph_*', 'PostHog', 'analytics', 'Tracks product usage'],
+  ['_gcl_*', 'Google Ads', 'marketing', 'Measures ad clicks'],
+  ['_ga*', 'Google Analytics', 'analytics', 'Recognises returning visitors'],
+  ['_fbp', 'Meta Pixel', 'marketing', 'Measures Meta ads'],
+  ['_fbc', 'Meta Pixel', 'marketing', 'Measures Meta ads'],
+  ['fbssls*', 'Meta Pixel', 'marketing', 'Measures Meta ads'],
+  ['_clck', 'Microsoft Clarity', 'analytics', 'Records how visitors use the site'],
+  ['_clsk', 'Microsoft Clarity', 'analytics', 'Records how visitors use the site'],
+  ['_tt*', 'TikTok Pixel', 'marketing', 'Measures TikTok ads'],
+  ['_pin*', 'Pinterest Tag', 'marketing', 'Measures Pinterest ads'],
+  ['__hs*', 'HubSpot', 'marketing', 'Tracks visitors'],
+  ['optimizely*', 'Optimizely', 'analytics', 'A/B tests'],
+  ['_vwo*', 'VWO', 'analytics', 'A/B tests'],
+  ['fs_*', 'FullStory', 'analytics', 'Records sessions'],
+  ['__ar_v4', 'Adroll', 'marketing', 'Retargeting ads'],
+  ['_uetsid', 'Microsoft Advertising', 'marketing', 'Measures ads'],
+  ['_uetvid', 'Microsoft Advertising', 'marketing', 'Measures ads'],
+  ['li_*', 'LinkedIn Insight Tag', 'marketing', 'Measures LinkedIn ads'],
+];
+
+/** What a localStorage / sessionStorage key belongs to, when we know it. */
+export function classifyStorage(key: string): { category: Category | 'unknown'; vendor?: string; purpose?: string } {
+  for (const [pat, vendor, category, purpose] of STORAGE) if (globToRe(pat).test(key)) return { category, vendor, purpose };
+  const c = classifyCookie(key);
+  return c.category === 'unknown' ? { category: 'unknown' } : { category: c.category, vendor: c.vendor, purpose: c.purpose };
+}
 
 export const HOLD_LIST: [Category, string[]][] = VENDORS.filter((v) => v.hold?.length && (v.category === 'analytics' || v.category === 'marketing')).map((v) => [v.category, v.hold!]);
