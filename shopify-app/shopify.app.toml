@@ -3,7 +3,7 @@
 client_id = "PASTE_CLIENT_ID"
 name = "Gladnod"
 handle = "gladnod"
-application_url = "https://gladnod.mrcru96.workers.dev/shopify"
+application_url = "https://gladnod.cc/shopify"
 embedded = true
 
 [build]
@@ -15,18 +15,18 @@ include_config_on_deploy = true
 scopes = ""
 
 [auth]
-redirect_urls = ["https://gladnod.mrcru96.workers.dev/shopify"]
+redirect_urls = ["https://gladnod.cc/shopify"]
 
 [webhooks]
 api_version = "2026-10"
 
   [[webhooks.subscriptions]]
   topics = ["app/uninstalled", "app_subscriptions/update"]
-  uri = "https://gladnod.mrcru96.workers.dev/shopify/webhooks"
+  uri = "https://gladnod.cc/shopify/webhooks"
 
   [[webhooks.subscriptions]]
   compliance_topics = ["customers/data_request", "customers/redact", "shop/redact"]
-  uri = "https://gladnod.mrcru96.workers.dev/shopify/webhooks"
+  uri = "https://gladnod.cc/shopify/webhooks"
 
 [pos]
 embedded = false
