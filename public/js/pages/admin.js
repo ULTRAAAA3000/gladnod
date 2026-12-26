@@ -115,6 +115,8 @@ async function load() {
   $('#a-users').textContent = num(d.users.n);
   $('#a-new').textContent = num(d.users.new30);
   $('#a-sites').textContent = num(d.sites.n);
+  $('#a-gift').textContent = num(d.gift.total);
+  $('#a-gift-d').textContent = d.gift.open ? 'open until 3 Jan' : 'closed';
   $('#a-live').textContent = `${num(d.sites.live)} live this week${d.beta ? `, beta cap ${num(d.beta.maxSites)}` : ''}`;
   $('#a-consents').textContent = num(d.consents.n);
   const mrr = d.plans.reduce((s, p) => s + (p.plan === 'site' ? 2 * p.quota : p.plan === 'agency' ? 19 * p.n : 0), 0);
@@ -150,6 +152,7 @@ async function load() {
         return h('span', { class: 'quota-edit' }, `${u.sites} of `, inp, save);
       })()),
       h('td', {}, srcName(u.signup_src)), h('td', {}, fmtDate(u.created_at)), h('td', {}, relTime(u.last_login_at)),
+      h('td', {}, giftCell(u, d.gift.open)),
       h('td', {}, h('button', { type: 'button', class: `btn btn-small ${u.disabled ? '' : 'btn-danger'}`, onclick: async () => {
         try { await api(`/api/admin/users/${u.id}/disabled`, { method: 'POST', body: { disabled: !u.disabled } }); toast(u.disabled ? 'Enabled.' : 'Disabled.'); load(); }
         catch (e) { toast(e.message); }
@@ -168,6 +171,25 @@ async function load() {
   for (const s of d.top) top.append(h('tr', {}, h('td', {}, s.domain), h('td', {}, s.email), h('td', {}, viaName(s.via)), h('td', {}, num(s.n)), h('td', {}, relTime(s.last_seen_at))));
 }
 load().catch((e) => toast(e.message));
+
+/** New Year gift cell: received (site), waiting (why) or blocked (why); buttons to check now or grant anyway. */
+function giftCell(u, open) {
+  const g = u.gift || { state: 'none' };
+  const run = (force) => async () => {
+    if (force && !confirm(`Give ${u.email} the gift even though: ${g.why}?`)) return;
+    try {
+      const r = await api(`/api/admin/users/${u.id}/gift`, { method: 'POST', body: { force } });
+      toast(r.site ? `Gift given: ${r.site}.` : r.passed ? 'Check passed, but the gift is blocked (see the reason).' : 'Install check did not pass yet.'); load();
+    } catch (e) { toast(e.message); }
+  };
+  if (g.state === 'received') return h('span', { class: 'chip ok' }, `Received: ${g.site}`);
+  const box = h('span', {}, h('span', { class: `chip ${g.state === 'blocked' ? 'bad' : 'warn'}` }, g.state === 'blocked' ? 'Not eligible' : 'Not yet'), ' ', h('span', { class: 'small muted' }, g.why || ''));
+  if (open && g.state !== 'none' && g.why !== 'no site yet') {
+    box.append(' ', h('button', { type: 'button', class: 'btn btn-small', onclick: run(false) }, 'Check now'));
+    if (g.state === 'blocked') box.append(' ', h('button', { type: 'button', class: 'btn btn-small', onclick: run(true) }, 'Give anyway'));
+  }
+  return box;
+}
 
 function syncPicks() {
   const n = document.querySelectorAll('.user-pick:checked').length;

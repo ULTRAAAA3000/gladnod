@@ -439,6 +439,7 @@ export function adminPage(env: Env, user: SessionUser) {
   <div class="stat"><span class="n" id="a-sites">0</span><span class="l">Sites (<span id="a-live">0 live this week</span>)</span></div>
   <div class="stat"><span class="n" id="a-consents">0</span><span class="l">Answers, 30 days</span></div>
   <div class="stat"><span class="n" id="a-mrr">€0</span><span class="l">Monthly revenue (est.)</span></div>
+  <div class="stat"><span class="n" id="a-gift">0</span><span class="l">New Year gifts given (<span id="a-gift-d"></span>)</span></div>
 </div>
 <section class="panel" id="mail"><h2>Emails</h2>
   <p class="sub">Every email Gladnod tried to send in the last <span id="mail-keep">30</span> days: codes, welcome, password resets, weekly summaries, setup tips and alerts. Only who it was for, what kind, and what happened to it. No subjects, texts, codes or links are kept, and addresses are shown masked. “Delivered”, “Bounced” and “Complained” come from Resend’s webhook.</p>
@@ -506,7 +507,7 @@ export function adminPage(env: Env, user: SessionUser) {
     <input id="users-confirm" type="text" autocomplete="off" spellcheck="false" placeholder="Type DELETE" aria-label="Type DELETE to confirm" disabled>
     <button class="btn btn-danger btn-small" type="button" id="users-remove" disabled>Delete selected accounts</button>
   </div>
-  <div class="table-wrap"><table class="data admin-users"><thead><tr><th><input type="checkbox" id="users-all" aria-label="Select all accounts"></th><th>Email</th><th>Name</th><th>Plan (beta = free)</th><th>Sites (limit)</th><th>Source</th><th>Joined</th><th>Last sign-in</th><th>Status</th><th>Delete</th></tr></thead><tbody id="users"></tbody></table></div>
+  <div class="table-wrap"><table class="data admin-users"><thead><tr><th><input type="checkbox" id="users-all" aria-label="Select all accounts"></th><th>Email</th><th>Name</th><th>Plan (beta = free)</th><th>Sites (limit)</th><th>Source</th><th>Joined</th><th>Last sign-in</th><th>New Year gift</th><th>Status</th><th>Delete</th></tr></thead><tbody id="users"></tbody></table></div>
 </section>
 <section class="panel"><h2>Busiest sites, 30 days</h2>
   <div class="table-wrap"><table class="data"><thead><tr><th>Domain</th><th>Owner</th><th>Integration</th><th>Answers</th><th>Last seen</th></tr></thead><tbody id="top"></tbody></table></div>

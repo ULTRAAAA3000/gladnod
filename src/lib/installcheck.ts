@@ -305,15 +305,17 @@ export const realDomain = (d: string) => !NOT_REAL.test(d);
  * One per account and per domain (unique indexes), only for a confirmed, active account and a real domain.
  * Returns true when this call set the flag.
  */
-export async function grantGift(env: Env, siteId: string): Promise<boolean> {
+export async function grantGift(env: Env, siteId: string, force = false): Promise<boolean> {
   if (!giftOpen()) return false;
   const row = await env.DB.prepare(`SELECT s.domain, s.via, s.gift_free, s.user_id, u.email_verified, u.signup_net, u.signup_flag FROM sites s JOIN users u ON u.id = s.user_id WHERE s.id = ? AND u.disabled = 0`)
     .bind(siteId).first<{ domain: string; via: string | null; gift_free: number; user_id: string; email_verified: number; signup_net: string | null; signup_flag: string | null }>();
   if (!row || row.gift_free || row.via === 'demo' || !realDomain(row.domain)) return false;
   if (mailReady(env) && !row.email_verified) return false;
+  if (!force) {
   // Scripted or anonymised sign-ups (hosting, VPN, Tor networks) don't get the gift; one gift per sign-up network.
   if (row.signup_flag) return false;
   if (row.signup_net && await env.DB.prepare('SELECT 1 FROM users u JOIN sites g ON g.user_id = u.id AND g.gift_free = 1 WHERE u.signup_net = ? AND u.id != ?').bind(row.signup_net, row.user_id).first()) return false;
+  }
   try {
     const res = await env.DB.prepare(`UPDATE sites SET gift_free = 1, gift_at = ?2 WHERE id = ?1 AND gift_free = 0
       AND NOT EXISTS (SELECT 1 FROM sites o WHERE o.user_id = sites.user_id AND o.gift_free = 1)`).bind(siteId, now()).run();
