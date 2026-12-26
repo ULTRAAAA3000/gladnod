@@ -169,7 +169,7 @@ ${g.body}
 
 const guideFaq = (name: string): [string, H][] => [
   [`Does a ${name} site need a cookie banner?`, html`<p>If it uses analytics, advertising pixels, embedded videos or chat widgets and has visitors from the EU, the UK or Switzerland, yes. Check yours with the free <a href="/scanner">cookie scanner</a>.</p>`],
-  [`Does Gladnod slow down a ${name} site?`, html`<p>The banner script is about 21 KB compressed, served from Cloudflare’s cache, and draws itself in a shadow DOM so it doesn’t touch your styles.</p>`],
+  [`Does Gladnod slow down a ${name} site?`, html`<p>The banner script is about 23 KB compressed, served from Cloudflare’s cache, and draws itself in a shadow DOM so it doesn’t touch your styles.</p>`],
   [`Is Gladnod free on ${name}?`, html`<p>Free during the public beta. After it, one site stays free, and more sites have a flat price per site with no pageview limits.</p>`],
 ];
 

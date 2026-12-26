@@ -119,7 +119,7 @@ const FEATURE_GROUPS: { id: string; tab: string; title: string; intro: string; i
     id: 'speed', tab: 'Speed', title: 'Light on your site, light on our servers', intro: 'Why we can charge a flat price per site.',
     items: [
       ['Served from Cloudflare’s network', 'Your banner script is cached close to your visitors. A page view doesn’t wait for our database.'],
-      ['One small script', 'About 21 KB compressed, loaded once and cached.'],
+      ['One small script', 'About 23 KB compressed, loaded once and cached.'],
       ['Works with strict security policies', 'Sites with a Content Security Policy only need to allow one host. Trusted Types sites work too.'],
     ],
   },
