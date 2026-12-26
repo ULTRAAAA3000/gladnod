@@ -36,7 +36,7 @@ export const CMPS: { id: string; name: string; marks: string[]; gcm: boolean }[]
   { id: 'consentmanager', name: 'consentmanager', marks: ['consentmanager.net', 'cmp.consentmanager'], gcm: true },
   { id: 'borlabs', name: 'Borlabs Cookie', marks: ['borlabs-cookie', 'BorlabsCookie'], gcm: true },
   { id: 'realcookie', name: 'Real Cookie Banner', marks: ['real-cookie-banner'], gcm: true },
-  { id: 'consentmo', name: 'Consentmo', marks: ['consentmo', 'gdpr-legal-cookie'], gcm: true },
+  { id: 'consentmo', name: 'Consentmo', marks: ['consentmo.com', 'gdprcdn.b-cdn.net', 'gdpr-legal-cookie'], gcm: true },
   { id: 'pandectes', name: 'Pandectes', marks: ['pandectes'], gcm: true },
   { id: 'klaro', name: 'Klaro', marks: ['klaro.js', 'klaro.min.js', 'klaroConfig'], gcm: false },
   { id: 'cookienotice', name: 'Cookie Notice', marks: ['cookie-notice-front', 'cn-notice-text'], gcm: false },
