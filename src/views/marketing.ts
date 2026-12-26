@@ -2,7 +2,7 @@ import { platformLinks } from './guides';
 import { html, raw } from 'hono/html';
 import type { Env, SessionUser } from '../env';
 import { botTraps, face, page, siteFooter, siteHeader, type H } from './layout';
-import { BETA, FOUNDING_SEATS, billingOn, giftOpen } from '../lib/plans';
+import { BETA, FOUNDING_SEATS, billingOn } from '../lib/plans';
 import { VENDORS } from '../lib/vendors';
 import { LEGAL } from '../legal/config';
 import { CONTENT_UPDATED, article, breadcrumbs, faqPage, organization, softwareApp, website } from '../lib/seo';
@@ -151,7 +151,6 @@ export function landing(env: Env, user: SessionUser | null) {
     body: html`
 <div class="hero">
   ${siteHeader(env, user)}
-  ${giftOpen() ? giftStrip() : ''}
   <main id="main" class="wrap hero-grid">
     <div>
       <h1>The cookie banner that takes no for an answer.</h1>
@@ -457,19 +456,3 @@ export function notFound(env: Env) {
 }
 
 export { botTraps };
-
-
-/* ---------- New Year gift (one free site, forever) ---------- */
-
-export const GIFT_TERMS: string[] = [
-  'Create an account and put the banner on your first real site. The install check in your dashboard has to pass by 3 January 2027, 23:59 Kyiv time (21:59 UTC).',
-  'That one site then stays on the paid per-site plan (no “Consent by Gladnod” link, 12-month consent log, no answer limit) for free, forever. It is saved on the site itself, so it stays when paid plans start.',
-  'One gift per account and per person. Only the site that passed the check; every other site is at the normal price.',
-  'The gift site doesn’t count against your site limit and can’t be combined with Founding 100 on the same site.',
-  'It needs a confirmed email and a real, public domain (not localhost or a test address). Accounts created through hosting, VPN or Tor networks, or from a network that already claimed a gift, don’t get it. We keep only a keyed hash of the sign-up network for this, and delete it two weeks after the gift ends.',
-  'If a site is deleted, the gift ends with it. We can withdraw a gift that was obtained by misuse, such as fake accounts or sites that aren’t yours.',
-];
-
-export const giftStrip = () => html`<aside class="gift-strip" aria-label="New Year gift"><div class="wrap">
-  <p><b>New Year gift:</b> put the banner on your first site by 3 January and that site is free forever, with the paid plan. <a href="/gift">Terms</a></p>
-</div></aside>`;

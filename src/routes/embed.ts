@@ -4,7 +4,7 @@ import type { AppEnv, Env } from '../env';
 import { limited } from '../lib/security';
 import { classifyCookie, isValidCookieName } from '../lib/vendors';
 import { LANGS, scriptCacheKey, scriptsBucket, coreVersion, publishSite } from '../lib/banner';
-import { limitsFor, sitePlan } from '../lib/plans';
+import { limitsFor } from '../lib/plans';
 import { DAY, dayKey, hostMatches, now } from '../lib/util';
 import { selfBannerScript } from '../lib/selfbanner';
 import { policyEmbed } from '../lib/policy';
@@ -162,7 +162,7 @@ async function saveConsent(c: Context<AppEnv>, raw: string): Promise<Response> {
   if (typeof b?.k !== 'string' || !/^[a-z2-9]{6,16}$/.test(b.k)) return c.body(null, 400);
   if (typeof b.id !== 'string' || !/^[A-Za-z0-9_-]{16,40}$/.test(b.id)) return c.body(null, 400);
 
-  const site = await c.env.DB.prepare(`SELECT s.id, s.domain, s.extra_domains, s.revision, s.last_seen_at, s.via, s.platform, s.gift_free, u.plan FROM sites s JOIN users u ON u.id = s.user_id
+  const site = await c.env.DB.prepare(`SELECT s.id, s.domain, s.extra_domains, s.revision, s.last_seen_at, s.via, s.platform, u.plan FROM sites s JOIN users u ON u.id = s.user_id
     WHERE s.key = ? AND u.disabled = 0`).bind(b.k).first<any>();
   if (!site) return c.body(null, 404);
 
@@ -237,7 +237,7 @@ async function saveConsent(c: Context<AppEnv>, raw: string): Promise<Response> {
   }
 
   // Free plan: full records up to a monthly cap, daily counts always.
-  const cap = limitsFor(c.env, sitePlan(site.plan, site.gift_free)).monthlyLog;
+  const cap = limitsFor(c.env, site.plan).monthlyLog;
   let logIt = !siteFlooded;
   if (logIt && Number.isFinite(cap)) {
     const month = await db.prepare('SELECT COALESCE(SUM(accept_all + reject_all + custom), 0) AS n FROM consent_daily WHERE site_id = ? AND day >= ?')

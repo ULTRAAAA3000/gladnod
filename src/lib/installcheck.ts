@@ -1,6 +1,4 @@
 import type { Env } from '../env';
-import { audit } from './security';
-import { giftOpen } from './plans';
 import { BROWSER_UA, blockerName, fetchPage, isBlockPage } from './scanner';
 import { scriptBase, scriptsBucket } from './banner';
 import { hostMatches, now } from './util';
@@ -293,38 +291,6 @@ export async function saveCheck(env: Env, siteId: string, r: CheckResult) {
   // check_ok stays NULL when we could not see the page, so health does not call the banner broken.
   await env.DB.prepare('UPDATE sites SET check_at = ?, check_ok = ?, check_result = ?, detected_pf = COALESCE(?, detected_pf) WHERE id = ?')
     .bind(r.at, r.ok ? 1 : r.unsure ? null : 0, brief, r.platform || null, siteId).run();
-  if (r.ok) await grantGift(env, siteId).catch((e) => console.error('gift', e?.message));
-}
-
-/** Domains that are not a real customer site (tests, placeholders, raw addresses). */
-const NOT_REAL = /(^|\.)(localhost|local|test|example|invalid|internal|lan)$|^(example|test)\.(com|org|net)$|^\d{1,3}(\.\d{1,3}){3}$|^[^.]+$/i;
-export const realDomain = (d: string) => !NOT_REAL.test(d);
-
-/**
- * New Year gift: the first install check that passes before the deadline makes the site free (paid per-site plan) forever.
- * One per account and per domain (unique indexes), only for a confirmed, active account and a real domain.
- * Returns true when this call set the flag.
- */
-export async function grantGift(env: Env, siteId: string): Promise<boolean> {
-  if (!giftOpen()) return false;
-  const row = await env.DB.prepare(`SELECT s.domain, s.via, s.gift_free, s.user_id, u.email_verified, u.signup_net, u.signup_flag FROM sites s JOIN users u ON u.id = s.user_id WHERE s.id = ? AND u.disabled = 0`)
-    .bind(siteId).first<{ domain: string; via: string | null; gift_free: number; user_id: string; email_verified: number; signup_net: string | null; signup_flag: string | null }>();
-  if (!row || row.gift_free || row.via === 'demo' || !realDomain(row.domain)) return false;
-  if (mailReady(env) && !row.email_verified) return false;
-  // Scripted or anonymised sign-ups (hosting, VPN, Tor networks) don't get the gift; one gift per sign-up network.
-  if (row.signup_flag) return false;
-  if (row.signup_net && await env.DB.prepare('SELECT 1 FROM users u JOIN sites g ON g.user_id = u.id AND g.gift_free = 1 WHERE u.signup_net = ? AND u.id != ?').bind(row.signup_net, row.user_id).first()) return false;
-  try {
-    const res = await env.DB.prepare(`UPDATE sites SET gift_free = 1, gift_at = ?2 WHERE id = ?1 AND gift_free = 0
-      AND NOT EXISTS (SELECT 1 FROM sites o WHERE o.user_id = sites.user_id AND o.gift_free = 1)`).bind(siteId, now()).run();
-    if (!res.meta.changes) return false;
-  } catch { return false; } // the domain already has a gift on another account
-  const s = await env.DB.prepare('SELECT user_id, domain FROM sites WHERE id = ?').bind(siteId).first<{ user_id: string; domain: string }>();
-  if (s) {
-    await audit(env, s.user_id, 'site.gift', s.domain);
-    await addNotice(env, { userId: s.user_id, siteId, kind: 'gift', ref: `gift:${siteId}`, title: `${s.domain} is free forever`, body: 'The New Year gift is yours: this site keeps the paid per-site plan at no cost, even after billing starts.', href: `/app/sites/${siteId}` }).catch(() => {});
-  }
-  return true;
 }
 
 /**
@@ -374,25 +340,4 @@ export async function brokenMail(env: Env, s: { id: string; uid: string; name?: 
     smallLink: { url: await unsubscribeUrl(env, 'alerts', s.uid), label: 'Turn off alert emails' },
   });
   return { ...mail, headers: await unsubscribeHeaders(env, 'alerts', s.uid) };
-}
-
-/**
- * Daily, until the New Year gift ends: sites whose check passed before the gift existed get it now,
- * and silent-but-answering sites without a recent check are tested, so nobody who qualifies is missed.
- */
-export async function giftSweep(env: Env, max = 15) {
-  if (!giftOpen()) return 0;
-  const t = now();
-  const passed = await env.DB.prepare(`SELECT s.id FROM sites s WHERE s.gift_free = 0 AND s.check_ok = 1
-    AND NOT EXISTS (SELECT 1 FROM sites g WHERE g.user_id = s.user_id AND g.gift_free = 1) ORDER BY s.created_at LIMIT 200`).all<{ id: string }>();
-  let n = 0;
-  for (const r of passed.results) if (await grantGift(env, r.id)) n++;
-  const todo = await env.DB.prepare(`SELECT s.id, s.key, s.name, s.domain, s.last_seen_at, s.via, s.platform, s.detected_pf, s.check_ok FROM sites s
-    WHERE s.gift_free = 0 AND s.last_seen_at IS NOT NULL AND (s.check_ok IS NULL OR s.check_ok = 0) AND (s.check_at IS NULL OR s.check_at < ?)
-    AND NOT EXISTS (SELECT 1 FROM sites g WHERE g.user_id = s.user_id AND g.gift_free = 1) ORDER BY COALESCE(s.check_at, 0) LIMIT ?`).bind(t - 20 * 3600_000, max).all<any>();
-  for (const s of todo.results) {
-    if (now() - t > QUIET_BUDGET_MS) break;
-    try { const r = await checkInstall(env, s); await saveCheck(env, s.id, r); if (r.ok) n++; } catch (e: any) { console.error('gift check', s.domain, e?.message); }
-  }
-  return n;
 }

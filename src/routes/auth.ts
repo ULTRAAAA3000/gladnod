@@ -1,5 +1,4 @@
 import { betaMaxUsers, billingOn } from '../lib/plans';
-import { netFlag, netHash } from '../lib/abuse';
 import { Hono } from 'hono';
 import type { AppEnv, Env } from '../env';
 import { DAY, EMAIL_RE, b64url, clampStr, hashPassword, hmac, now, randomId, sha256, verifyPassword } from '../lib/util';
@@ -119,8 +118,8 @@ auth.post('/signup', strict, async (c) => {
   const src = typeof b.src === 'string' ? b.src.toLowerCase().replace(/[^a-z0-9._:-]/g, '').slice(0, 60) || null : null;
   // Emails beyond the sign-in code and password reset only go to people who ticked the box.
   const mailOk = b.notify === true ? 1 : 0;
-  await c.env.DB.prepare('INSERT INTO users (id, email, name, pw_hash, pw_salt, signup_src, weekly_email, notify_alerts, notify_tips, created_at, signup_net, signup_flag) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(id, email, name, await hashPassword(b.password, salt, c.env.PEPPER), salt, src, mailOk, mailOk, mailOk, now(), await netHash(c), netFlag(c)).run();
+  await c.env.DB.prepare('INSERT INTO users (id, email, name, pw_hash, pw_salt, signup_src, weekly_email, notify_alerts, notify_tips, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(id, email, name, await hashPassword(b.password, salt, c.env.PEPPER), salt, src, mailOk, mailOk, mailOk, now()).run();
   await audit(c.env, id, 'user.signup');
   await createSession(c, id);
   c.executionCtx.waitUntil(sendVerifyCode(c.env, id, email, name));
