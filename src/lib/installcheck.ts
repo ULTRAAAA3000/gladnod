@@ -2,7 +2,7 @@ import type { Env } from '../env';
 import { audit } from './security';
 import { giftOpen } from './plans';
 import { BROWSER_UA, blockerName, fetchPage, isBlockPage } from './scanner';
-import { publishSite, scriptBase, scriptsBucket, type SiteRow } from './banner';
+import { scriptBase, scriptsBucket } from './banner';
 import { hostMatches, now } from './util';
 import { build, greetName, mailReady, sendMail } from './mail';
 import { addNotice, unsubscribeHeaders, unsubscribeUrl } from './notify';
@@ -321,8 +321,6 @@ export async function grantGift(env: Env, siteId: string, force = false): Promis
       AND NOT EXISTS (SELECT 1 FROM sites o WHERE o.user_id = sites.user_id AND o.gift_free = 1)`).bind(siteId, now()).run();
     if (!res.meta.changes) return false;
   } catch { return false; } // the domain already has a gift on another account
-  // The script carries the "Consent by Gladnod" link setting: publish again so the link goes away at once.
-  await republishGift(env, siteId);
   const s = await env.DB.prepare('SELECT user_id, domain FROM sites WHERE id = ?').bind(siteId).first<{ user_id: string; domain: string }>();
   if (s) {
     await audit(env, s.user_id, 'site.gift', s.domain);
@@ -380,27 +378,11 @@ export async function brokenMail(env: Env, s: { id: string; uid: string; name?: 
   return { ...mail, headers: await unsubscribeHeaders(env, 'alerts', s.uid) };
 }
 
-/** Gifted sites whose script is older than the gift: publish again (the link setting is inside the script). */
-export async function republishStaleGifts(env: Env) {
-  const stale = await env.DB.prepare('SELECT id FROM sites WHERE gift_free = 1 AND (published_at IS NULL OR published_at < gift_at) LIMIT 25').all<{ id: string }>();
-  for (const r of stale.results) await republishGift(env, r.id);
-  return stale.results.length;
-}
-
-async function republishGift(env: Env, siteId: string) {
-  try {
-    const row = await env.DB.prepare('SELECT id, key, user_id, config, revision, domain FROM sites WHERE id = ?').bind(siteId).first<SiteRow>();
-    if (row) await publishSite(env, row);
-  } catch (e: any) { console.error('gift republish', siteId, e?.message); }
-}
-
 /**
  * Daily, until the New Year gift ends: sites whose check passed before the gift existed get it now,
  * and silent-but-answering sites without a recent check are tested, so nobody who qualifies is missed.
  */
 export async function giftSweep(env: Env, max = 15) {
-  // Gifted sites whose script was published before the gift was given still carry the link: publish them again.
-  await republishStaleGifts(env);
   if (!giftOpen()) return 0;
   const t = now();
   const passed = await env.DB.prepare(`SELECT s.id FROM sites s WHERE s.gift_free = 0 AND s.check_ok = 1
