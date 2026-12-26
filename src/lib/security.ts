@@ -154,6 +154,8 @@ export async function createSession(c: Context<AppEnv>, userId: string) {
   const t = now();
   await c.env.DB.prepare('INSERT INTO sessions (id_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
     .bind(await sha256(token), userId, t, t + SESSION_TTL).run();
+  // Every way in (password, email code, sign-up) counts as a sign-in.
+  await c.env.DB.prepare('UPDATE users SET last_login_at = ? WHERE id = ?').bind(t, userId).run();
   setCookie(c, cookieName(c.env), token, { httpOnly: true, secure: isHttps(c.env), sameSite: 'Strict', path: '/', maxAge: SESSION_TTL / 1000 });
 }
 
