@@ -8,7 +8,7 @@ import { domainProven, policyEmbedSnippet, policyUrl, validPolicyEmail, verifyMe
 import { audit, rateLimit, requireUser } from '../lib/security';
 import { type Need, type Role, ID_RE, accessibleSites, allows, roleIn, siteAccess } from '../lib/access';
 import { mailReady } from '../lib/mail';
-import { FOUNDING_SEATS, betaMaxSites, billingOn, limitsFor, planOf, siteQuota, sitePlan, giftOpen, GIFT_DEADLINE } from '../lib/plans';
+import { FOUNDING_SEATS, betaMaxSites, billingOn, limitsFor, planOf, siteQuota } from '../lib/plans';
 import { isValidCookieName } from '../lib/vendors';
 import { DAY, clampStr, dayKey, normalizeDomain, now, publicKey, randomId } from '../lib/util';
 import { deleteSiteFiles } from './auth';
@@ -36,8 +36,7 @@ sites.get('/', async (c) => {
     const r = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM users WHERE created_at <= (SELECT created_at FROM users WHERE id = ?)').bind(u.id).first<{ n: number }>();
     founder = r?.n ?? null;
   }
-  const own = rows.filter((r) => r.user_id === u.id && !r.gift_free).length;
-  const giftSite = rows.find((r) => r.user_id === u.id && r.gift_free);
+  const own = rows.filter((r) => r.user_id === u.id).length;
   const names = new Map(reach.workspaces.map((w) => [w.owner_id, w.brand_name || w.owner_name]));
   const connections = connectionSummary(rows.filter((r) => reach.role.get(r.id) !== 'client'), now());
   return c.json({
@@ -54,7 +53,6 @@ sites.get('/', async (c) => {
     }),
     overview,
     own,
-    gift: { open: giftOpen(), deadline: GIFT_DEADLINE, site: giftSite ? giftSite.domain : null },
     quota: siteQuota(c.env, u), plan: planOf(u.plan), beta: !billingOn(c.env), founder, foundingSeats: FOUNDING_SEATS,
     workspaces: reach.workspaces.map((w) => ({ id: w.owner_id, name: w.brand_name || w.owner_name, role: w.role })),
   });
@@ -74,7 +72,7 @@ sites.post('/', async (c) => {
   }
   const domain = normalizeDomain(b.domain);
   if (!domain) return c.json({ error: 'Enter a domain like shop.com.', fields: { domain: 'Enter a domain like shop.com.' } }, 400);
-  const count = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM sites WHERE user_id = ? AND gift_free = 0').bind(u.id).first<{ n: number }>();
+  const count = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM sites WHERE user_id = ?').bind(u.id).first<{ n: number }>();
   if (mailReady(c.env) && !u.email_verified)
     return c.json({ error: u === me ? 'Confirm your email first. We sent you a code.' : 'The account owner has to confirm their email first.', code: 'verify' }, 403);
   const quota = siteQuota(c.env, u);
@@ -97,7 +95,7 @@ sites.post('/', async (c) => {
   const betaCap = billingOn(c.env) ? Number.MAX_SAFE_INTEGER : betaMaxSites(c.env);
   const ins = await c.env.DB.prepare(`INSERT INTO sites (id, user_id, key, domain, name, config, created_at, detected_pf, client)
     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
-    WHERE (SELECT COUNT(*) FROM sites WHERE user_id = ?2 AND gift_free = 0) < ?10
+    WHERE (SELECT COUNT(*) FROM sites WHERE user_id = ?2) < ?10
       AND (SELECT COUNT(*) FROM sites) < ?11
       AND NOT EXISTS (SELECT 1 FROM sites WHERE user_id = ?2 AND domain = ?4)`)
     .bind(site.id, u.id, site.key, domain, clampStr(b.name, 80) || domain, site.config, now(), pf, clampStr(b.client, 60) || null, quota, betaCap).run();
@@ -114,7 +112,7 @@ sites.get('/:id', async (c) => {
   const site = {
     id: s.id, key: s.key, name: s.name, domain: s.domain, extraDomains: JSON.parse(s.extra_domains), revision: s.revision,
     publishedAt: s.published_at, lastSeenAt: s.last_seen_at, createdAt: s.created_at,
-    logo: logoUrl(s), customLogo: Boolean(s.logo_at), platform: platformOf(s), via: s.via, client: s.client || '', role, gift: Boolean(s.gift_free),
+    logo: logoUrl(s), customLogo: Boolean(s.logo_at), platform: platformOf(s), via: s.via, client: s.client || '', role,
   };
   // Read-only clients get what the report shows, nothing about the install or the banner settings.
   if (role === 'client') return c.json({ site: { ...site, key: undefined, extraDomains: [] }, role });
@@ -125,7 +123,7 @@ sites.get('/:id', async (c) => {
     scriptUrl: scriptUrl(c.env, s.key),
     snippet: snippet(c.env, s.key),
     rejected: await c.env.FILES.get(`diag/${s.id}.json`).then((o) => (o ? o.json() : null)).catch(() => null),
-    badge: limitsFor(c.env, sitePlan(s._ownerPlan, s.gift_free)).badge,
+    badge: limitsFor(c.env, s._ownerPlan).badge,
     connection: siteConnection(s, now()),
     check: s.check_at ? { at: s.check_at, ok: s.check_ok === 1, ...JSON.parse(s.check_result || '{}') } : null,
   });
@@ -381,7 +379,7 @@ sites.get('/:id/stats', async (c) => {
   const split = await breakdown(c.env, [s.id], days);
   const tips = tipsFor(s.id, sanitizeConfig(JSON.parse(s.config)), cookieCats, { week: sum.week, devices: split.devices });
   // Usage against the plan, so owners see the limits before paid plans start.
-  const lim = limitsFor(c.env, sitePlan(s._ownerPlan, s.gift_free));
+  const lim = limitsFor(c.env, s._ownerPlan);
   const month = await c.env.DB.prepare('SELECT COALESCE(SUM(accept_all + reject_all + custom), 0) AS n FROM consent_daily WHERE site_id = ? AND day >= ?')
     .bind(s.id, dayKey(now()).slice(0, 8) + '01').first<{ n: number }>();
   const usage = { month: month?.n ?? 0, monthlyLog: Number.isFinite(lim.monthlyLog) ? lim.monthlyLog : null, retentionDays: lim.retentionDays, plan: lim.label, badge: lim.badge };
@@ -399,7 +397,7 @@ sites.get('/:id/consents', async (c) => {
     ? await c.env.DB.prepare('SELECT * FROM consents WHERE site_id = ? AND consent_id = ? ORDER BY id DESC LIMIT 50').bind(s.id, q).all<any>()
     : await c.env.DB.prepare('SELECT * FROM consents WHERE site_id = ? AND id < ? ORDER BY id DESC LIMIT 50').bind(s.id, before).all<any>();
   const archives = await c.env.DB.prepare('SELECT day, rows, bytes FROM archives WHERE site_id = ? ORDER BY day DESC LIMIT 400').bind(s.id).all<any>();
-  return c.json({ consents: rows.results.map(({ site_id, ...r }) => r), archives: archives.results, retentionDays: limitsFor(c.env, sitePlan(s._ownerPlan, s.gift_free)).retentionDays });
+  return c.json({ consents: rows.results.map(({ site_id, ...r }) => r), archives: archives.results, retentionDays: limitsFor(c.env, s._ownerPlan).retentionDays });
 });
 
 const CSV_COLS = ['created_at', 'consent_id', 'choice', 'analytics', 'marketing', 'preferences', 'gpc', 'mode', 'lang', 'revision', 'config_hash', 'url', 'country', 'browser'];

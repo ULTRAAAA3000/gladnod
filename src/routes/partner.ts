@@ -38,7 +38,7 @@ async function ensureSite(env: Env, user: Pick<PartnerUser, 'id' | 'plan' | 'sit
   const pf = await sniffPlatform(domain);
   const ins = await env.DB.prepare(`INSERT INTO sites (id, user_id, key, domain, name, config, created_at, detected_pf, via)
     SELECT ?1, ?2, ?3, ?4, ?4, ?5, ?6, ?7, ?8
-    WHERE (SELECT COUNT(*) FROM sites WHERE user_id = ?2 AND gift_free = 0) < ?9 AND (SELECT COUNT(*) FROM sites) < ?10
+    WHERE (SELECT COUNT(*) FROM sites WHERE user_id = ?2) < ?9 AND (SELECT COUNT(*) FROM sites) < ?10
       AND NOT EXISTS (SELECT 1 FROM sites WHERE user_id = ?2 AND domain = ?4)`)
     .bind(site.id, user.id, site.key, domain, JSON.stringify(DEFAULT_CONFIG), now(), pf, partner, quota, betaCap).run();
   if (!ins.meta.changes) return { error: `Your plan includes ${quota} site${quota === 1 ? '' : 's'}. Remove one in Gladnod or ask us for more.`, status: 402, code: 'quota' };

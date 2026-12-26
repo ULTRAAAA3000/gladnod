@@ -20,11 +20,10 @@ export const billingConfigured = (env: Env) => billingOn(env) && Boolean(env.PAD
 billing.get('/', requireUser, async (c) => {
   const u = c.get('user')!;
   const row = await c.env.DB.prepare('SELECT plan, plan_status, site_quota, paddle_subscription_id FROM users WHERE id = ?').bind(u.id).first<any>();
-  const used = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM sites WHERE user_id = ? AND gift_free = 0').bind(u.id).first<{ n: number }>();
+  const used = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM sites WHERE user_id = ?').bind(u.id).first<{ n: number }>();
   return c.json({
     plan: row.plan, status: row.plan_status, quota: row.site_quota, used: used?.n ?? 0, subscribed: Boolean(row.paddle_subscription_id),
     paddle: billingConfigured(c.env) ? { env: c.env.PADDLE_ENV, token: c.env.PADDLE_CLIENT_TOKEN, site: c.env.PADDLE_PRICE_SITE, agency: c.env.PADDLE_PRICE_AGENCY } : null,
-    gift: (await c.env.DB.prepare('SELECT domain FROM sites WHERE user_id = ? AND gift_free = 1').bind(u.id).first<{ domain: string }>())?.domain ?? null,
     userId: u.id, email: u.email,
   });
 });

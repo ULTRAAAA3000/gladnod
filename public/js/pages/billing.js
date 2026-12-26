@@ -34,7 +34,6 @@ qty.addEventListener('input', total);
 api('/api/billing').then((d) => {
   info = d;
   $('#plan-line').textContent = `You are on the ${PLAN[d.plan] || d.plan} plan with ${d.used} of ${d.quota} site${d.quota === 1 ? '' : 's'} in use.${d.status === 'past_due' ? ' Your last payment failed. Update your card from the Paddle receipt email.' : ''}`;
-  if (d.gift) $('#plan-line').append(` ${d.gift} is free forever (New Year gift) and not counted here.`);
   qty.value = String(Math.max(1, d.used));
   total();
   document.querySelector(`.plan[data-plan="${d.plan}"]`)?.classList.add('featured');

@@ -39,16 +39,6 @@ export function limitsFor(env: Env, plan: string): Limits {
   return p === 'free' && !billingOn(env) ? BETA : PLANS[p];
 }
 
-/**
- * New Year gift: the first site of an account whose install check passed before this moment
- * (3 Jan 2027 23:59 Kyiv = 21:59 UTC) keeps the paid per-site plan free forever. Stored per site (sites.gift_free)
- * so it survives turning BILLING on. The gift site does not count against the account's site quota.
- */
-export const GIFT_DEADLINE = Date.UTC(2027, 0, 3, 21, 59, 59);
-export const giftOpen = (t = Date.now()) => t <= GIFT_DEADLINE;
-/** Plan whose limits apply to one site: a gift site on a free account gets the per-site plan. */
-export const sitePlan = (ownerPlan: string, gift: unknown): string => (gift && planOf(ownerPlan) === 'free' ? 'site' : ownerPlan);
-
 /** Number of sites the account may have right now. */
 export const siteQuota = (env: Env, u: { plan: string; site_quota: number }) =>
   billingOn(env) ? u.site_quota : Math.max(u.site_quota, limitsFor(env, u.plan).sites);

@@ -1,8 +1,8 @@
 import type { Env } from '../env';
-import { PLANS, giftOpen, limitsFor, loadBeta } from './plans';
+import { PLANS, limitsFor, loadBeta } from './plans';
 import { DAY, dayKey, now } from './util';
 import { sendWeeklySummaries } from './weekly';
-import { checkQuietSites, giftSweep } from './installcheck';
+import { checkQuietSites } from './installcheck';
 import { sendOnboarding } from './onboarding';
 import { rescanSites } from './scans';
 import { purgeMailLog } from './maillog';
@@ -53,7 +53,7 @@ export async function applyRetention(env: Env) {
   for (const plan of Object.keys(PLANS) as (keyof typeof PLANS)[]) {
     const cutoff = dayKey(now() - limitsFor(env, plan).retentionDays * DAY);
     const old = await env.DB.prepare(`SELECT a.site_id, a.day FROM archives a JOIN sites s ON s.id = a.site_id JOIN users u ON u.id = s.user_id
-      WHERE (CASE WHEN s.gift_free = 1 AND u.plan = 'free' THEN 'site' ELSE u.plan END) = ? AND a.day < ? LIMIT 500`).bind(plan, cutoff).all<{ site_id: string; day: string }>();
+      WHERE u.plan = ? AND a.day < ? LIMIT 500`).bind(plan, cutoff).all<{ site_id: string; day: string }>();
     if (!old.results.length) continue;
     await env.FILES.delete(old.results.map((r) => `logs/${r.site_id}/${r.day}.ndjson.gz`));
     await env.DB.batch(old.results.map((r) => env.DB.prepare('DELETE FROM archives WHERE site_id = ? AND day = ?').bind(r.site_id, r.day)));
@@ -94,8 +94,6 @@ export async function dailyMaintenance(env: Env) {
   await rescanSites(env).catch((e) => console.error('rescans', e?.message));
   // Before the weekly email, so a broken banner shows up in it.
   await checkQuietSites(env).catch((e) => console.error('install checks', e?.message));
-  if (!giftOpen(now() - 14 * DAY)) await env.DB.prepare('UPDATE users SET signup_net = NULL, signup_flag = NULL WHERE signup_net IS NOT NULL OR signup_flag IS NOT NULL').run();
-  await giftSweep(env).catch((e) => console.error('gift sweep', e?.message));
   await dailySelfChecks(env).catch((e) => console.error('integration checks', e?.message));
   await sendWeeklySummaries(env).catch((e) => console.error('weekly summaries', e?.message));
   await sendOnboarding(env).catch((e) => console.error('onboarding', e?.message));

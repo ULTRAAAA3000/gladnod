@@ -31,8 +31,6 @@ ${billingOn(env)
   ? html`<p>Features marked “beta” are offered as they are, may change or end at any time and are excluded from any availability commitment.</p>`
   : html`<p>${env.APP_NAME} is in <b>public beta</b>. During the beta the service is free of charge and we collect no payment details. Beta limits (number of sites, consent records per month, how long records are kept) are shown on our <a href="/pricing">Pricing</a> page and in the dashboard. Features may change, and the beta may end. Before any paid plan applies to you, we will tell you by email at least 30 days in advance; nothing is charged unless you choose a paid plan. If you do not, your account moves to the Free plan or you can delete it. Features marked “beta” after that keep this status.</p>`}
 
-<p><b>New Year gift.</b> Until 3 January 2027, 23:59 Kyiv time, the first site of an account that passes the install check in that time keeps the paid per-site plan free of charge for as long as the site exists, also after paid plans start. One gift per account and per person; the full terms are on the <a href="/gift">gift page</a>. We may withdraw a gift obtained by misuse.</p>
-
 <h2 id="account">5. Your account</h2>
 <ul>
   <li>Give us correct information, including an email address you can read: we send security and service messages there.</li>
