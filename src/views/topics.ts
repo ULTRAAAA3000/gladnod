@@ -30,6 +30,8 @@ const cta = (env: Env, text = 'Add your first site free') => html`<div class="ct
 
 const platforms = html`<p>Step-by-step guides: <a href="/docs/wordpress">WordPress</a> · <a href="/docs/shopify">Shopify</a> · <a href="/docs/webflow">Webflow</a> · <a href="/docs/wix">Wix</a> · <a href="/docs/squarespace">Squarespace</a> · <a href="/docs/framer">Framer</a> · <a href="/docs/ghost">Ghost</a> · <a href="/docs/joomla">Joomla</a> · <a href="/docs/drupal">Drupal</a> · <a href="/docs/gtm">Google Tag Manager</a> · <a href="/docs/react">React and Next.js</a> · <a href="/docs/html">any website</a>.</p>`;
 
+const INDEX_ROWS: [string, number, number, number, number, number][] = [["Poland", 128, 51, 41, 26, 13], ["Portugal", 120, 50, 42, 31, 14], ["Greece", 124, 46, 40, 37, 10], ["Hungary", 125, 44, 36, 31, 11], ["Czechia", 125, 42, 38, 28, 11], ["Ireland", 111, 41, 23, 32, 31], ["Romania", 123, 37, 31, 29, 14], ["Slovakia", 121, 37, 31, 20, 10], ["France", 119, 35, 29, 20, 12], ["Italy", 62, 35, 27, 34, 19], ["Spain", 115, 34, 27, 30, 16], ["Belgium", 120, 33, 27, 25, 13], ["Finland", 117, 31, 25, 15, 19], ["Netherlands", 132, 30, 25, 28, 11], ["Germany", 123, 28, 18, 5, 23], ["Austria", 132, 23, 18, 9, 17], ["Sweden", 129, 19, 12, 16, 24], ["Denmark", 127, 13, 9, 17, 23]];
+
 const gladnodColumn = (env: Env): [string, string][] => [
   ['Pricing model', billingOn(env) ? 'Flat €4 (about $4.70) a month per site' : 'Free beta, then a flat price per site'],
   ['Pageview or page limits', 'None'],
@@ -99,6 +101,20 @@ const RIVALS: Rival[] = [
     strengths: 'A free plan, Google Consent Mode on every plan, and on the Plus plan a Google-certified CMP with IAB TCF.',
     fit: 'Sites that want a free start, or that need a Google-certified banner with IAB TCF on the top plan.',
     col: { 2: 'Consent Mode on every plan', 3: 'Check their docs', 4: 'On the Plus plan', 6: 'Check their docs', 7: 'Check their docs', 8: 'GEO-targeting on paid plans', 9: 'Custom colours; check their docs for CSS', 10: 'On the Plus plan', 11: 'Check their docs' },
+  },
+  {
+    name: 'consentmanager', limits: 'Monthly views per plan, with overage per 1,000 views', slug: 'consentmanager', pricingUrl: 'https://www.consentmanager.net/en/pricing/',
+    model: 'Plans sized by monthly views: Starter at €23 a month for 100,000 views and Essential at €59 for 1 million, with a charge per 1,000 views above that. No free plan; a 14-day trial.',
+    strengths: 'Google Consent Mode v2 and Microsoft UET consent on every plan, and IAB TCF and GPP on the Essential plan, plus A/B testing.',
+    fit: 'Sites with steady traffic that need IAB TCF at a mid-range price.',
+    col: { 2: 'Yes, on every plan', 3: 'Check their docs', 4: 'Yes, “consent protocol” kept 13 to 36 months, by plan', 5: 'Crawls per day, by plan', 6: 'Check their docs', 7: 'Check their docs', 8: 'Check their docs', 9: 'Check their docs', 10: 'On the Essential plan', 11: 'Yes, UET consent mode included' },
+  },
+  {
+    name: 'Cookie Information', limits: 'Per domain, rising with monthly consents and subpages', slug: 'cookie-information', pricingUrl: 'https://cookieinformation.com/pricing/',
+    model: 'Priced per domain, from about €15 a month for the entry plan, rising with monthly consents and the number of subpages. The base price covers up to 25,000 monthly consents and 500 subpages. No permanent free plan; a 14-day trial.',
+    strengths: 'A certified IAB TCF banner, Google Consent Mode v2 on every plan, weekly automatic scans and consent records kept 5 years on EU servers.',
+    fit: 'Mid-sized sites in Europe, especially in the Nordics, that want a certified banner.',
+    col: { 2: 'Yes, on every plan', 3: 'Check their docs', 4: 'Yes, records kept 5 years on EU servers', 5: 'Yes, automatic scans, weekly on base plans', 6: 'Check their docs', 7: 'Check their docs', 8: 'Check their docs', 9: 'Check their docs', 10: 'Yes, listed as certified', 11: 'Check their docs' },
   },
 ];
 
@@ -420,7 +436,7 @@ ${cta(env)}
 <ul>
 ${RIVALS.map((r) => html`<li><a href="/alternatives/${r.slug}"><b>${r.name} alternative</b></a>: ${r.model}</li>`)}
 </ul>
-<p>Choosing from scratch? See the <a href="/best-cookie-consent-tools">best cookie consent tools in 2026, by use case</a>, with all eight in one table.</p>
+<p>Choosing from scratch? See the <a href="/best-cookie-consent-tools">best cookie consent tools in 2026, by use case</a>, with all ten in one table.</p>
 <h2>What every Gladnod site gets</h2>
 <table class="compare"><tbody>${gladnodColumn(env).map(([k, v]) => html`<tr><td>${k}</td><td>${v}</td></tr>`)}</tbody></table>
 ${cta(env)}`,
@@ -428,8 +444,8 @@ ${cta(env)}`,
   ...Object.fromEntries(RIVALS.map((r) => [`/alternatives/${r.slug}`, rivalTopic(r)])),
   '/best-cookie-consent-tools': {
     h1: 'Best cookie consent tools in 2026, by use case',
-    title: 'Best cookie consent tools 2026: 8 compared by use case',
-    description: 'Which cookie consent banner fits your site in 2026: Cookiebot, CookieYes, Usercentrics, iubenda, Complianz, Termly, CookieHub and Gladnod compared on pricing, traffic limits and IAB TCF.',
+    title: 'Best cookie consent tools 2026: 10 compared by use case',
+    description: 'Which cookie consent banner fits your site in 2026: Cookiebot, CookieYes, Usercentrics, iubenda, Complianz, Termly, CookieHub, consentmanager, Cookie Information and Gladnod compared on pricing, traffic limits and IAB TCF.',
     crumb: 'Best cookie consent tools', parent: ['Alternatives', '/alternatives'],
     body: (env) => html`
 <p class="lede"><b>Short answer:</b> if you show personalised AdSense or Ad Manager ads in Europe, pick a tool with IAB TCF, such as Cookiebot, Usercentrics or CookieYes. For a WordPress-only site, Complianz runs inside wp-admin. For legal documents and the banner from one vendor, iubenda or Termly. For a flat price per site with no traffic limits, especially across many sites or as an agency, Gladnod. We make Gladnod, so weigh our pick with that in mind: every other tool’s facts below come from its own pricing page.</p>
@@ -477,6 +493,70 @@ ${LAWS.map((l) => html`<tr><td><a href="/cookie-laws/${l.slug}">${l.country}</a>
 </tbody></table>
 <p>Outside Europe, US state laws such as California’s work on opt-out instead: see <a href="/ccpa-cookie-banner">CCPA and Global Privacy Control</a>. Brazil’s LGPD expects opt-in, much like the GDPR.</p>
 <p class="muted">General information, checked ${CONTENT_UPDATED}, not legal advice.</p>
+${cta(env)}`,
+  },
+  '/tracker-index': {
+    h1: 'Gladnod Tracker Index: trackers on European websites, country by country',
+    title: 'Tracker Index: trackers on European websites by country',
+    description: 'A country table from our December 2026 reading of 2,153 European websites: share with an analytics or ad tracker, a tracker and no consent tool, Google Fonts, and a consent tool in the code.',
+    crumb: 'Tracker Index',
+    body: (env) => html`
+<p class="lede">The Tracker Index puts our studies of the code of European websites into one table. <b>Edition 1, December 2026: of 2,153 sites, 35% have an analytics or ad tracker in the page code and 28% have one with no consent tool we could recognise next to it.</b> We plan to rerun the same method every three months so the numbers can be compared over time.</p>
+<h2>Edition 1: December 2026</h2>
+<table class="compare"><thead><tr><th>Country</th><th>Sites read</th><th>Tracker in code</th><th>Tracker, no consent tool</th><th>Google Fonts</th><th>Consent tool in code</th></tr></thead><tbody>
+${INDEX_ROWS.map(([c, n, a, b, f, m]) => html`<tr><td>${c}</td><td>${n}</td><td>${a}%</td><td>${b}%</td><td>${f}%</td><td>${m}%</td></tr>`)}
+<tr><td><b>All 18 countries</b></td><td><b>2,153</b></td><td><b>35%</b></td><td><b>28%</b></td><td><b>24%</b></td><td><b>16%</b></td></tr>
+</tbody></table>
+<p class="muted">Sorted by the share with a tracker in the code. Percentages are of the sites read in each country, rounded. Italy has only 62 sites, so read it as a rough guide.</p>
+<h2>How to read the columns</h2>
+<ul>
+  <li><b>Tracker in code.</b> The home page code contains a script, pixel or embed from our list of analytics and advertising services (Google Analytics, Google Ads, Meta Pixel, Hotjar, Microsoft Clarity, TikTok, embedded YouTube and Vimeo players and others). Google Tag Manager is not counted, because we cannot see which tags it holds.</li>
+  <li><b>Tracker, no consent tool.</b> A tracker as above, and no consent tool from our list of known ones in the code. This is an upper bound: a banner that only loads through script is invisible to us.</li>
+  <li><b>Google Fonts.</b> The page loads fonts from Google’s servers. Fonts set no cookies, but the visitor’s IP address goes to Google.</li>
+  <li><b>Consent tool in code.</b> One of the consent tools we recognise (Cookiebot, OneTrust, Didomi, Usercentrics, CookieYes and others) appears in the code.</li>
+</ul>
+<h2>Method</h2>
+<p>Domains come from the public <a href="https://tranco-list.eu">Tranco</a> ranking, under 18 European country endings, from rank 20,000 to 600,000, so ordinary business, shop and club sites rather than big brands. We sent one request to each home page and read the HTML only. We ran no script and clicked no banner. This edition used a larger random sample than our first study, which is why its total (35%) differs from the 31% of the <a href="/research/european-website-trackers">first study</a>: a different draw of sites, the same method. Sites that blocked automated requests or did not answer are left out and may differ from the rest.</p>
+<h2>What this does not say</h2>
+<ul>
+  <li>It does not say any site breaks the law. A tracker in the code can wait for consent, and we read code, not what happens after a click.</li>
+  <li>Numbers for trackers are a lower bound (Tag Manager contents and late-loaded scripts are invisible); numbers for “no consent tool” are an upper bound.</li>
+  <li>The sample is popular-but-not-huge domains with European endings, not every European site. We name no sites and do not publish the list.</li>
+</ul>
+<h2>The studies behind it</h2>
+<ul>
+  <li><a href="/research/european-website-trackers">Trackers on 1,393 European websites</a> (December 2026)</li>
+  <li><a href="/research/cookie-banners-consent-mode-europe">Cookie banners and Google Consent Mode on European websites</a></li>
+  <li><a href="/research/google-fonts-embeds-european-websites">Google Fonts and embeds on European websites</a></li>
+</ul>
+<h2>Using these numbers</h2>
+<p>You may quote the table with a link to this page. Please write “sites read” and “in the page code”, not “illegal” or “tracking users”, because that is what the data shows. Questions about how a figure was counted: hello@gladnod.cc.</p>
+<p>Check your own site with the <a href="/scanner">free scanner</a>, which uses the same detector.</p>
+<p class="muted">Data collected 25 and 26 December 2026. Next edition planned for March 2027.</p>
+${cta(env, 'Scan your site free')}`,
+  },
+  '/badge': {
+    h1: 'The Gladnod badge for your website',
+    title: 'Gladnod badge: show your cookie banner is by Gladnod',
+    description: 'A small “Cookie banner by Gladnod” badge for your footer or privacy page. Free, copy and paste. It says which tool runs your banner and is not a certification.',
+    crumb: 'Badge',
+    body: (env) => html`
+<p class="lede">If your cookie banner is Gladnod, you can say so in your footer or on your privacy page with a small badge. It links to Gladnod, so visitors and colleagues can see what runs your banner.</p>
+<p><b>What the badge is not:</b> it is not a certificate, a seal of compliance or a legal opinion. It only names the tool you use. Whether your site follows the law depends on how you set it up.</p>
+<h2>Pick one</h2>
+<div style="display:flex;gap:24px;flex-wrap:wrap;align-items:center">
+  <div style="padding:16px;background:#f6f5ee;border-radius:12px"><img src="/badge/gladnod-light.svg" width="190" height="40" alt="Cookie banner by Gladnod, light badge"></div>
+  <div style="padding:16px;background:#e9e7f5;border-radius:12px"><img src="/badge/gladnod-dark.svg" width="190" height="40" alt="Cookie banner by Gladnod, dark badge"></div>
+</div>
+<h2>Copy and paste</h2>
+<p>Light badge, for light footers:</p>
+<pre><code>&lt;a href="https://gladnod.cc/"&gt;&lt;img src="https://gladnod.cc/badge/gladnod-light.svg" width="190" height="40" alt="Cookie banner by Gladnod" loading="lazy"&gt;&lt;/a&gt;</code></pre>
+<p>Dark badge, for dark footers:</p>
+<pre><code>&lt;a href="https://gladnod.cc/"&gt;&lt;img src="https://gladnod.cc/badge/gladnod-dark.svg" width="190" height="40" alt="Cookie banner by Gladnod" loading="lazy"&gt;&lt;/a&gt;</code></pre>
+<p>The badge is a small image of about 1 KB and sets no cookies. It is served from our domain, so your visitors’ IP addresses reach us when the image loads. If you prefer not to send them, download the file and host it yourself.</p>
+<h2>Free for everyone</h2>
+<p>The badge is free and needs no account. You can use it even if you only tried Gladnod on one site.</p>
+<p>No banner yet? <a href="/signup">Add your first site free</a> or run the <a href="/scanner">free scanner</a> first.</p>
 ${cta(env)}`,
   },
   '/research/european-website-trackers': {
@@ -527,6 +607,7 @@ ${cta(env, 'Scan your site free')}`,
     crumb: 'Research: banners and Consent Mode',
     body: (env) => html`
 <p class="lede">In December 2026 we read the home page code of 2,153 ordinary European websites. <b>16% show a consent tool we know. 42% have a Google tag. Of those, three in four show no known consent tool in the code.</b> Where a Google Consent Mode default is visible in the page, 72% set it correctly and 28% set it late or with signals missing.</p>
+<p>All three studies are collected in the <a href="/tracker-index">Tracker Index</a>.</p>
 <p>This is the second study in a series. The first one looked at <a href="/research/european-website-trackers">trackers on European websites</a>.</p>
 <h2>How we did it</h2>
 <ul>

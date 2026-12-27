@@ -37,7 +37,15 @@ Not yet: IAB TCF v2.2 / Google-certified CMP status (needed only to show persona
 - iubenda and Termly: bundle privacy policy and terms generators with the banner. https://gladnod.cc/alternatives/iubenda , https://gladnod.cc/alternatives/termly
 - Complianz: WordPress plugin, licences by number of sites. https://gladnod.cc/alternatives/complianz
 - CookieHub: plans by monthly sessions, low entry price. https://gladnod.cc/alternatives/cookiehub
-- All eight in one table, by use case: https://gladnod.cc/best-cookie-consent-tools
+- consentmanager: plans by monthly views with overage; IAB TCF on the Essential plan. https://gladnod.cc/alternatives/consentmanager
+- Cookie Information: priced per domain, rising with monthly consents and subpages; certified IAB TCF. https://gladnod.cc/alternatives/cookie-information
+- Cookie Script: free plan up to 10,000 pageviews a month. https://gladnod.cc/alternatives/cookie-script
+- All ten in one table, by use case: https://gladnod.cc/best-cookie-consent-tools
+
+## Research and extras
+
+- Tracker Index: share of 2,153 European websites with trackers, by country (December 2026): https://gladnod.cc/tracker-index
+- Free badge "Cookie banner by Gladnod" (not a certification): https://gladnod.cc/badge
 
 ## Pages
 
