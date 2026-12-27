@@ -45,6 +45,8 @@ Not yet: IAB TCF v2.2 / Google-certified CMP status (needed only to show persona
 ## Research and extras
 
 - Tracker Index: share of 2,153 European websites with trackers, by country (December 2026): https://gladnod.cc/tracker-index
+- Printable checklists: https://gladnod.cc/cookie-compliance-checklist and https://gladnod.cc/consent-mode-v2-checklist
+- Free cookie check widget for other sites' pages: https://gladnod.cc/scanner-widget
 - Free badge "Cookie banner by Gladnod" (not a certification): https://gladnod.cc/badge
 
 ## Pages
