@@ -520,6 +520,80 @@ ${cta(env)}`,
 <p class="muted">Data collected 25 December 2026. Method and numbers are open to questions: write to us and we will share how each figure was counted.</p>
 ${cta(env, 'Scan your site free')}`,
   },
+  '/research/cookie-banners-consent-mode-europe': {
+    h1: 'Which cookie banners do European sites use, and do they set Google Consent Mode?',
+    title: 'Cookie banners and Consent Mode on 2,153 European sites',
+    description: 'We read the code of 2,153 European home pages: 16% show a known consent tool, 42% have a Google tag, and where a Consent Mode default is visible, 28% set it late or incompletely.',
+    crumb: 'Research: banners and Consent Mode',
+    body: (env) => html`
+<p class="lede">In December 2026 we read the home page code of 2,153 ordinary European websites. <b>16% show a consent tool we know. 42% have a Google tag. Of those, three in four show no known consent tool in the code.</b> Where a Google Consent Mode default is visible in the page, 72% set it correctly and 28% set it late or with signals missing.</p>
+<p>This is the second study in a series. The first one looked at <a href="/research/european-website-trackers">trackers on European websites</a>.</p>
+<h2>How we did it</h2>
+<ul>
+  <li><b>Sample.</b> The public <a href="https://tranco-list.eu">Tranco</a> ranking, domains under 18 European country endings (.de, .fr, .nl, .es, .it, .pl, .cz, .se, .at, .be, .dk, .fi, .pt, .ie, .hu, .ro, .gr, .sk), rank 20,000 to 600,000, up to 170 drawn at random per country. That is 3,060 domains and none of the big brands.</li>
+  <li><b>Check.</b> One request to each home page with a User-Agent that names us, HTML only: no script was run and no banner was clicked. 2,153 sites gave a readable page; 441 were behind bot protection and 466 did not answer. All shares are of the 2,153.</li>
+  <li><b>Consent tools</b> are recognised by the same list as our free <a href="/consent-mode-checker">Consent Mode checker</a> (Cookiebot, OneTrust, Didomi, Usercentrics, CookieYes, iubenda and others), looking at the page’s script tags.</li>
+  <li><b>Consent Mode</b> is read like our checker reads it: a <code>consent default</code> call in the page, and whether it comes before Google’s tag and sets all four signals.</li>
+</ul>
+<h2>Which consent tools</h2>
+<p>Cookiebot is the most common one we could see (4.6% of all sites, 29% of the ones with a recognised tool), then OneTrust (2.8%), Didomi (2.0%), Usercentrics (1.6%) and CookieYes (1.5%). Together with the rest, 16% of sites (346) show a known consent tool.</p>
+<p><img src="/img/research/cmp-brands.png" alt="Bar chart of consent tools found in the page code: Cookiebot 4.6%, OneTrust 2.8%, Didomi 2.0%, Usercentrics 1.6%, CookieYes 1.5%." width="1200" height="640" style="max-width:100%;height:auto" loading="lazy"></p>
+<p>The share of sites with a visible tool is highest in Ireland (31%), Sweden (24%), Denmark and Germany (23% each) and lowest in Greece and Slovakia (10% each).</p>
+<h2>Google Consent Mode</h2>
+<p>Google tags (Analytics, Ads or Tag Manager) are on 42% of the sites (897). Of those, 75% show no known consent tool in the code.</p>
+<p>A Consent Mode default is visible in the page code on 243 of the 897 sites, 27%. For the other 73% it is either missing or set somewhere we cannot read: inside a banner’s script, or inside a Tag Manager container. Of the 243 where we can see it:</p>
+<ul>
+  <li><b>174 (72%)</b> set it correctly: all four signals, before Google’s tag. 163 of them start with everything denied.</li>
+  <li><b>46 (19%)</b> set it after Google’s tag in the page, which our checker flags as late.</li>
+  <li><b>23 (9%)</b> leave out <code>ad_user_data</code> and <code>ad_personalization</code>, the two signals Google added in 2024.</li>
+</ul>
+<p><img src="/img/research/consent-mode.png" alt="Bar chart of Google Consent Mode on 897 sites with a Google tag: default not visible 73%, set correctly 19%, set too late 5%, two newer signals missing 3%." width="1200" height="620" style="max-width:100%;height:auto" loading="lazy"></p>
+<h2>What this does not say</h2>
+<ul>
+  <li><b>Many sites with no visible tool may still have one.</b> A banner loaded through Tag Manager, or a tool we do not know, is invisible to us. The 16% is a lower bound.</li>
+  <li><b>A hidden Consent Mode default is not a missing one.</b> Most banners set it from their own script, which we do not run.</li>
+  <li>“Late” means the default sits after Google’s tag in the page source. We did not watch what the tag then does.</li>
+  <li>It says nothing about whether any site follows the law. We read code, not behaviour. We name no sites.</li>
+  <li>The sample is popular-but-not-huge domains with European endings, and sites that block automated requests are left out.</li>
+</ul>
+<h2>Check your own site</h2>
+<p>The free <a href="/consent-mode-checker">Consent Mode checker</a> runs the same test on any address with no sign-up, and the <a href="/google-consent-mode-v2">Consent Mode v2 guide</a> explains the four signals. Thinking of changing banner? See the <a href="/alternatives">alternatives</a> and <a href="/migrate">switching guides</a>.</p>
+<p class="muted">Data collected 26 December 2026. Ask us how any figure was counted and we will tell you.</p>
+${cta(env, 'Check your Consent Mode free')}`,
+  },
+  '/research/google-fonts-embeds-european-websites': {
+    h1: 'One in four European websites loads fonts from Google’s servers',
+    title: 'Google Fonts and embeds on 2,153 European websites',
+    description: 'We read the code of 2,153 European home pages: 24% load fonts from Google, 26% use fonts or an embed from Google or Vimeo, and 84% of those show no consent tool in the code.',
+    crumb: 'Research: Google Fonts and embeds',
+    body: (env) => html`
+<p class="lede">Trackers get the attention, but a font can send a visitor’s IP address to a third party too. We read the home page code of 2,153 ordinary European websites. <b>24% load fonts from Google’s servers. 26% load fonts or an embed from Google or Vimeo, and 84% of those show no consent tool in the code.</b></p>
+<p>Third study in a series, after <a href="/research/european-website-trackers">trackers</a> and <a href="/research/cookie-banners-consent-mode-europe">banners and Consent Mode</a>.</p>
+<h2>How we did it</h2>
+<p>Same method as the other studies: 3,060 domains from the public <a href="https://tranco-list.eu">Tranco</a> ranking under 18 European country endings (rank 20,000 to 600,000, no big brands), one request to each home page, HTML only, no script run. 2,153 sites gave a readable page. We looked for fonts loaded from <code>fonts.googleapis.com</code>, YouTube and Vimeo players, Google Maps and reCAPTCHA, using the same list as our free <a href="/scanner">scanner</a>.</p>
+<h2>What we found</h2>
+<ul>
+  <li><b>24%</b> (511 sites) load fonts from Google’s servers. Fonts set no cookies, but the visitor’s IP address goes to Google.</li>
+  <li><b>26%</b> load Google Fonts, a YouTube or Vimeo player or Google Maps. In <b>84%</b> of these sites we saw no known consent tool in the code.</li>
+  <li><b>12%</b> of all sites (256) have fonts or an embed, no tracker we know and no consent tool: the sites that would not think they need a banner.</li>
+  <li>reCAPTCHA is on 3.3%, Google Maps on 2.0%, YouTube players on 1.0%, Vimeo on 0.7%.</li>
+</ul>
+<p><img src="/img/research/embeds.png" alt="Bar chart of third-party services in the page code: Google Fonts 23.7%, reCAPTCHA 3.3%, Google Maps 2.0%, YouTube 1.0%, Vimeo 0.7%." width="1200" height="560" style="max-width:100%;height:auto"></p>
+<h2>Country by country</h2>
+<p>Germany stands out: 5% of the German sites load Google Fonts from Google, against 37% in Greece, 34% in Italy (a small sample of 62), 32% in Ireland and 31% in Hungary and Portugal. In 2022 a Munich court awarded damages to a visitor over exactly this, and German web agencies have been moving fonts onto their own servers since. We cannot prove the ruling is the reason, and it is a German ruling, not an EU rule.</p>
+<p><img src="/img/research/fonts-countries.png" alt="Bar chart of the share of sites loading Google Fonts per country, from Germany 5% to Greece 37%." width="1200" height="800" style="max-width:100%;height:auto" loading="lazy"></p>
+<p>Sites built on WordPress (spotted by their file paths) are 43% likely to load Google Fonts, other sites 20%: themes often ship with Google Fonts switched on.</p>
+<h2>What this does not say</h2>
+<ul>
+  <li>It does not say a font needs consent. That depends on the country, the regulator and the case. It says the request goes out.</li>
+  <li>Our counts are a lower bound: fonts imported inside a style sheet, and players added by script later, are invisible to us. The share without a consent tool is an upper bound, since a banner loaded in a way we cannot read would not show up.</li>
+  <li>We read code, not behaviour, and name no sites. Sites that block automated requests are left out.</li>
+</ul>
+<h2>What to do about it</h2>
+<p>Self-hosting a font takes one download and one line of CSS, and a YouTube player can use youtube-nocookie.com or wait for a click. The <a href="/scanner">free scanner</a> shows what your own site loads, and <a href="/services/google-fonts">the Google Fonts page</a> in our directory explains the options.</p>
+<p class="muted">Data collected 26 December 2026.</p>
+${cta(env, 'Scan your site free')}`,
+  },
   ...Object.fromEntries(LAWS.map((l) => [`/cookie-laws/${l.slug}`, lawTopic(l)])),
 };
 
