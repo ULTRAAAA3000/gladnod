@@ -1,14 +1,16 @@
 #!/bin/sh
 # Builds the downloadable zips for the CMS integrations. Run: npm run integrations:zip
 #   public/downloads/plg_system_gladnod.zip   Joomla plugin (and joomla-update.xml for Joomla's updater)
+#   public/downloads/gladnodconsent.zip       PrestaShop module
 #   public/downloads/gladnod-drupal.zip       Drupal module (drupal.org gets it through git)
 set -e
 cd "$(dirname "$0")/.."
 OUT=public/downloads
 mkdir -p $OUT
-rm -f $OUT/plg_system_gladnod.zip $OUT/gladnod-drupal.zip
+rm -f $OUT/plg_system_gladnod.zip $OUT/gladnod-drupal.zip $OUT/gladnodconsent.zip
 (cd integrations/joomla/plg_system_gladnod && zip -qr -X ../../../$OUT/plg_system_gladnod.zip . -x '*.DS_Store')
 (cd integrations/drupal && zip -qr -X ../../$OUT/gladnod-drupal.zip gladnod -x '*.DS_Store')
+(cd integrations/prestashop && zip -qr -X ../../$OUT/gladnodconsent.zip gladnodconsent -x '*.DS_Store' -x '*README.md')
 VERSION=$(sed -n 's:.*<version>\(.*\)</version>.*:\1:p' integrations/joomla/plg_system_gladnod/gladnod.xml)
 SHA=$(sha256sum $OUT/plg_system_gladnod.zip | cut -d' ' -f1)
 cat > $OUT/joomla-update.xml <<XML

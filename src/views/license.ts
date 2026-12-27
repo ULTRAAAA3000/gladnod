@@ -3,6 +3,7 @@ import { html } from 'hono/html';
 const REPO = 'https://github.com/ULTRAAAA3000/gladnod/tree/main';
 
 const ROWS: [string, string, string, string][] = [
+  ['Gladnod for PrestaShop (gladnodconsent)', 'GNU GPL v2 or later', '/licenses/gpl-2.0.txt', `${REPO}/integrations/prestashop`],
   ['Gladnod for Joomla (plg_system_gladnod)', 'GNU GPL v2 or later', '/licenses/gpl-2.0.txt', `${REPO}/integrations/joomla`],
   ['Gladnod Cookie Consent for WordPress', 'GNU GPL v2 or later', '/licenses/gpl-2.0.txt', `${REPO}/wordpress/gladnod-cookie-consent`],
   ['Gladnod for Drupal', 'GNU GPL v2 or later', '/licenses/gpl-2.0.txt', `${REPO}/integrations/drupal`],

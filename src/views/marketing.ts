@@ -135,7 +135,7 @@ const AUDIENCES: { title: string; text: string; points: H[]; link: [string, stri
 
 const PLATFORMS: [string, string][] = [
   ['WordPress', 'wordpress'], ['Shopify', 'shopify'], ['Webflow', 'webflow'], ['Wix', 'wix'], ['Squarespace', 'squarespace'], ['Framer', 'framer'],
-  ['Joomla', 'joomla'], ['Drupal', 'drupal'], ['Ghost', 'ghost'], ['Google Tag Manager', 'gtm'], ['React and Next.js', 'react'], ['Any website', 'html'],
+  ['Joomla', 'joomla'], ['Drupal', 'drupal'], ['PrestaShop', 'prestashop'], ['Ghost', 'ghost'], ['Google Tag Manager', 'gtm'], ['React and Next.js', 'react'], ['Any website', 'html'],
 ];
 
 export function landing(env: Env, user: SessionUser | null) {
