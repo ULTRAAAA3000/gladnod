@@ -535,6 +535,93 @@ ${INDEX_ROWS.map(([c, n, a, b, f, m]) => html`<tr><td>${c}</td><td>${n}</td><td>
 <p class="muted">Data collected 25 and 26 December 2026. Next edition: late January 2027, then monthly. From the second edition on, we use a script that is published in our code repository, so only editions made with it are compared with each other.</p>
 ${cta(env, 'Scan your site free')}`,
   },
+  '/cookie-compliance-checklist': {
+    h1: 'Cookie banner checklist for EU and UK websites (printable)',
+    title: 'Cookie banner checklist for EU and UK websites',
+    description: 'A one-page checklist to check your cookie banner against GDPR and ePrivacy rules: consent before trackers, Reject on the first layer, a log, a cookie policy. Free, printable, no sign-up.',
+    crumb: 'Cookie banner checklist',
+    body: (env) => html`
+<p class="lede">Twelve checks for a cookie banner on a site with visitors in the EU, UK or Switzerland. Print this page (Ctrl+P or Cmd+P, “Save as PDF”) and tick the boxes while you look at your own site in a private window. General information, not legal advice.</p>
+<h2>Before anyone clicks</h2>
+<ul class="checklist" style="list-style:none;padding-left:0;line-height:1.9">
+  <li>☐ <b>No tracking before the answer.</b> Open the site in a private window and the browser’s network tab before clicking anything: no analytics, advertising or pixel requests. <a href="/scanner">The free scanner</a> lists what loads.</li>
+  <li>☐ <b>No cookies set early.</b> Cookies for analytics or advertising must not appear before consent. Strictly necessary cookies (login, cart, security) may.</li>
+  <li>☐ <b>Google tags wait.</b> If you use Google Analytics or Ads, Consent Mode v2 defaults are “denied” before the answer: <a href="/consent-mode-checker">check yours</a>.</li>
+  <li>☐ <b>Embeds wait.</b> YouTube, Vimeo and map embeds that set cookies or send visitor data are held back until the visitor allows them, or load in a privacy mode.</li>
+</ul>
+<h2>On the banner</h2>
+<ul class="checklist" style="list-style:none;padding-left:0;line-height:1.9">
+  <li>☐ <b>“Reject all” on the first layer</b>, as easy to find and press as “Accept all”, same size and weight.</li>
+  <li>☐ <b>No pre-ticked boxes</b> for non-essential categories.</li>
+  <li>☐ <b>Plain words</b> about what each category is for, in the visitor’s language.</li>
+  <li>☐ <b>No dark patterns:</b> no hidden “no”, no guilt text, no banner that blocks the page until accepted.</li>
+  <li>☐ <b>Easy to change later:</b> a visible “Cookie settings” link or button that reopens the choices. Withdrawing consent must be as easy as giving it.</li>
+</ul>
+<h2>After the answer</h2>
+<ul class="checklist" style="list-style:none;padding-left:0;line-height:1.9">
+  <li>☐ <b>The answer is respected.</b> After “Reject all”, reload and check again: still no trackers.</li>
+  <li>☐ <b>A record of consent</b> (time, choices, banner version) you can show a regulator on request.</li>
+  <li>☐ <b>A cookie policy that matches reality:</b> every cookie with provider, purpose and lifetime, updated when you add a tool. <a href="/cookie-policy-embed">Gladnod builds one from a scan</a>.</li>
+</ul>
+<p>Scored at least 10 of 12? You are in better shape than most sites we read: see the <a href="/tracker-index">Tracker Index</a>. Fewer than that: the <a href="/gdpr-cookie-banner">GDPR cookie banner guide</a> and <a href="/cookie-laws">cookie laws by country</a> explain each rule.</p>
+<p class="muted">Checked ${CONTENT_UPDATED}. Rules differ by country and change; ask a lawyer about your own case.</p>
+${cta(env, 'Add a banner that passes the checklist')}`,
+  },
+  '/consent-mode-v2-checklist': {
+    h1: 'Google Consent Mode v2 checklist (printable)',
+    title: 'Google Consent Mode v2 checklist',
+    description: 'A short checklist for setting up Google Consent Mode v2 correctly: four signals, defaults before Google tags, update on answer, Tag Manager settings. Free, printable.',
+    crumb: 'Consent Mode v2 checklist',
+    body: (env) => html`
+<p class="lede">Google Consent Mode v2 tells Google tags what the visitor allowed. Most failures are about order: the default must come before the tags. Print this page and tick each box. Then run your site through the <a href="/consent-mode-checker">free Consent Mode checker</a>.</p>
+<h2>The four signals</h2>
+<ul class="checklist" style="list-style:none;padding-left:0;line-height:1.9">
+  <li>☐ <code>ad_storage</code>, <code>analytics_storage</code>, <code>ad_user_data</code> and <code>ad_personalization</code> are all set. Version 1 had only the first two.</li>
+  <li>☐ For visitors in the EEA, UK and Switzerland all four default to <code>denied</code>.</li>
+</ul>
+<h2>Order and updates</h2>
+<ul class="checklist" style="list-style:none;padding-left:0;line-height:1.9">
+  <li>☐ The default <code>gtag('consent', 'default', {…})</code> runs <b>before</b> the Google tag or Tag Manager container.</li>
+  <li>☐ When the visitor answers, <code>gtag('consent', 'update', {…})</code> runs with the new values.</li>
+  <li>☐ On the next page view the saved answer is applied at once, with no “denied” flash first.</li>
+</ul>
+<h2>In Google Tag Manager</h2>
+<ul class="checklist" style="list-style:none;padding-left:0;line-height:1.9">
+  <li>☐ Consent overview is on, and tags have the consent they need (analytics tags need <code>analytics_storage</code>, ads tags need <code>ad_storage</code>).</li>
+  <li>☐ Only one tool sets consent: not both your banner and a second plugin.</li>
+  <li>☐ Preview mode shows the default as “denied” on first load and “granted” only after an accept.</li>
+</ul>
+<h2>Other signals</h2>
+<ul class="checklist" style="list-style:none;padding-left:0;line-height:1.9">
+  <li>☐ If you use Microsoft Advertising or Clarity, their own consent settings follow the visitor’s answer too.</li>
+  <li>☐ If you show personalised AdSense or Ad Manager ads in the EU, UK or Switzerland, you also need a Google-certified banner with IAB TCF; Consent Mode alone is not enough. Gladnod does not have that yet.</li>
+</ul>
+<p class="muted">Checked ${CONTENT_UPDATED}. Google changes its rules from time to time: see Google’s own documentation for the current text.</p>
+${cta(env, 'Use a banner that sets Consent Mode v2 for you')}`,
+  },
+  '/scanner-widget': {
+    h1: 'Free cookie check widget for your website or blog',
+    title: 'Cookie check widget: let visitors scan their site',
+    description: 'Add a small free “Which cookies does your site set?” box to your blog, agency site or newsletter page. Two lines of HTML, sets no cookies, opens the Gladnod scanner.',
+    crumb: 'Scanner widget',
+    body: (env) => html`
+<p class="lede">Web agencies, freelancers and privacy bloggers can add a small box to their own pages. A visitor types a website address and the free Gladnod scanner opens for it, in a new tab. The widget is free and needs no account.</p>
+<h2>Try it</h2>
+<div data-gladnod-scan></div>
+<script src="/b/scan-widget.js" async></script>
+<h2>Copy and paste</h2>
+<pre><code>&lt;div data-gladnod-scan&gt;&lt;/div&gt;
+&lt;script src="https://gladnod.cc/b/scan-widget.js" async&gt;&lt;/script&gt;</code></pre>
+<h2>What it does and does not do</h2>
+<ul>
+  <li>It draws a form inside a shadow DOM, so your site’s CSS does not break it.</li>
+  <li>It sets no cookies, stores nothing and sends nothing until the visitor presses “Check”. Then the address they typed goes to gladnod.cc in the browser’s new tab, like any link.</li>
+  <li>The script is loaded from our domain, so loading it sends the visitor’s IP address to us. If your own cookie policy has to list that, add gladnod.cc. You can also download the small file and host it yourself.</li>
+  <li>The scan itself runs on gladnod.cc, under the same <a href="/scanner">limits as the public scanner</a>.</li>
+</ul>
+<p>Also see the <a href="/badge">Gladnod badge</a> for pages where you recommend or use Gladnod.</p>
+${cta(env)}`,
+  },
   '/badge': {
     h1: 'The Gladnod badge for your website',
     title: 'Gladnod badge: show your cookie banner is by Gladnod',
