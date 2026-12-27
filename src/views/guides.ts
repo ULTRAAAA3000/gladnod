@@ -88,6 +88,20 @@ export const GUIDES: Record<string, Guide> = {
 </ol>
 <p>The plugin puts the banner first in <code>&lt;head&gt;</code> on every public page. Joomla shows updates for it like for any other extension.</p>${after}`,
   },
+  prestashop: {
+    name: 'PrestaShop', title: 'Cookie banner for PrestaShop',
+    description: 'Add the Gladnod GDPR cookie banner to PrestaShop 1.7 to 9 with a free module or one line of theme code: Google Consent Mode v2, consent log and 13 languages.',
+    body: html`<p><b>With the module</b> (PrestaShop 1.7.6 to 9, not yet in PrestaShop Addons):</p>
+<ol>
+  <li><a href="/downloads/gladnodconsent.zip">Download the module</a>. In the back office go to <b>Modules → Module Manager → Upload a module</b> and upload the file.</li>
+  <li>Open <b>Gladnod Cookie Consent</b> (Configure), paste your snippet or the site key and save. Leave it empty to turn the banner off.</li>
+</ol>
+<p>The module puts the banner first in <code>&lt;head&gt;</code> on every shop page, before other tags run.</p>
+<p><b>By hand:</b></p>
+<ol><li>${first}</li>
+<li>Paste it as the first line inside <code>&lt;head&gt;</code> in your theme’s <code>layout-both-columns.tpl</code> (or <code>_partials/head.tpl</code>), clear the cache and check the page source.</li></ol>
+<p>If you use another cookie banner module, turn it off so visitors do not see two.</p>${after}`,
+  },
   drupal: {
     name: 'Drupal', title: 'Cookie banner for Drupal',
     description: 'Install the Gladnod cookie consent module for Drupal 10 and 11: a GDPR banner first in head, Google Consent Mode v2, consent log and a cookie scanner.',
