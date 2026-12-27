@@ -501,7 +501,7 @@ ${cta(env)}`,
     description: 'A country table from our December 2026 reading of 2,153 European websites: share with an analytics or ad tracker, a tracker and no consent tool, Google Fonts, and a consent tool in the code.',
     crumb: 'Tracker Index',
     body: (env) => html`
-<p class="lede">The Tracker Index puts our studies of the code of European websites into one table. <b>Edition 1, December 2026: of 2,153 sites, 35% have an analytics or ad tracker in the page code and 28% have one with no consent tool we could recognise next to it.</b> We plan to rerun the same method every three months so the numbers can be compared over time.</p>
+<p class="lede">The Tracker Index puts our studies of the code of European websites into one table. <b>Edition 1, December 2026: of 2,153 sites, 35% have an analytics or ad tracker in the page code and 28% have one with no consent tool we could recognise next to it.</b> We rerun the same method every month, so the numbers can be compared over time; the date of each edition is at the bottom of this page.</p>
 <h2>Edition 1: December 2026</h2>
 <table class="compare"><thead><tr><th>Country</th><th>Sites read</th><th>Tracker in code</th><th>Tracker, no consent tool</th><th>Google Fonts</th><th>Consent tool in code</th></tr></thead><tbody>
 ${INDEX_ROWS.map(([c, n, a, b, f, m]) => html`<tr><td>${c}</td><td>${n}</td><td>${a}%</td><td>${b}%</td><td>${f}%</td><td>${m}%</td></tr>`)}
@@ -532,7 +532,7 @@ ${INDEX_ROWS.map(([c, n, a, b, f, m]) => html`<tr><td>${c}</td><td>${n}</td><td>
 <h2>Using these numbers</h2>
 <p>You may quote the table with a link to this page. Please write “sites read” and “in the page code”, not “illegal” or “tracking users”, because that is what the data shows. Questions about how a figure was counted: hello@gladnod.cc.</p>
 <p>Check your own site with the <a href="/scanner">free scanner</a>, which uses the same detector.</p>
-<p class="muted">Data collected 25 and 26 December 2026. Next edition planned for March 2027.</p>
+<p class="muted">Data collected 25 and 26 December 2026. Next edition: late January 2027, then monthly. From the second edition on, we use a script that is published in our code repository, so only editions made with it are compared with each other.</p>
 ${cta(env, 'Scan your site free')}`,
   },
   '/badge': {
