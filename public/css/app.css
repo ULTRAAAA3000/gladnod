@@ -1099,3 +1099,5 @@ fieldset.field legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
 .err-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 22px; }
 .err-links { font-size: .95rem; color: var(--ink-3); }
 @media (prefers-reduced-motion: reduce) { .err-code .nod-face { animation: none; } }
+.breakdown li.bd-more { cursor: pointer; }
+.breakdown li.bd-more:hover .bd-name, .breakdown li.bd-more:focus-visible .bd-name { text-decoration: underline; }
