@@ -165,6 +165,13 @@ export async function checkInstall(env: Env, site: { key: string; domain: string
   if (obj) add('published', true, 'Banner script is published', `Updated ${obj.uploaded.toISOString().slice(0, 16).replace('T', ' ')} UTC.`);
   else { add('published', false, 'Banner script is not published', 'Press “Republish script” to build it again.'); fix = 'republish'; }
 
+  // Gladnod's own site: a Worker cannot fetch its own domain (the request loops back and times out with a 522),
+  // and the banner on these pages is built in, so there is nothing to find in the HTML.
+  if (hosts.has(site.domain.toLowerCase())) {
+    add('page', true, `${site.domain} is Gladnod itself`, 'The banner is built into these pages. We don’t fetch our own home page.');
+    add('snippet', true, 'Banner is built in', answered ? `Last answer ${ago}.` : 'No answers yet.');
+    return { at: now(), ok: true, unsure: false, steps, fix, srcs: [], summary: 'The banner loads on your site.', platform: null, plugin: null };
+  }
   // 2. Open the home page the way a browser does and find the snippet.
   const home = new URL(`https://${site.domain}/`);
   const open = async (u: URL) => {

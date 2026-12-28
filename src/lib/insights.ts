@@ -134,6 +134,24 @@ export async function breakdown(env: Env, siteIds: string[], days: number) {
   return { countries: pick('country'), devices: pick('device') };
 }
 
+/** Answers per day and country (last `days` days), newest day first, plus when each country was last seen. Aggregates only. */
+export async function countryTimeline(env: Env, siteIds: string[], days: number) {
+  if (!siteIds.length) return { days: [] as { day: string; total: number; countries: { val: string; total: number }[] }[], last: {} as Record<string, string> };
+  const from = dayKey(now() - (days - 1) * DAY);
+  const rows = await env.DB.prepare(`SELECT day, val, SUM(total) AS total FROM consent_dims
+    WHERE site_id IN (SELECT value FROM json_each(?)) AND day >= ? AND dim = 'country' GROUP BY day, val ORDER BY day DESC, total DESC`)
+    .bind(JSON.stringify(siteIds), from).all<{ day: string; val: string; total: number }>();
+  const byDay = new Map<string, { day: string; total: number; countries: { val: string; total: number }[] }>();
+  const last: Record<string, string> = {};
+  for (const r of rows.results) {
+    let d = byDay.get(r.day);
+    if (!d) byDay.set(r.day, (d = { day: r.day, total: 0, countries: [] }));
+    d.total += r.total; d.countries.push({ val: r.val, total: r.total });
+    if (!last[r.val] || last[r.val] < r.day) last[r.val] = r.day;
+  }
+  return { days: [...byDay.values()], last };
+}
+
 /**
  * Everything the sites list needs in three queries: sites, 30 days of daily counts, unknown cookies.
  * Without `ids`: the account's own sites. With `ids`: exactly those sites (the caller checked access,

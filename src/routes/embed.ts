@@ -162,7 +162,7 @@ async function saveConsent(c: Context<AppEnv>, raw: string): Promise<Response> {
   if (typeof b?.k !== 'string' || !/^[a-z2-9]{6,16}$/.test(b.k)) return c.body(null, 400);
   if (typeof b.id !== 'string' || !/^[A-Za-z0-9_-]{16,40}$/.test(b.id)) return c.body(null, 400);
 
-  const site = await c.env.DB.prepare(`SELECT s.id, s.domain, s.extra_domains, s.revision, s.last_seen_at, s.via, s.platform, s.gift_free, u.plan FROM sites s JOIN users u ON u.id = s.user_id
+  const site = await c.env.DB.prepare(`SELECT s.id, s.config, s.domain, s.extra_domains, s.revision, s.last_seen_at, s.via, s.platform, s.gift_free, u.plan FROM sites s JOIN users u ON u.id = s.user_id
     WHERE s.key = ? AND u.disabled = 0`).bind(b.k).first<any>();
   if (!site) return c.body(null, 404);
 
@@ -215,7 +215,11 @@ async function saveConsent(c: Context<AppEnv>, raw: string): Promise<Response> {
   }
 
   const a = bit(b.c?.a), mk = bit(b.c?.m), p = bit(b.c?.p);
-  const choice = a && mk && p ? 'all' : !a && !mk && !p ? 'none' : 'custom';
+  // A banner with no optional categories (only necessary cookies) has nothing to switch on: its "OK" sends no
+  // categories, which must not be counted as "Rejected all".
+  let noOptional = false;
+  try { const cats = JSON.parse(site.config || '{}').categories || {}; noOptional = !cats.preferences && !cats.analytics && !cats.marketing && 'categories' in JSON.parse(site.config || '{}'); } catch { /* keep false */ }
+  const choice = a && mk && p ? 'all' : !a && !mk && !p ? (noOptional ? 'all' : 'none') : 'custom';
   const day = dayKey(t);
   const lang = LANGS.includes(b.lang) ? b.lang : 'en';
   let url = '';
