@@ -125,13 +125,13 @@ export function tipsFor(siteId: string, cfg: BannerConfig, cookieCats: Record<st
 
 /** Country and device breakdown for some sites over the last `days` days. */
 export async function breakdown(env: Env, siteIds: string[], days: number) {
-  if (!siteIds.length) return { countries: [], devices: [] };
+  if (!siteIds.length) return { countries: [], devices: [], langs: [], hours: [] };
   const from = dayKey(now() - (days - 1) * DAY);
   const rows = await env.DB.prepare(`SELECT dim, val, SUM(total) AS total, SUM(accept_all) AS accept_all, SUM(reject_all) AS reject_all
     FROM consent_dims WHERE site_id IN (SELECT value FROM json_each(?)) AND day >= ? GROUP BY dim, val ORDER BY total DESC`).bind(JSON.stringify(siteIds), from)
     .all<{ dim: string; val: string; total: number; accept_all: number; reject_all: number }>();
   const pick = (dim: string) => rows.results.filter((r) => r.dim === dim).map(({ dim: _d, ...r }) => r);
-  return { countries: pick('country'), devices: pick('device') };
+  return { countries: pick('country'), devices: pick('device'), langs: pick('lang'), hours: pick('hour') };
 }
 
 /** Answers per day and country (last `days` days), newest day first, plus when each country was last seen. Aggregates only. */
