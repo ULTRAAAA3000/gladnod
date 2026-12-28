@@ -129,7 +129,7 @@ ${full ? html`<section class="panel tips" aria-labelledby="tips-h" id="tips-box"
     <div class="stat"><span class="n" id="g-today">0</span><span class="l">Answers today</span></div>
     <div class="stat"><span class="n" id="g-week">0</span><span class="l">Answers, last 7 days</span></div>
     <div class="stat"><span class="n" id="g-countries">0</span><span class="l">Countries, last 30 days</span></div>
-    <div class="stat"><span class="n" id="g-busy">–</span><span class="l">Busiest day</span></div>
+    <div class="stat"><span class="n" id="g-busy">–</span><span class="l" id="g-busy-l">Busiest day</span></div>
   </div>
   <div class="table-wrap"><table class="data" id="geo-days"><thead><tr><th>Day</th><th class="num">Answers</th><th>Countries</th></tr></thead><tbody></tbody></table></div>
 </section>
