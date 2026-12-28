@@ -182,7 +182,7 @@ export function appShell(env: Env, user: SessionUser, current: string, title: st
     env, title: `${title} | ${env.APP_NAME}`, noindex: true, scripts: ['/js/pages/app-common.js', ...scripts],
     body: html`<div class="app">
   <nav class="app-nav" aria-label="App">
-    ${brand(env, '/app')}
+    ${brand(env)}
     ${nav.map(([k, href, label]) => html`<a class="nav" href="${href}" ${k === current ? raw('aria-current="page"') : ''}>${label}${k === 'notifications' ? html`<span class="badge" id="nav-unread" hidden></span>` : ''}</a>`)}
     <a class="nav" href="/docs">Docs</a>
     <div class="who"><b>${user.name}</b>${user.email}<br><button class="btn btn-quiet btn-small" type="button" id="logout">Sign out</button></div>

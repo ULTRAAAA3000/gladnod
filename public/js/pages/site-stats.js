@@ -26,6 +26,26 @@ function breakdown(el, rows, label) {
   }
 }
 
+function showTimeline(tm) {
+  const body = $('#geo-days tbody');
+  if (!body || !tm) return;
+  const today = new Date().toISOString().slice(0, 10);
+  const wk = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10);
+  const daysList = tm.days || [];
+  $('#g-today').textContent = num(daysList.filter((d) => d.day === today).reduce((a, d) => a + d.total, 0));
+  $('#g-week').textContent = num(daysList.filter((d) => d.day >= wk).reduce((a, d) => a + d.total, 0));
+  $('#g-countries').textContent = num(Object.keys(tm.last || {}).filter((c) => c !== '??').length);
+  const busy = daysList.reduce((a, d) => (d.total > (a?.total || 0) ? d : a), null);
+  $('#g-busy').textContent = busy ? `${fmtDate(new Date(busy.day).getTime())} · ${num(busy.total)}` : '–';
+  body.textContent = '';
+  if (!daysList.length) { body.append(h('tr', {}, h('td', { colspan: '3', class: 'muted small' }, 'No answers yet.'))); return; }
+  for (const d of daysList.slice(0, 30)) {
+    const chips = d.countries.slice(0, 6).map((c) => `${flag(c.val)} ${c.val === '??' ? '?' : c.val} ${num(c.total)}`);
+    if (d.countries.length > 6) chips.push(`+${d.countries.length - 6} more`);
+    body.append(h('tr', {}, h('td', {}, d.day === today ? 'Today' : fmtDate(new Date(d.day).getTime())), h('td', { class: 'num' }, num(d.total)), h('td', {}, chips.join(' · '))));
+  }
+}
+
 function showUsage(u) {
   if (!u || !u.monthlyLog) return;
   const share = u.month / u.monthlyLog;
@@ -42,7 +62,7 @@ function showUsage(u) {
       : `${u.plan} plan: full records are kept ${keep}.${u.badge ? ' The banner shows a small “Consent by Gladnod” link.' : ''} Everything is free during the beta.`;
 }
 
-const loadStats = () => api(`/api/sites/${siteId}/stats?days=30`).then(({ series, categories, usage, week, breakdown: split, tips }) => {
+const loadStats = () => api(`/api/sites/${siteId}/stats?days=30`).then(({ series, categories, usage, week, breakdown: split, timeline, tips }) => {
   if ($('#usage')) showUsage(usage);
   const t = series.reduce((a, r) => ({ all: a.all + r.all, none: a.none + r.none, custom: a.custom + r.custom }), { all: 0, none: 0, custom: 0 });
   const total = t.all + t.none + t.custom;
@@ -72,8 +92,9 @@ const loadStats = () => api(`/api/sites/${siteId}/stats?days=30`).then(({ series
   if (categories?.n) {
     $('#cat-line').textContent = `Of ${num(categories.n)} logged answers: analytics allowed ${pct(categories.analytics, categories.n)}, marketing ${pct(categories.marketing, categories.n)}, preferences ${pct(categories.preferences, categories.n)}. ${categories.gpc ? `${num(categories.gpc)} came with a Global Privacy Control signal.` : ''}`;
   }
-  breakdown($('#countries'), split.countries, (v) => `${flag(v)} ${country(v)}`);
+  breakdown($('#countries'), split.countries, (v) => `${flag(v)} ${country(v)}${timeline?.last?.[v] ? ` (last ${timeline.last[v].slice(5)})` : ''}`);
   breakdown($('#devices'), split.devices, (v) => DEVICE[v] || v);
+  showTimeline(timeline);
   const tl = $('#tips');
   if (!tl) return;
   $('#tips-box').hidden = !tips?.length;

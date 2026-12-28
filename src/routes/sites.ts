@@ -12,7 +12,7 @@ import { FOUNDING_SEATS, betaMaxSites, billingOn, limitsFor, planOf, siteQuota, 
 import { isValidCookieName } from '../lib/vendors';
 import { DAY, clampStr, dayKey, normalizeDomain, now, publicKey, randomId } from '../lib/util';
 import { deleteSiteFiles } from './auth';
-import { accountOverview, breakdown, summarise, tipsFor } from '../lib/insights';
+import { accountOverview, breakdown, countryTimeline, summarise, tipsFor } from '../lib/insights';
 import { deleteShot, loadShot, shotFresh, shotMeta, shotsReady, takeShot } from '../lib/shot';
 import { checkInstall, saveCheck } from '../lib/installcheck';
 import { isPlatform, platformOf, sniffPlatform } from '../lib/platform';
@@ -379,6 +379,7 @@ sites.get('/:id/stats', async (c) => {
   const ck = await c.env.DB.prepare('SELECT category, COUNT(*) AS n FROM cookies WHERE site_id = ? GROUP BY category').bind(s.id).all<{ category: string; n: number }>();
   const cookieCats = Object.fromEntries(ck.results.map((r) => [r.category, r.n]));
   const split = await breakdown(c.env, [s.id], days);
+  const timeline = await countryTimeline(c.env, [s.id], days);
   const tips = tipsFor(s.id, sanitizeConfig(JSON.parse(s.config)), cookieCats, { week: sum.week, devices: split.devices });
   // Usage against the plan, so owners see the limits before paid plans start.
   const lim = limitsFor(c.env, sitePlan(s._ownerPlan, s.gift_free));
@@ -386,8 +387,8 @@ sites.get('/:id/stats', async (c) => {
     .bind(s.id, dayKey(now()).slice(0, 8) + '01').first<{ n: number }>();
   const usage = { month: month?.n ?? 0, monthlyLog: Number.isFinite(lim.monthlyLog) ? lim.monthlyLog : null, retentionDays: lim.retentionDays, plan: lim.label, badge: lim.badge };
   // Clients read numbers only: tips link to settings they can't change, usage is the agency's plan.
-  if (s._role === 'client') return c.json({ series, categories: cats, week: sum.week, breakdown: split, tips: [] });
-  return c.json({ series, categories: cats, usage, week: sum.week, breakdown: split, tips });
+  if (s._role === 'client') return c.json({ series, categories: cats, week: sum.week, breakdown: split, timeline, tips: [] });
+  return c.json({ series, categories: cats, usage, week: sum.week, breakdown: split, timeline, tips });
 });
 
 sites.get('/:id/consents', async (c) => {

@@ -123,6 +123,16 @@ ${full ? html`<section class="panel tips" aria-labelledby="tips-h" id="tips-box"
   <p class="small muted" id="cat-line"></p>
   ${full ? html`<div id="usage" class="usage" hidden><div class="usage-head"><b>This month</b><span id="usage-text"></span></div><div class="meter"><i id="usage-bar"></i></div><p class="small muted" id="usage-note"></p></div>` : ''}
 </section>
+<section class="panel" aria-labelledby="when-h"><h2 id="when-h">When visitors came, and from where</h2>
+  <p class="small muted">Answers per day and visitor country, last 30 days (UTC days). Totals only: no IP addresses, no visitor profiles.</p>
+  <div class="stats" id="geo-stats">
+    <div class="stat"><span class="n" id="g-today">0</span><span class="l">Answers today</span></div>
+    <div class="stat"><span class="n" id="g-week">0</span><span class="l">Answers, last 7 days</span></div>
+    <div class="stat"><span class="n" id="g-countries">0</span><span class="l">Countries, last 30 days</span></div>
+    <div class="stat"><span class="n" id="g-busy">–</span><span class="l">Busiest day</span></div>
+  </div>
+  <div class="table-wrap"><table class="data" id="geo-days"><thead><tr><th>Day</th><th class="num">Answers</th><th>Countries</th></tr></thead><tbody></tbody></table></div>
+</section>
 <div class="split-cols">
   <section class="panel" aria-labelledby="geo-h"><h2 id="geo-h">Countries</h2>
     <p class="small muted">Answers and consent rate by visitor country, last 30 days.</p>
