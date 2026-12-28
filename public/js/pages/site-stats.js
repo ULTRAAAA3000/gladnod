@@ -7,22 +7,43 @@ let names = null;
 const country = (c) => { if (c === '??') return 'Unknown'; try { names ||= new Intl.DisplayNames(['en'], { type: 'region' }); return names.of(c) || c; } catch { return c; } };
 const flag = (c) => (/^[A-Z]{2}$/.test(c) ? String.fromCodePoint(...[...c].map((x) => 0x1f1a5 + x.charCodeAt(0))) : '🌐');
 
-function breakdown(el, rows, label) {
+function breakdown(el, rows, label, tip) {
   el.textContent = '';
   const all = rows.reduce((a, r) => a + r.total, 0);
   if (!all) { el.append(h('li', { class: 'muted small' }, 'No answers yet.')); return; }
-  const shown = rows.slice(0, 8);
-  const rest = rows.slice(8).reduce((a, r) => ({ total: a.total + r.total, accept_all: a.accept_all + r.accept_all }), { total: 0, accept_all: 0 });
-  if (rest.total) shown.push({ val: '', label: `${rows.length - 8} more`, ...rest });
-  for (const r of shown) {
+  const row = (r, text) => {
     const share = r.total / all;
     const bar = h('span', { class: 'bd-bar', 'aria-hidden': 'true' }, h('i'));
     bar.firstChild.style.width = `${Math.max(2, share * 100)}%`;
-    el.append(h('li', {},
-      h('span', { class: 'bd-name' }, r.label || label(r.val)),
+    const name = text || label(r.val);
+    const t = tip && r.val ? tip(r.val) : '';
+    return h('li', {},
+      h('span', { class: 'bd-name', title: t ? `${name}. ${t}` : name }, name),
       bar,
       h('span', { class: 'bd-n' }, `${num(r.total)} · ${Math.round(share * 100)}%`),
-      h('span', { class: 'bd-rate', title: 'Consent rate: accepted all' }, `${pct(r.accept_all, r.total)} yes`)));
+      h('span', { class: 'bd-rate', title: 'Consent rate: accepted all' }, `${pct(r.accept_all, r.total)} yes`));
+  };
+  const LIMIT = 8;
+  for (const r of rows.slice(0, LIMIT)) el.append(row(r));
+  if (rows.length > LIMIT) {
+    const extra = rows.slice(LIMIT);
+    const rest = extra.reduce((a, r) => ({ total: a.total + r.total, accept_all: a.accept_all + r.accept_all }), { total: 0, accept_all: 0 });
+    const more = row(rest, `${extra.length} more ▾`);
+    more.classList.add('bd-more');
+    more.tabIndex = 0;
+    more.setAttribute('role', 'button');
+    more.setAttribute('aria-expanded', 'false');
+    let open = [];
+    const toggle = () => {
+      if (open.length) { open.forEach((x) => x.remove()); open = []; more.setAttribute('aria-expanded', 'false'); more.firstChild.textContent = `${extra.length} more ▾`; return; }
+      open = extra.map((r) => row(r));
+      more.before(...open);
+      more.setAttribute('aria-expanded', 'true');
+      more.firstChild.textContent = 'Show less ▴';
+    };
+    more.addEventListener('click', toggle);
+    more.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+    el.append(more);
   }
 }
 
@@ -95,7 +116,7 @@ const loadStats = () => api(`/api/sites/${siteId}/stats?days=30`).then(({ series
   if (categories?.n) {
     $('#cat-line').textContent = `Of ${num(categories.n)} logged answers: analytics allowed ${pct(categories.analytics, categories.n)}, marketing ${pct(categories.marketing, categories.n)}, preferences ${pct(categories.preferences, categories.n)}. ${categories.gpc ? `${num(categories.gpc)} came with a Global Privacy Control signal.` : ''}`;
   }
-  breakdown($('#countries'), split.countries, (v) => `${flag(v)} ${country(v)}${timeline?.last?.[v] ? ` (last ${timeline.last[v].slice(5)})` : ''}`);
+  breakdown($('#countries'), split.countries, (v) => `${flag(v)} ${country(v)}`, (v) => (timeline?.last?.[v] ? `Last answer ${shortDay(timeline.last[v])}` : ''));
   breakdown($('#devices'), split.devices, (v) => DEVICE[v] || v);
   if ($('#langs')) {
     breakdown($('#langs'), split.langs || [], (v) => { try { return new Intl.DisplayNames(['en'], { type: 'language' }).of(v) || v; } catch { return v; } });
