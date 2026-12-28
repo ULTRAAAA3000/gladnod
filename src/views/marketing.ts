@@ -304,7 +304,7 @@ ${beta ? betaSection() : pricingSection()}
 
 <section class="section" id="partners" aria-labelledby="partners-h"><div class="wrap">
   <h2 id="partners-h">Partners.</h2>
-  <p class="intro">Small teams we work with. Want to be listed? Write to <a href="mailto:${LEGAL.contactEmail}">${LEGAL.contactEmail}</a>.</p>
+  <p class="intro">Teams we work with. Want to be listed? Write to <a href="mailto:${LEGAL.contactEmail}">${LEGAL.contactEmail}</a>.</p>
   <ul class="home-tools">
     <li><a href="https://hiveapp.site/" rel="noopener"><h3>Hive</h3><p>A new chat app for your communities: servers, DMs and voice chats, all in one place. Our first partner.</p></a></li>
   </ul>
