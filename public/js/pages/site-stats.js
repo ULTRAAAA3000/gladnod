@@ -26,6 +26,8 @@ function breakdown(el, rows, label) {
   }
 }
 
+const shortDay = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
 function showTimeline(tm) {
   const body = $('#geo-days tbody');
   if (!body || !tm) return;
@@ -36,13 +38,14 @@ function showTimeline(tm) {
   $('#g-week').textContent = num(daysList.filter((d) => d.day >= wk).reduce((a, d) => a + d.total, 0));
   $('#g-countries').textContent = num(Object.keys(tm.last || {}).filter((c) => c !== '??').length);
   const busy = daysList.reduce((a, d) => (d.total > (a?.total || 0) ? d : a), null);
-  $('#g-busy').textContent = busy ? `${fmtDate(new Date(busy.day).getTime())} · ${num(busy.total)}` : '–';
+  $('#g-busy').textContent = busy ? num(busy.total) : '–';
+  $('#g-busy-l').textContent = busy ? `Busiest day, ${shortDay(busy.day)}` : 'Busiest day';
   body.textContent = '';
   if (!daysList.length) { body.append(h('tr', {}, h('td', { colspan: '3', class: 'muted small' }, 'No answers yet.'))); return; }
   for (const d of daysList.slice(0, 30)) {
     const chips = d.countries.slice(0, 6).map((c) => `${flag(c.val)} ${c.val === '??' ? '?' : c.val} ${num(c.total)}`);
     if (d.countries.length > 6) chips.push(`+${d.countries.length - 6} more`);
-    body.append(h('tr', {}, h('td', {}, d.day === today ? 'Today' : fmtDate(new Date(d.day).getTime())), h('td', { class: 'num' }, num(d.total)), h('td', {}, chips.join(' · '))));
+    body.append(h('tr', {}, h('td', {}, d.day === today ? 'Today' : shortDay(d.day)), h('td', { class: 'num' }, num(d.total)), h('td', {}, chips.join(' · '))));
   }
 }
 
