@@ -94,6 +94,19 @@ const loadStats = () => api(`/api/sites/${siteId}/stats?days=30`).then(({ series
   }
   breakdown($('#countries'), split.countries, (v) => `${flag(v)} ${country(v)}${timeline?.last?.[v] ? ` (last ${timeline.last[v].slice(5)})` : ''}`);
   breakdown($('#devices'), split.devices, (v) => DEVICE[v] || v);
+  if ($('#langs')) {
+    breakdown($('#langs'), split.langs || [], (v) => { try { return new Intl.DisplayNames(['en'], { type: 'language' }).of(v) || v; } catch { return v; } });
+    const hrs = $('#hours');
+    hrs.textContent = '';
+    const byH = new Map((split.hours || []).map((r) => [r.val, r]));
+    const mx = Math.max(1, ...(split.hours || []).map((r) => r.total));
+    for (let i = 0; i < 24; i++) {
+      const k = String(i).padStart(2, '0'), r = byH.get(k) || { total: 0, accept_all: 0 };
+      const col = h('div', { class: 'col', title: `${k}:00 UTC: ${r.total} answers` }, h('i', { class: 'a' }));
+      col.children[0].style.height = `${(r.total / mx) * 100}%`;
+      hrs.append(col);
+    }
+  }
   showTimeline(timeline);
   const tl = $('#tips');
   if (!tl) return;

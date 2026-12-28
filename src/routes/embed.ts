@@ -234,7 +234,7 @@ async function saveConsent(c: Context<AppEnv>, raw: string): Promise<Response> {
   const ua = c.req.header('User-Agent') || '';
   const cc = String((c.req.raw as any).cf?.country || '').toUpperCase();
   const country = /^[A-Z]{2}$/.test(cc) && cc !== 'XX' && cc !== 'T1' ? cc : '??';
-  for (const [dim, val] of [['country', country], ['device', deviceOf(ua)]]) {
+  for (const [dim, val] of [['country', country], ['device', deviceOf(ua)], ['lang', lang], ['hour', String(new Date(t).getUTCHours()).padStart(2, '0')]]) {
     stmts.push(db.prepare(`INSERT INTO consent_dims (site_id, day, dim, val, total, accept_all, reject_all) VALUES (?, ?, ?, ?, 1, ?, ?)
       ON CONFLICT(site_id, day, dim, val) DO UPDATE SET total = total + 1, accept_all = accept_all + excluded.accept_all, reject_all = reject_all + excluded.reject_all`)
       .bind(site.id, day, dim, val, choice === 'all' ? 1 : 0, choice === 'none' ? 1 : 0));

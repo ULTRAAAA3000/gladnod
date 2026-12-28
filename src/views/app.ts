@@ -140,6 +140,15 @@ ${full ? html`<section class="panel tips" aria-labelledby="tips-h" id="tips-box"
   <section class="panel" aria-labelledby="dev-h"><h2 id="dev-h">Devices</h2>
     <p class="small muted">Counted per answer. We keep totals only: no IP addresses, no visitor profiles.</p>
     <ul class="breakdown" id="devices"></ul></section>
+</div>
+<div class="split-cols">
+  <section class="panel" aria-labelledby="lang-h"><h2 id="lang-h">Banner languages</h2>
+    <p class="small muted">Language the banner was shown in, last 30 days. Counted from now on.</p>
+    <ul class="breakdown" id="langs"></ul></section>
+  <section class="panel" aria-labelledby="hour-h"><h2 id="hour-h">Time of day</h2>
+    <p class="small muted">When answers come in, by hour (UTC), last 30 days. Counted from now on.</p>
+    <div class="chart" id="hours" role="img" aria-label="Answers by hour of day, UTC"></div>
+    <div class="chart-axis"><span>00:00</span><span>12:00</span><span>23:00</span></div></section>
 </div>`;
 
 export function siteOverviewPage(env: Env, user: SessionUser, siteId: string) {
