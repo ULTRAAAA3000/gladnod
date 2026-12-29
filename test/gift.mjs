@@ -59,4 +59,17 @@ check('Tor is flagged', G.netFlag(req({ country: 'T1' })) === 'tor');
 check('known hosting ASN is flagged', G.netFlag(req({ asn: 16509 })) === 'hosting');
 check('VPN provider name is flagged', G.netFlag(req({ asn: 1, asOrganization: 'Example VPN Ltd' })) === 'vpn');
 check('home ISP is not flagged', G.netFlag(req({ asn: 6830, asOrganization: 'Liberty Global B.V.', country: 'CZ' })) === null);
+
+// Partner link (src=hive): works after the New Year deadline, same network rules, capped.
+const hiveSql = db.prepare(`INSERT INTO users (id, email, name, pw_hash, pw_salt, email_verified, created_at, signup_net, signup_flag, signup_src) VALUES (?, ?, 'x', 'h', 's', 1, 1, ?, ?, ?)`);
+hiveSql.run('h1', 'h1@x.com', 'netH1', null, 'hive'); hiveSql.run('h2', 'h2@x.com', 'netH2', 'vpn', 'hive'); hiveSql.run('h3', 'h3@x.com', 'netH3', null, 'other'); hiveSql.run('h4', 'h4@x.com', 'netH1', null, 'hive');
+s.run('hs1', 'h1', 'kh1', 'hive1.com', 'H1'); s.run('hs2', 'h2', 'kh2', 'hive2.com', 'H2'); s.run('hs3', 'h3', 'kh3', 'hive3.com', 'H3'); s.run('hs4', 'h4', 'kh4', 'hive4.com', 'H4');
+check('perk helpers', G.perkSource('hive') && !G.perkSource('other') && !G.perkSource(null) && G.giftOpenFor('hive', G.GIFT_DEADLINE + 1) && !G.giftOpenFor('x', G.GIFT_DEADLINE + 1));
+const RealNow = Date.now; Date.now = () => G.GIFT_DEADLINE + 86400_000;
+check('after the deadline a Hive account still gets it', (await G.grantGift(env, 'hs1')) === true && gift('hs1') === 1);
+check('after the deadline a VPN Hive account does not', (await G.grantGift(env, 'hs2')) === false);
+check('after the deadline other sources do not', (await G.grantGift(env, 'hs3')) === false);
+check('Hive: same network as a gifted account does not', (await G.grantGift(env, 'hs4')) === false);
+check('sweep after the deadline only touches Hive accounts', (await G.giftSweep(env)) >= 0);
+Date.now = RealNow;
 process.exit(failed ? 1 : 0);

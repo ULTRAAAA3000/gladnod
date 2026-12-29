@@ -46,6 +46,15 @@ export function limitsFor(env: Env, plan: string): Limits {
  */
 export const GIFT_DEADLINE = Date.UTC(2027, 0, 3, 21, 59, 59);
 export const giftOpen = (t = Date.now()) => t <= GIFT_DEADLINE;
+/**
+ * Partner links: people who sign up through /signup?src=<partner> keep the same gift (first real site free forever)
+ * after the New Year deadline too. Same checks as the New Year gift (confirmed email, real domain, network rules),
+ * plus a cap on grants per partner so a leaked link can't give away unlimited free sites.
+ */
+export const PERK_SOURCES = ['hive'] as const;
+export const PERK_CAP = 300;
+export const perkSource = (src: string | null | undefined): boolean => !!src && (PERK_SOURCES as readonly string[]).includes(src);
+export const giftOpenFor = (src: string | null | undefined, t = Date.now()) => giftOpen(t) || perkSource(src);
 /** Plan whose limits apply to one site: a gift site on a free account gets the per-site plan. */
 export const sitePlan = (ownerPlan: string, gift: unknown): string => (gift && planOf(ownerPlan) === 'free' ? 'site' : ownerPlan);
 

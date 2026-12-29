@@ -1,6 +1,6 @@
 import type { Env } from '../env';
 import { audit } from './security';
-import { giftOpen } from './plans';
+import { PERK_CAP, PERK_SOURCES, giftOpen, giftOpenFor } from './plans';
 import { BROWSER_UA, blockerName, fetchPage, isBlockPage } from './scanner';
 import { scriptBase, scriptsBucket } from './banner';
 import { hostMatches, now } from './util';
@@ -313,11 +313,15 @@ export const realDomain = (d: string) => !NOT_REAL.test(d);
  * Returns true when this call set the flag.
  */
 export async function grantGift(env: Env, siteId: string, force = false): Promise<boolean> {
-  if (!giftOpen()) return false;
-  const row = await env.DB.prepare(`SELECT s.domain, s.via, s.gift_free, s.user_id, u.email_verified, u.signup_net, u.signup_flag FROM sites s JOIN users u ON u.id = s.user_id WHERE s.id = ? AND u.disabled = 0`)
-    .bind(siteId).first<{ domain: string; via: string | null; gift_free: number; user_id: string; email_verified: number; signup_net: string | null; signup_flag: string | null }>();
-  if (!row || row.gift_free || row.via === 'demo' || !realDomain(row.domain)) return false;
+  const row = await env.DB.prepare(`SELECT s.domain, s.via, s.gift_free, s.user_id, u.email_verified, u.signup_net, u.signup_flag, u.signup_src FROM sites s JOIN users u ON u.id = s.user_id WHERE s.id = ? AND u.disabled = 0`)
+    .bind(siteId).first<{ domain: string; via: string | null; gift_free: number; user_id: string; email_verified: number; signup_net: string | null; signup_flag: string | null; signup_src: string | null }>();
+  if (!row || !giftOpenFor(row.signup_src) || row.gift_free || row.via === 'demo' || !realDomain(row.domain)) return false;
   if (mailReady(env) && !row.email_verified) return false;
+  if (!giftOpen() && !force) {
+    // After the deadline only partner links grant, up to the cap per partner.
+    const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM sites s JOIN users u ON u.id = s.user_id WHERE s.gift_free = 1 AND u.signup_src = ?').bind(row.signup_src).first<{ n: number }>();
+    if ((n?.n ?? 0) >= PERK_CAP) return false;
+  }
   if (!force) {
   // Scripted or anonymised sign-ups (hosting, VPN, Tor networks) don't get the gift; one gift per sign-up network.
   if (row.signup_flag) return false;
@@ -390,14 +394,15 @@ export async function brokenMail(env: Env, s: { id: string; uid: string; name?: 
  * and silent-but-answering sites without a recent check are tested, so nobody who qualifies is missed.
  */
 export async function giftSweep(env: Env, max = 15) {
-  if (!giftOpen()) return 0;
+  const open = giftOpen() ? 1 : 0; // after the deadline only partner-link accounts are swept
+  const perks = PERK_SOURCES.map((s) => `'${s}'`).join(',');
   const t = now();
-  const passed = await env.DB.prepare(`SELECT s.id FROM sites s WHERE s.gift_free = 0 AND s.check_ok = 1
+  const passed = await env.DB.prepare(`SELECT s.id FROM sites s JOIN users u ON u.id = s.user_id WHERE (${open} = 1 OR u.signup_src IN (${perks})) AND s.gift_free = 0 AND s.check_ok = 1
     AND NOT EXISTS (SELECT 1 FROM sites g WHERE g.user_id = s.user_id AND g.gift_free = 1) ORDER BY s.created_at LIMIT 200`).all<{ id: string }>();
   let n = 0;
   for (const r of passed.results) if (await grantGift(env, r.id)) n++;
-  const todo = await env.DB.prepare(`SELECT s.id, s.key, s.name, s.domain, s.last_seen_at, s.via, s.platform, s.detected_pf, s.check_ok FROM sites s
-    WHERE s.gift_free = 0 AND s.last_seen_at IS NOT NULL AND (s.check_ok IS NULL OR s.check_ok = 0) AND (s.check_at IS NULL OR s.check_at < ?)
+  const todo = await env.DB.prepare(`SELECT s.id, s.key, s.name, s.domain, s.last_seen_at, s.via, s.platform, s.detected_pf, s.check_ok FROM sites s JOIN users u ON u.id = s.user_id
+    WHERE (${open} = 1 OR u.signup_src IN (${perks})) AND s.gift_free = 0 AND s.last_seen_at IS NOT NULL AND (s.check_ok IS NULL OR s.check_ok = 0) AND (s.check_at IS NULL OR s.check_at < ?)
     AND NOT EXISTS (SELECT 1 FROM sites g WHERE g.user_id = s.user_id AND g.gift_free = 1) ORDER BY COALESCE(s.check_at, 0) LIMIT ?`).bind(t - 20 * 3600_000, max).all<any>();
   for (const s of todo.results) {
     if (now() - t > QUIET_BUDGET_MS) break;

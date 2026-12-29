@@ -59,6 +59,7 @@ async function load() {
   if (box && d.gift) {
     const end = new Date(d.gift.deadline).toLocaleString(undefined, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Kyiv' });
     if (d.gift.site) { box.hidden = false; $('#gift-text').replaceChildren(h('b', {}, 'New Year gift: '), `${d.gift.site} is free forever, with the paid per-site plan. It doesn’t count against your site limit.`); }
+    else if (d.gift.perk) { box.hidden = false; $('#gift-text').replaceChildren(h('b', {}, 'Hive offer: '), 'install the banner on your first real site and pass the install check: that site stays on the paid per-site plan for free, forever. ', h('a', { href: '/hive' }, 'Terms')); }
     else if (d.gift.open) { box.hidden = false; $('#gift-text').replaceChildren(h('b', {}, 'New Year gift: '), `install the banner on your first real site and pass the install check before ${end} (Kyiv time): that site stays on the paid per-site plan for free, forever. `, h('a', { href: '/gift' }, 'Terms')); }
   }
   if (d.beta && d.founder && d.founder <= d.foundingSeats && $('#founder-line'))

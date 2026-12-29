@@ -501,7 +501,7 @@ export function adminPage(env: Env, user: SessionUser) {
 </section>
 <section class="panel"><h2>Where accounts came from</h2>
   <p class="sub">Set once at sign-up. Integration names (wordpress, shopify, webflow) come from the plugin or app, “banner” from the “Consent by Gladnod” link on customers’ banners, other tags from <code>?ref=</code> or <code>?utm_source=</code> links, and “site:…” from the referring website. “direct” means none of these.</p>
-  <div class="table-wrap"><table class="data"><thead><tr><th>Source</th><th>Accounts</th><th>New, 30 days</th><th>Added a site</th><th>Live this week</th></tr></thead><tbody id="sources"></tbody></table></div>
+  <div class="table-wrap"><table class="data"><thead><tr><th>Source</th><th>Accounts</th><th>New, 30 days</th><th>Added a site</th><th>Live this week</th><th>Free site given</th></tr></thead><tbody id="sources"></tbody></table></div>
 </section>
 <section class="panel"><h2>Launch checklist</h2><ul id="setup"></ul></section>
 <section class="panel"><h2>Banner scripts</h2><p class="sub">Rebuild every site’s banner script with the current settings, for example after moving to a new domain or setting CDN_URL.</p>

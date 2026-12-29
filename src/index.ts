@@ -141,7 +141,7 @@ app.get('/.well-known/security.txt', (c) => c.text(securityTxt(c.env), 200, { 'C
 // Every public page, for search engines. Listed in robots.txt.
 app.get('/sitemap.xml', (c) => {
   const pages: [string, string][] = [
-    ['/', '1.0'], ...LOCAL_PAGES.map((lp) => [lp.path, lp.priority] as [string, string]), ...Object.entries(SITE_PAGES).map(([p, o]) => [p, o.priority] as [string, string]), ['/docs', '0.8'],
+    ['/', '1.0'], ...LOCAL_PAGES.map((lp) => [lp.path, lp.priority] as [string, string]), ...Object.entries(SITE_PAGES).filter(([, o]) => !o.unlisted).map(([p, o]) => [p, o.priority] as [string, string]), ['/docs', '0.8'],
     ...Object.keys(TOPICS).map((p) => [p, p.startsWith('/alternatives/') ? '0.7' : '0.8'] as [string, string]),
     ...Object.keys(GUIDES).map((k) => [`/docs/${k}`, '0.7'] as [string, string]),
     ['/tools', '0.7'], ...Object.keys(TOOLS).map((p) => [p, '0.9'] as [string, string]),
