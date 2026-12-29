@@ -1,5 +1,5 @@
 import type { Env } from '../env';
-import { PLANS, giftOpen, limitsFor, loadBeta } from './plans';
+import { PERK_SOURCES, PLANS, giftOpen, limitsFor, loadBeta } from './plans';
 import { DAY, dayKey, now } from './util';
 import { sendWeeklySummaries } from './weekly';
 import { checkQuietSites, giftSweep } from './installcheck';
@@ -94,7 +94,10 @@ export async function dailyMaintenance(env: Env) {
   await rescanSites(env).catch((e) => console.error('rescans', e?.message));
   // Before the weekly email, so a broken banner shows up in it.
   await checkQuietSites(env).catch((e) => console.error('install checks', e?.message));
-  if (!giftOpen(now() - 14 * DAY)) await env.DB.prepare('UPDATE users SET signup_net = NULL, signup_flag = NULL WHERE signup_net IS NOT NULL OR signup_flag IS NOT NULL').run();
+  if (!giftOpen(now() - 14 * DAY)) {
+    const perks = PERK_SOURCES.map((x) => `'${x}'`).join(',');
+    await env.DB.prepare(`UPDATE users SET signup_net = NULL, signup_flag = NULL WHERE (signup_net IS NOT NULL OR signup_flag IS NOT NULL) AND COALESCE(signup_src, '') NOT IN (${perks})`).run();
+  }
   await giftSweep(env).catch((e) => console.error('gift sweep', e?.message));
   await dailySelfChecks(env).catch((e) => console.error('integration checks', e?.message));
   await sendWeeklySummaries(env).catch((e) => console.error('weekly summaries', e?.message));

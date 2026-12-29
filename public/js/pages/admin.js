@@ -9,7 +9,7 @@ const PF = {
   ghost: 'Ghost', joomla: 'Joomla', drupal: 'Drupal', hubspot: 'HubSpot', nextjs: 'Next.js', other: 'Other / custom', unknown: 'Not reported yet',
 };
 const viaName = (v) => VIA[v || 'unknown'] || v;
-const SRC = { wordpress: 'WordPress plugin', shopify: 'Shopify app', webflow: 'Webflow app', banner: 'Badge on a customer’s banner', direct: 'Direct / unknown' };
+const SRC = { wordpress: 'WordPress plugin', shopify: 'Shopify app', webflow: 'Webflow app', banner: 'Badge on a customer’s banner', hive: 'Hive partner link (free site)', direct: 'Direct / unknown' };
 const srcName = (s) => SRC[s || 'direct'] || s;
 
 function health(r) {
@@ -125,7 +125,7 @@ async function load() {
   renderBeta(d);
   const src = $('#sources');
   src.textContent = '';
-  for (const r of d.sources) src.append(h('tr', {}, h('td', {}, srcName(r.src)), h('td', {}, num(r.accounts)), h('td', {}, num(r.new30)), h('td', {}, num(r.with_site)), h('td', {}, num(r.live))));
+  for (const r of d.sources) src.append(h('tr', {}, h('td', {}, srcName(r.src)), h('td', {}, num(r.accounts)), h('td', {}, num(r.new30)), h('td', {}, num(r.with_site)), h('td', {}, num(r.live)), h('td', {}, num(r.gifted))));
   const setup = $('#setup');
   setup.textContent = '';
   for (const [label, done] of d.setup) setup.append(h('li', {}, h('span', { class: `chip ${done ? 'ok' : 'warn'}` }, done ? 'Done' : 'To do'), ' ', label));
@@ -154,7 +154,7 @@ async function load() {
         return h('span', { class: 'quota-edit' }, `${u.sites} of `, inp, save);
       })()),
       h('td', {}, srcName(u.signup_src)), h('td', {}, fmtDate(u.created_at)), h('td', {}, relTime(u.last_login_at)),
-      h('td', {}, giftCell(u, d.gift.open)),
+      h('td', {}, giftCell(u, d.gift.open || u.signup_src === 'hive')),
       h('td', {}, h('button', { type: 'button', class: `btn btn-small ${u.disabled ? '' : 'btn-danger'}`, onclick: async () => {
         try { await api(`/api/admin/users/${u.id}/disabled`, { method: 'POST', body: { disabled: !u.disabled } }); toast(u.disabled ? 'Enabled.' : 'Disabled.'); load(); }
         catch (e) { toast(e.message); }

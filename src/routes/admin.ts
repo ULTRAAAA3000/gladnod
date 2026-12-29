@@ -6,7 +6,7 @@ import { DAY, dayKey, now } from '../lib/util';
 import { applyBeta, betaMaxSites, billingOn, cleanBeta, getBeta, loadBeta, planOf, siteQuota } from '../lib/plans';
 import { publishSite } from '../lib/banner';
 import { checkInstall, grantGift, saveCheck } from '../lib/installcheck';
-import { giftOpen, GIFT_DEADLINE } from '../lib/plans';
+import { giftOpen, giftOpenFor, GIFT_DEADLINE } from '../lib/plans';
 import { mailReady } from '../lib/mail';
 import { loadSelfChecks, mailOperator, runSelfChecks, saveSelfChecks } from '../lib/selfcheck';
 import { MAIL_LOG_KEEP_DAYS, addressHash } from '../lib/maillog';
@@ -87,7 +87,8 @@ admin.get('/overview', async (c) => {
     // Where accounts came from (set at sign-up). NULL = typed the address or no referrer.
     db.prepare(`SELECT COALESCE(u.signup_src, 'direct') AS src, COUNT(*) AS accounts, COALESCE(SUM(u.created_at > ?), 0) AS new30,
       COALESCE(SUM(EXISTS (SELECT 1 FROM sites s WHERE s.user_id = u.id)), 0) AS with_site,
-      COALESCE(SUM(EXISTS (SELECT 1 FROM sites s WHERE s.user_id = u.id AND s.last_seen_at > ?)), 0) AS live
+      COALESCE(SUM(EXISTS (SELECT 1 FROM sites s WHERE s.user_id = u.id AND s.last_seen_at > ?)), 0) AS live,
+      COALESCE(SUM(EXISTS (SELECT 1 FROM sites s WHERE s.user_id = u.id AND s.gift_free = 1)), 0) AS gifted
       FROM users u GROUP BY 1 ORDER BY accounts DESC LIMIT 50`).bind(now() - 30 * DAY, week),
     db.prepare('SELECT COUNT(*) AS n FROM sites WHERE gift_free = 1'),
     // Per account: the gift site, and why there is none yet. Only the 100 accounts the table shows.
@@ -225,7 +226,8 @@ admin.post('/users/:id/quota', async (c) => {
 admin.post('/users/:id/gift', async (c) => {
   const b = await c.req.json<any>().catch(() => ({}));
   const id = c.req.param('id');
-  if (!giftOpen()) return c.json({ error: 'The gift period is over.' }, 400);
+  const owner = await c.env.DB.prepare('SELECT signup_src FROM users WHERE id = ?').bind(id).first<{ signup_src: string | null }>();
+  if (!giftOpenFor(owner?.signup_src)) return c.json({ error: 'The gift period is over.' }, 400);
   const sites = await c.env.DB.prepare(`SELECT id, key, name, domain, extra_domains, last_seen_at, via, platform, detected_pf FROM sites WHERE user_id = ? AND gift_free = 0 AND via IS NOT 'demo' ORDER BY created_at LIMIT 5`).bind(id).all<any>();
   if (!sites.results.length) return c.json({ error: 'This account has no site to check.' }, 400);
   let granted = false, passed = false;

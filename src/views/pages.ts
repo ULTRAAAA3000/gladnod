@@ -23,12 +23,14 @@ interface SitePage {
   render: (env: Env, user: SessionUser | null) => H;
   /** Extra JSON-LD beside breadcrumbs. */
   jsonLd?: (env: Env) => object[];
+  /** Not in the sitemap and noindex: pages for partner links. */
+  unlisted?: boolean;
 }
 
 const shell = (env: Env, user: SessionUser | null, path: string, content: H) => {
   const p = SITE_PAGES[path];
   return page({
-    env, title: `${p.title} | ${env.APP_NAME}`, description: p.description, path,
+    env, title: `${p.title} | ${env.APP_NAME}`, description: p.description, path, noindex: p.unlisted,
     jsonLd: [breadcrumbs(env, [['Home', '/'], [p.crumb, path]]), ...(p.jsonLd ? p.jsonLd(env) : [])],
     body: html`${siteHeader(env, user, path)}<main id="main">${content}</main>${siteFooter(env)}`,
   });
@@ -673,6 +675,24 @@ ${head(open ? 'One site, free forever.' : 'The New Year gift has ended.', open ?
 </div></section>`);
 }
 
+const HIVE_TERMS: string[] = [
+  'Create your account with the button below (the link carries a “hive” tag, so we know you came from Hive). Put the banner on your first real site and pass the install check in your dashboard.',
+  'That one site then stays on the paid per-site plan (you can turn off the “Consent by Gladnod” link, 12-month consent log, no answer limit) for free, forever. It is saved on the site itself, so it stays when paid plans start.',
+  'One site per account and per person. Every other site is at the normal price. The site doesn’t count against your site limit.',
+  'It needs a confirmed email and a real, public domain. Accounts created through hosting, VPN or Tor networks, or from a network that already claimed a free site, don’t get it. We keep a keyed hash of the sign-up network for this and nothing else.',
+  'If a site is deleted, the offer ends with it. We can withdraw it when it was obtained by misuse, such as fake accounts or sites that aren’t yours.',
+];
+
+function hivePage(env: Env, user: SessionUser | null) {
+  return shell(env, user, '/hive', html`
+${head('Hello, Hive.', 'Thanks for being here. As a Hive member, the first site you add to Gladnod is free forever.')}
+<section class="section" aria-labelledby="hive-h"><div class="wrap prose">
+  <h2 id="hive-h">How it works</h2>
+  <ol>${HIVE_TERMS.map((t) => html`<li>${t}</li>`)}</ol>
+  <p><a class="btn btn-primary" href="/signup?src=hive">Create an account</a> Questions: <a href="mailto:${LEGAL.contactEmail}">${LEGAL.contactEmail}</a></p>
+</div></section>`);
+}
+
 function contactPage(env: Env, user: SessionUser | null) {
   const mail = LEGAL.contactEmail;
   return shell(env, user, '/contact', html`
@@ -783,6 +803,10 @@ export const SITE_PAGES: Record<string, SitePage> = {
   '/gift': {
     title: 'New Year gift: one site free forever', crumb: 'New Year gift', priority: '0.6', render: giftPage,
     description: 'Install the Gladnod cookie banner on your first site by 3 January 2027 and that site keeps the paid per-site plan for free, forever. Terms.',
+  },
+  '/hive': {
+    title: 'Hive members: your first site free forever', crumb: 'Hive members', priority: '0.1', render: hivePage, unlisted: true,
+    description: 'For Hive members: sign up through this page and the first site you add keeps the paid per-site plan free forever.',
   },
   '/integrations': {
     title: 'Integrations: WordPress, GTM, Shopify, Webflow and more', crumb: 'Integrations', priority: '0.8', render: integrationsPage,

@@ -8,7 +8,7 @@ import { domainProven, policyEmbedSnippet, policyUrl, validPolicyEmail, verifyMe
 import { audit, rateLimit, requireUser } from '../lib/security';
 import { type Need, type Role, ID_RE, accessibleSites, allows, roleIn, siteAccess } from '../lib/access';
 import { mailReady } from '../lib/mail';
-import { FOUNDING_SEATS, betaMaxSites, billingOn, limitsFor, planOf, siteQuota, sitePlan, giftOpen, GIFT_DEADLINE } from '../lib/plans';
+import { FOUNDING_SEATS, betaMaxSites, billingOn, limitsFor, planOf, siteQuota, sitePlan, giftOpenFor, perkSource, GIFT_DEADLINE } from '../lib/plans';
 import { isValidCookieName } from '../lib/vendors';
 import { DAY, clampStr, dayKey, normalizeDomain, now, publicKey, randomId } from '../lib/util';
 import { deleteSiteFiles } from './auth';
@@ -36,6 +36,7 @@ sites.get('/', async (c) => {
     const r = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM users WHERE created_at <= (SELECT created_at FROM users WHERE id = ?)').bind(u.id).first<{ n: number }>();
     founder = r?.n ?? null;
   }
+  const giftSrc = (await c.env.DB.prepare('SELECT signup_src FROM users WHERE id = ?').bind(u.id).first<{ signup_src: string | null }>())?.signup_src;
   const own = rows.filter((r) => r.user_id === u.id && !r.gift_free).length;
   const giftSite = rows.find((r) => r.user_id === u.id && r.gift_free);
   const names = new Map(reach.workspaces.map((w) => [w.owner_id, w.brand_name || w.owner_name]));
@@ -54,7 +55,7 @@ sites.get('/', async (c) => {
     }),
     overview,
     own,
-    gift: { open: giftOpen(), deadline: GIFT_DEADLINE, site: giftSite ? giftSite.domain : null },
+    gift: { open: giftOpenFor(giftSrc), perk: perkSource(giftSrc), deadline: GIFT_DEADLINE, site: giftSite ? giftSite.domain : null },
     quota: siteQuota(c.env, u), plan: planOf(u.plan), beta: !billingOn(c.env), founder, foundingSeats: FOUNDING_SEATS,
     workspaces: reach.workspaces.map((w) => ({ id: w.owner_id, name: w.brand_name || w.owner_name, role: w.role })),
   });
