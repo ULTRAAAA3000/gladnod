@@ -195,6 +195,7 @@ app.get('/', (c) => c.html(landing(c.env, c.get('user'))));
 for (const lp of LOCAL_PAGES) app.get(lp.path, (c) => c.html(lp.render(c.env, c.get('user'), lp.lang)));
 app.get('/docs', (c) => c.html(docsPage(c.env, c.get('user'))));
 for (const path of Object.keys(SITE_PAGES)) app.get(path, (c) => c.html(sitePage(c.env, c.get('user'), path)!));
+app.get('/wordpress', (c) => c.redirect('/docs/wordpress', 301));
 app.get('/docs/:platform', (c) => {
   const p = guidePage(c.env, c.get('user'), c.req.param('platform'));
   return p ? c.html(p) : c.html(notFound(c.env), 404);
