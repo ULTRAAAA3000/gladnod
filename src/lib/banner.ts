@@ -14,6 +14,21 @@ export interface BannerConfig {
   theme: 'light' | 'dark' | 'yolk';
   accent: string;
   radius: number;
+  /** Optional look settings. Empty / default = the theme's own look. */
+  bg: string;
+  fg: string;
+  font: 'system' | 'serif' | 'rounded' | 'mono';
+  size: number;
+  btn: 'solid' | 'outline';
+  stack: boolean;
+  align: 'left' | 'center';
+  shadow: 'auto' | 'soft' | 'hard' | 'none';
+  border: 'auto' | 'none' | 'thin' | 'thick';
+  width: number;
+  vpos: 'bottom' | 'top';
+  offset: number;
+  dim: number;
+  anim: boolean;
   lang: 'auto' | Lang;
   texts: Partial<Record<Lang, { title?: string; body?: string; oTitle?: string; oBody?: string }>>;
   categories: { preferences: boolean; analytics: boolean; marketing: boolean };
@@ -37,11 +52,13 @@ export interface BannerConfig {
 }
 
 export const DEFAULT_CONFIG: BannerConfig = {
-  mode: 'optin', layout: 'box', position: 'left', theme: 'light', accent: '#1D1A5C', radius: 16, lang: 'auto', texts: {},
+  mode: 'optin', layout: 'box', position: 'left', theme: 'light', accent: '#1D1A5C', radius: 16, bg: '', fg: '', font: 'system', size: 15, btn: 'solid', stack: false, align: 'left', shadow: 'auto', border: 'auto', width: 0, vpos: 'bottom', offset: 16, dim: 45, anim: true, lang: 'auto', texts: {},
   categories: { preferences: true, analytics: true, marketing: true }, policyUrl: '', gcm: true, ms: true, gpc: true, block: false, google: false, elsewhere: 'notice', css: '', reopen: true, icon: true, link: true, expiryDays: 182,
 };
 
 const pick = <T extends string>(v: unknown, allowed: readonly T[], d: T): T => (allowed.includes(v as T) ? (v as T) : d);
+const num = (v: unknown, min: number, max: number, d: number) => (v !== '' && v !== null && Number.isFinite(Number(v)) ? Math.max(min, Math.min(max, Math.round(Number(v)))) : d);
+const hexOrEmpty = (v: unknown) => (typeof v === 'string' && HEX_RE.test(v) ? v.toUpperCase() : '');
 const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
 
 export const CSS_MAX = 8000;
@@ -84,6 +101,20 @@ export function sanitizeConfig(input: any): BannerConfig {
     theme: pick(i.theme, ['light', 'dark', 'yolk'] as const, d.theme),
     accent: typeof i.accent === 'string' && HEX_RE.test(i.accent) ? i.accent.toUpperCase() : d.accent,
     radius: Number.isFinite(Number(i.radius)) ? Math.max(0, Math.min(28, Math.round(Number(i.radius)))) : d.radius,
+    bg: hexOrEmpty(i.bg),
+    fg: hexOrEmpty(i.fg),
+    font: pick(i.font, ['system', 'serif', 'rounded', 'mono'] as const, d.font),
+    size: num(i.size, 13, 18, d.size),
+    btn: pick(i.btn, ['solid', 'outline'] as const, d.btn),
+    stack: bool(i.stack, d.stack),
+    align: pick(i.align, ['left', 'center'] as const, d.align),
+    shadow: pick(i.shadow, ['auto', 'soft', 'hard', 'none'] as const, d.shadow),
+    border: pick(i.border, ['auto', 'none', 'thin', 'thick'] as const, d.border),
+    width: i.width === 0 || i.width === '0' ? 0 : num(i.width, 300, 640, d.width),
+    vpos: pick(i.vpos, ['bottom', 'top'] as const, d.vpos),
+    offset: num(i.offset, 0, 48, d.offset),
+    dim: num(i.dim, 0, 80, d.dim),
+    anim: bool(i.anim, d.anim),
     lang: pick(i.lang, ['auto', ...LANGS] as const, d.lang),
     texts,
     categories: { preferences: bool(cat.preferences, true), analytics: bool(cat.analytics, true), marketing: bool(cat.marketing, true) },

@@ -411,6 +411,13 @@ ${ctaBand()}`);
 /** Newest first. Add an entry when a user-visible change ships. */
 export const CHANGELOG: { date: string; iso: string; title: string; items: string[] }[] = [
   {
+    date: '31 December 2026', iso: '2026-12-31', title: 'More banner design settings',
+    items: [
+      'The banner designer has a new “More look settings” section: your own background and text colours, font (system fonts only, so nothing extra loads), text size, filled or outlined buttons, full-width buttons, text alignment, shadow, border, width, top or bottom edge, distance from the edge, page dimming for the centre layout, and a switch for the slide-in animation.',
+      'Custom CSS is still there for anything else, but most sites should not need it now. The banner stays small: about 1 KB more after compression.',
+    ],
+  },
+  {
     date: '25 December 2026', iso: '2026-12-25', title: 'Gladnod in Claude',
     items: [
       'A connector for Claude: ask Claude to scan a website for trackers and cookies, check Google Consent Mode v2, explain a cookie or look up install steps and cookie rules by region. These tools need no account.',
