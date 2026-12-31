@@ -8,6 +8,7 @@ const stage = $('#preview-stage');
 let cfg = null;
 let state = null;
 let textLang = 'en';
+let widthTouched = false;
 
 const MODE_HINTS = {
   optin: 'Nothing optional runs until the visitor says yes. Required in the EU and UK.',
@@ -37,7 +38,10 @@ function showError(msg) {
 
 function setRadio(name, value) { const r = document.querySelector(`input[name="${name}"][value="${value}"]`); if (r) r.checked = true; }
 function fill(c) {
-  for (const k of ['mode', 'layout', 'position', 'theme']) setRadio(k, c[k]);
+  for (const k of ['mode', 'layout', 'position', 'theme', 'btn', 'align', 'shadow', 'border', 'vpos']) setRadio(k, c[k]);
+  for (const k of ['bg', 'fg']) { form.elements[k].value = c[k] || ''; if (c[k]) $(`#${k}-picker`).value = c[k]; }
+  form.elements.font.value = c.font; form.elements.size.value = c.size; form.elements.width.value = c.width || 400;
+  form.elements.offset.value = c.offset; form.elements.dim.value = c.dim; form.elements.stack.checked = c.stack; form.elements.anim.checked = c.anim;
   form.elements.accent.value = c.accent;
   $('#accent-picker').value = c.accent;
   form.elements.radius.value = c.radius;
@@ -57,7 +61,10 @@ function read() {
     ...cfg,
     mode: d.mode, layout: d.layout, position: d.position, theme: d.theme,
     accent: /^#[0-9a-fA-F]{6}$/.test(d.accent) ? d.accent.toUpperCase() : cfg.accent,
-    radius: Number(d.radius), lang: d.lang, policyUrl: d.policyUrl.trim(), expiryDays: Number(d.expiryDays),
+    radius: Number(d.radius),
+    bg: /^#[0-9a-fA-F]{6}$/.test(d.bg) ? d.bg.toUpperCase() : '', fg: /^#[0-9a-fA-F]{6}$/.test(d.fg) ? d.fg.toUpperCase() : '',
+    font: d.font, size: Number(d.size), btn: d.btn, stack: d.stack, align: d.align, shadow: d.shadow, border: d.border,
+    width: widthTouched || cfg.width ? Number(d.width) : 0, vpos: d.vpos, offset: Number(d.offset), dim: Number(d.dim), anim: d.anim, lang: d.lang, policyUrl: d.policyUrl.trim(), expiryDays: Number(d.expiryDays),
     gcm: d.gcm, ms: d.ms, gpc: d.gpc, reopen: d.reopen, icon: d.icon, google: d.google,
     ...(form.elements.block ? { block: d.block } : {}), elsewhere: d.elsewhere, css: d.css,
     categories: { preferences: d['cat-preferences'], analytics: d['cat-analytics'], marketing: d['cat-marketing'] },
@@ -89,12 +96,29 @@ function preview() {
   $('#position-field').hidden = cfg.layout !== 'box';
   $('#elsewhere-field').hidden = cfg.mode !== 'auto';
   $('#radius-val').textContent = `${cfg.radius}px`;
+  $('#size-val').textContent = `${cfg.size}px`;
+  $('#width-val').textContent = cfg.width ? `${cfg.width}px` : 'standard';
+  $('#offset-val').textContent = `${cfg.offset}px`;
+  $('#dim-val').textContent = `${cfg.dim}%`;
+  $('#vpos-field').hidden = cfg.layout === 'modal';
+  $('#offset-field').hidden = cfg.layout === 'bar';
+  $('#width-field').hidden = cfg.layout === 'bar';
+  $('#dim-field').hidden = cfg.layout !== 'modal';
   const lang = cfg.lang === 'auto' ? $('#preview-lang').value : cfg.lang;
   $('#preview-lang').disabled = cfg.lang !== 'auto';
   const view = document.querySelector('input[name="preview-view"]:checked')?.value || 'main';
   window.GladnodPreview.render(stage, { ...cfg, badge: state.badge }, { lang, mode: cfg.mode === 'auto' ? 'optin' : cfg.mode, view, onChoice: () => {} });
 }
+form.addEventListener('click', (e) => {
+  const k = e.target.closest?.('[data-clear]')?.dataset.clear;
+  if (k) { form.elements[k].value = ''; preview(); }
+});
 form.addEventListener('input', (e) => {
+  if (e.target.id === 'width') widthTouched = true;
+  for (const k of ['bg', 'fg']) {
+    if (e.target.id === `${k}-picker`) form.elements[k].value = e.target.value.toUpperCase();
+    if (e.target.id === k && /^#[0-9a-fA-F]{6}$/.test(e.target.value)) $(`#${k}-picker`).value = e.target.value;
+  }
   if (e.target.id === 'accent-picker') form.elements.accent.value = e.target.value.toUpperCase();
   if (e.target.id === 'accent' && /^#[0-9a-fA-F]{6}$/.test(e.target.value)) $('#accent-picker').value = e.target.value;
   if (/^text-(title|body|otitle|obody)$/.test(e.target.id)) saveText();

@@ -573,6 +573,27 @@ export const bannerDesigner = () => html`
         <label class="check"><input type="checkbox" name="link"> Show the small “Consent by Gladnod” link</label>
         <span class="hint" id="link-hint"></span>
         <span class="hint">If you turn the button off, add a link with <code>data-gn-open</code> to your footer.</span></div>
+      <details class="css-texts" id="more-look"><summary>More look settings</summary>
+        <div class="field"><label for="bg">Background colour</label>
+          <div class="row-actions"><input type="color" id="bg-picker" aria-label="Pick background colour"><input id="bg" name="bg" maxlength="7" placeholder="from theme" pattern="#[0-9A-Fa-f]{6}"><button type="button" class="link-btn" data-clear="bg">Reset</button></div></div>
+        <div class="field"><label for="fg">Text colour</label>
+          <div class="row-actions"><input type="color" id="fg-picker" aria-label="Pick text colour"><input id="fg" name="fg" maxlength="7" placeholder="from theme" pattern="#[0-9A-Fa-f]{6}"><button type="button" class="link-btn" data-clear="fg">Reset</button></div>
+          <span class="hint">Leave a colour empty to follow the theme. Check that the text stays easy to read.</span></div>
+        <div class="field"><label for="font">Font</label>
+          <select id="font" name="font"><option value="system">Your visitor’s system font (fastest)</option><option value="rounded">Rounded</option><option value="serif">Serif</option><option value="mono">Monospace</option></select>
+          <span class="hint">System fonts only, so the banner stays small and loads nothing extra.</span></div>
+        <div class="field"><label for="size">Text size <span class="hint" id="size-val"></span></label><input type="range" id="size" name="size" min="13" max="18" step="1"></div>
+        <div class="field"><span class="label">Buttons</span>${seg('btn', [['solid', 'Filled'], ['outline', 'Outlined']])}
+          <label class="check"><input type="checkbox" name="stack"> Full-width buttons, one under the other</label></div>
+        <div class="field"><span class="label">Text alignment</span>${seg('align', [['left', 'Left'], ['center', 'Centred']])}</div>
+        <div class="field"><span class="label">Shadow</span>${seg('shadow', [['auto', 'Theme'], ['soft', 'Soft'], ['hard', 'Hard'], ['none', 'None']])}</div>
+        <div class="field"><span class="label">Border</span>${seg('border', [['auto', 'Theme'], ['none', 'None'], ['thin', 'Thin'], ['thick', 'Thick']])}</div>
+        <div class="field" id="width-field"><label for="width">Width <span class="hint" id="width-val"></span></label><input type="range" id="width" name="width" min="300" max="640" step="10"></div>
+        <div class="field" id="vpos-field"><span class="label">Edge</span>${seg('vpos', [['bottom', 'Bottom'], ['top', 'Top']])}</div>
+        <div class="field" id="offset-field"><label for="offset">Distance from the edge <span class="hint" id="offset-val"></span></label><input type="range" id="offset" name="offset" min="0" max="48" step="2"></div>
+        <div class="field" id="dim-field"><label for="dim">Page dimming behind the banner <span class="hint" id="dim-val"></span></label><input type="range" id="dim" name="dim" min="0" max="80" step="5"></div>
+        <div class="field"><label class="check"><input type="checkbox" name="anim"> Slide-in animation</label></div>
+      </details>
       <details class="css-texts" id="css-box"><summary>Your own CSS</summary>
         <div class="field"><label for="css">CSS for the banner</label><textarea id="css" name="css" maxlength="8000" spellcheck="false" class="mono" placeholder=".panel { border-radius: 0; }&#10;.pri { text-transform: uppercase; }"></textarea>
         <span class="hint">Styles only the banner, never your page. Main parts: <code>.gn</code> (wrapper, also <code>.box</code>, <code>.bar</code>, <code>.modal</code>), <code>.panel</code>, <code>h2</code>, <code>p</code>, <code>.btns</code>, <code>.pri</code> (Accept and Reject), <code>.sec</code> (Choose), <code>.cat</code> (a category in settings), <code>.sw</code> (switch), <code>.foot</code>, <code>.reopen</code> (settings button). Colours: set <code>--bg</code>, <code>--fg</code>, <code>--mu</code> on <code>.gn</code>. <code>@import</code> is removed. Keep Accept and Reject equally visible: regulators check that.</span></div>
