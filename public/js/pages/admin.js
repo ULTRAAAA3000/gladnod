@@ -144,7 +144,12 @@ async function load() {
           try { await api(`/api/admin/users/${u.id}/plan`, { method: 'POST', body: { plan: sel.value } }); toast('Plan changed.'); load(); }
           catch (e) { toast(e.message); sel.value = u.plan; }
         });
-        return sel;
+        const life = h('button', { type: 'button', class: `btn btn-small ${u.plan_status === 'lifetime' ? '' : 'btn-ghost'}`, title: 'Agency features, 50 sites, never charged', onclick: async () => {
+          const on = u.plan_status !== 'lifetime';
+          try { await api(`/api/admin/users/${u.id}/lifetime`, { method: 'POST', body: { on } }); toast(on ? 'Free forever on.' : 'Free forever off.'); load(); }
+          catch (e) { toast(e.message); }
+        } }, u.plan_status === 'lifetime' ? '∞ Free forever (on)' : '∞ Free forever');
+        return h('span', {}, sel, ' ', life);
       })()), h('td', {}, (() => {
         const inp = h('input', { type: 'number', min: '1', max: '1000', value: String(u.quota), class: 'quota-input', 'aria-label': `Site limit for ${u.email}` });
         const save = h('button', { type: 'button', class: 'btn btn-small', onclick: async () => {

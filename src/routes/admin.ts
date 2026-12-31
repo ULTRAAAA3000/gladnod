@@ -197,13 +197,36 @@ admin.post('/users/:id/plan', async (c) => {
   const plan = planOf(String(b.plan));
   if (plan !== b.plan) return c.json({ error: 'Pick free, site or agency.' }, 400);
   const id = c.req.param('id');
-  const u = await c.env.DB.prepare('SELECT paddle_subscription_id FROM users WHERE id = ?').bind(id).first<{ paddle_subscription_id: string | null }>();
+  const u = await c.env.DB.prepare('SELECT paddle_subscription_id, plan_status FROM users WHERE id = ?').bind(id).first<{ paddle_subscription_id: string | null; plan_status: string }>();
   if (!u) return c.json({ error: 'Account not found.' }, 404);
+  if (u.plan_status === 'lifetime') return c.json({ error: 'This account is free forever. Turn that off first.' }, 409);
   if (u.paddle_subscription_id) return c.json({ error: 'This account pays through Paddle. Change it there.' }, 409);
   await c.env.DB.prepare(`UPDATE users SET plan = ?, plan_status = ? WHERE id = ?`).bind(plan, plan === 'free' ? 'active' : 'manual', id).run();
   await audit(c.env, c.get('user')!.id, 'admin.plan', `${id}:${plan}`);
   const sites = await c.env.DB.prepare('SELECT id, key, user_id, config, revision, domain FROM sites WHERE user_id = ?').bind(id).all<any>();
   for (const s of sites.results) await publishSite(c.env, s); // the badge follows the plan
+  return c.json({ ok: true });
+});
+
+/**
+ * Free Pro forever for one account (the operator's own): Agency features, 50 sites, no charge. plan_status 'lifetime'
+ * is ignored by Paddle and Shopify events, so it survives BILLING=on. Turning it off puts the account back on free.
+ */
+admin.post('/users/:id/lifetime', async (c) => {
+  const b = await c.req.json<any>().catch(() => ({}));
+  const id = c.req.param('id');
+  const u = await c.env.DB.prepare('SELECT paddle_subscription_id, plan_status FROM users WHERE id = ?').bind(id).first<{ paddle_subscription_id: string | null; plan_status: string }>();
+  if (!u) return c.json({ error: 'Account not found.' }, 404);
+  if (b.on) {
+    if (u.paddle_subscription_id) return c.json({ error: 'This account pays through Paddle. Cancel the subscription there first.' }, 409);
+    await c.env.DB.prepare(`UPDATE users SET plan = 'agency', plan_status = 'lifetime', site_quota = 50 WHERE id = ?`).bind(id).run();
+  } else {
+    if (u.plan_status !== 'lifetime') return c.json({ ok: true });
+    await c.env.DB.prepare(`UPDATE users SET plan = 'free', plan_status = 'active', site_quota = 1 WHERE id = ?`).bind(id).run();
+  }
+  await audit(c.env, c.get('user')!.id, 'admin.lifetime', `${id}:${b.on ? 'on' : 'off'}`);
+  const sites = await c.env.DB.prepare('SELECT id, key, user_id, config, revision, domain FROM sites WHERE user_id = ?').bind(id).all<any>();
+  for (const s of sites.results) await publishSite(c.env, s);
   return c.json({ ok: true });
 });
 

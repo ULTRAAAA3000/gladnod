@@ -129,7 +129,7 @@ app.post('/shopify/webhooks', async (c) => {
         .bind(now(), now(), shop).run();
       const row = await shopRow(c.env, shop);
       if (row) {
-        await c.env.DB.prepare(`UPDATE users SET plan = 'free', plan_status = 'canceled' WHERE id = ?`).bind(row.user_id).run();
+        await c.env.DB.prepare(`UPDATE users SET plan = 'free', plan_status = 'canceled' WHERE id = ? AND plan_status != 'lifetime'`).bind(row.user_id).run();
         // Stop serving the banner; the theme embed is removed by Shopify. Data stays until shop/redact (48 h later).
         if (row.site_key) await scriptsBucket(c.env).delete(`s/${row.site_key}.js`);
         await audit(c.env, row.user_id, 'shopify.uninstalled', shop);
@@ -196,7 +196,7 @@ const shopRow = (env: Env, shop: string) => env.DB.prepare(
 
 async function setPlan(env: Env, row: ShopRow, plan: 'site' | 'free', subscriptionId: string | null) {
   await env.DB.batch([
-    env.DB.prepare(`UPDATE users SET plan = ?, plan_status = 'active', site_quota = 1 WHERE id = ?`).bind(plan, row.user_id),
+    env.DB.prepare(`UPDATE users SET plan = ?, plan_status = 'active', site_quota = 1 WHERE id = ? AND plan_status != 'lifetime'`).bind(plan, row.user_id),
     env.DB.prepare('UPDATE shopify_shops SET subscription_id = ?, plan_checked_at = ?, updated_at = ? WHERE shop = ?')
       .bind(plan === 'site' ? subscriptionId : null, now(), now(), row.shop),
   ]);
@@ -238,7 +238,7 @@ app.post('/api/shopify/session', async (c) => {
     row = (await shopRow(env, shop))!;
   } else if (row.uninstalled_at) {
     await env.DB.prepare('UPDATE shopify_shops SET uninstalled_at = NULL, installed_at = ?, updated_at = ? WHERE shop = ?').bind(t, t, shop).run();
-    await env.DB.prepare(`UPDATE users SET plan_status = 'active' WHERE id = ?`).bind(row.user_id).run();
+    await env.DB.prepare(`UPDATE users SET plan_status = 'active' WHERE id = ? AND plan_status != 'lifetime'`).bind(row.user_id).run();
     await audit(env, row.user_id, 'shopify.reinstalled', shop);
   }
 
