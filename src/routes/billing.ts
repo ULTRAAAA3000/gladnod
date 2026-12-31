@@ -49,9 +49,9 @@ billing.post('/paddle-webhook', async (c) => {
   // custom_data.user_id comes from the browser at checkout, so anyone can put
   // another user's id there. Only the subscription already linked to the account
   // may change it; a new subscription may link only while none is linked.
-  const owner = await env.DB.prepare('SELECT paddle_subscription_id, paddle_event_at FROM users WHERE id = ?').bind(userId)
-    .first<{ paddle_subscription_id: string | null; paddle_event_at: number | null }>();
-  if (!owner) return c.json({ ok: true });
+  const owner = await env.DB.prepare('SELECT paddle_subscription_id, paddle_event_at, plan_status FROM users WHERE id = ?').bind(userId)
+    .first<{ paddle_subscription_id: string | null; paddle_event_at: number | null; plan_status: string }>();
+  if (!owner || owner.plan_status === 'lifetime') return c.json({ ok: true }); // free-forever accounts are not touched by billing events
   // Paddle may deliver events out of order and retries them: an older event must not undo a newer one.
   const at = Date.parse(String(evt.occurred_at || '')) || Date.now();
   if (owner.paddle_event_at && at < owner.paddle_event_at) {
