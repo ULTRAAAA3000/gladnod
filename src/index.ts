@@ -1,4 +1,5 @@
 import { LOCAL_PAGES } from './views/i18n';
+import { BLOG_PATHS, blogFeed, blogIndex, blogLastmod, blogPost } from './views/blog';
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { AppEnv, Env } from './env';
@@ -147,11 +148,12 @@ app.get('/sitemap.xml', (c) => {
     ['/tools', '0.7'], ...Object.keys(TOOLS).map((p) => [p, '0.9'] as [string, string]),
     ...MIGRATE_PATHS.map((p) => [p, '0.7'] as [string, string]),
     ...DIRECTORY_PATHS.map((p) => [p, p === '/cookies' ? '0.8' : '0.5'] as [string, string]),
+    ...BLOG_PATHS.map((p) => [p, p === '/blog' ? '0.8' : '0.7'] as [string, string]),
     ['/legal', '0.3'], ...LEGAL_DOCS.map((d) => [d.path, '0.3'] as [string, string]),
   ];
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${pages.map(([p, pr]) => `  <url><loc>${abs(c.env, p)}</loc><lastmod>${CONTENT_UPDATED}</lastmod><priority>${pr}</priority></url>`).join('\n')}
+${pages.map(([p, pr]) => `  <url><loc>${abs(c.env, p)}</loc><lastmod>${p.startsWith('/blog') ? blogLastmod(p) : CONTENT_UPDATED}</lastmod><priority>${pr}</priority></url>`).join('\n')}
 </urlset>
 `;
   return c.body(xml, 200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
@@ -208,6 +210,12 @@ const LEGAL_BODIES: Record<string, (env: Env) => ReturnType<typeof legalIndex>> 
 app.get('/legal', (c) => c.html(proseShell(c.env, c.get('user'), 'Legal', legalIndex(c.env), 'Terms, privacy policy, DPA, sub-processors, cookie, acceptable use and refund policies of Gladnod.', undefined, { path: '/legal' })));
 for (const d of LEGAL_DOCS) app.get(d.path, (c) => c.html(proseShell(c.env, c.get('user'), d.title, LEGAL_BODIES[d.path](c.env), d.summary, undefined, { path: d.path })));
 app.get('/license', (c) => c.html(proseShell(c.env, c.get('user'), 'Licences', licensePage(), 'Licences of the Gladnod plugins and integrations for Joomla, WordPress, Drupal, Google Tag Manager and npm.', undefined, { path: '/license' })));
+app.get('/blog', (c) => c.html(blogIndex(c.env, c.get('user'))));
+app.get('/blog/feed.xml', (c) => c.body(blogFeed(c.env), 200, { 'Content-Type': 'application/rss+xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }));
+app.get('/blog/:slug', (c) => {
+  const p = blogPost(c.env, c.get('user'), c.req.param('slug'));
+  return p ? c.html(p) : c.html(notFound(c.env), 404);
+});
 app.get('/alternatives', (c) => c.html(topicPage(c.env, c.get('user'), '/alternatives')!));
 app.get('/alternatives/:name', (c) => {
   const p = topicPage(c.env, c.get('user'), `/alternatives/${c.req.param('name')}`);
