@@ -558,7 +558,7 @@ export const bannerDesigner = () => html`
         <label class="check"><input type="checkbox" name="ms"> Microsoft UET and Clarity consent</label>
         <span class="hint">Sends the visitor’s choice to Microsoft Advertising (UET consent mode) and Microsoft Clarity (Consent API v2). Clarity needs this signal for visitors in the EEA, UK and Switzerland. Marketing controls ads storage, Analytics controls Clarity’s analytics storage.</span>
         <label class="check"><input type="checkbox" name="gpc"> Honour Global Privacy Control</label>
-        <label class="check"><input type="checkbox" name="block"> Hold back known trackers until consent (beta)</label>
+        <label class="check"><input type="checkbox" name="block"> Hold back known trackers until consent</label>
         <span class="hint">Meta Pixel, Hotjar, Clarity, Microsoft Ads, LinkedIn, TikTok, Pinterest and X wait for a yes. Google tags follow Consent Mode. Logins, maps, video, chat and payment scripts are never touched. Put the Gladnod snippet first in &lt;head&gt;, without async or defer, so it can catch scripts that load after it. It works in the browser, so a tracker file can still be downloaded, but it does not run and sets no cookies. To skip a script, add data-gn-allow to it.</span></div>
       <div class="field"><label for="expiryDays">Ask again after</label>
         <select id="expiryDays" name="expiryDays"><option value="90">3 months</option><option value="182">6 months</option><option value="365">12 months</option><option value="395">13 months (maximum)</option></select></div>

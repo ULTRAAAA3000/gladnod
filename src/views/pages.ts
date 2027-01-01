@@ -66,7 +66,7 @@ const FEATURE_GROUPS: { id: string; tab: string; title: string; intro: string; i
     id: 'blocking', tab: 'Blocking', title: 'Trackers wait for a yes', intro: 'Nothing optional runs before the visitor allows it. You decide which category each script belongs to.',
     items: [
       ['Script and iframe blocking', 'Mark a script with data-gn and type text/plain. Gladnod turns it on only when its category is allowed.'],
-      ['Known trackers held automatically (beta)', 'One switch holds back Meta Pixel, Hotjar, Microsoft Clarity, Microsoft Ads, LinkedIn, TikTok, Pinterest and X until the visitor allows them, with no changes to your code.'],
+      ['Known trackers held automatically', 'One switch holds back Meta Pixel, Hotjar, Microsoft Clarity, Microsoft Ads, LinkedIn, TikTok, Pinterest and X until the visitor allows them, with no changes to your code.'],
       ['Embeds wait behind a placeholder', 'YouTube, Vimeo, maps and other iframes marked with data-gn-src show a placeholder that says where they come from, with a button that allows them and loads them. The WordPress plugin does this on its own for videos and maps in your posts.'],
       ['Clean take-backs', 'When a visitor withdraws a category, Gladnod deletes its known cookies and reloads the page so the scripts stop.'],
       ['WordPress tracker capture', 'The WordPress plugin holds back trackers that other plugins add, such as Meta Pixel, Hotjar, Clarity, HubSpot and Yandex Metrica.'],
@@ -411,6 +411,14 @@ ${ctaBand()}`);
 /** Newest first. Add an entry when a user-visible change ships. */
 export const CHANGELOG: { date: string; iso: string; title: string; items: string[] }[] = [
   {
+    date: '1 January 2027', iso: '2027-01-01', title: 'Tracker hold-back is out of beta',
+    items: [
+      'The switch “Hold back known trackers until consent” is no longer labelled beta. Besides the 49 browser checks we already ran, we loaded 14 real sites (shops, SaaS, publishers) in Chrome with the Gladnod script in front: on 10 of them, none of the eight trackers sent a request before the visitor answered, and all of them started after “Accept all”.',
+      'What it cannot hold, and we say so: pixels that a site fires as a plain image request without the vendor’s script, tags inside an iframe that the site builds itself, and Shopify’s own Customer events pixels (those follow Shopify’s Customer privacy settings, which Gladnod updates with the visitor’s answer).',
+      'The cookie directory grew by about 150 names seen on those sites (Google first-party IDs, Microsoft, TikTok, LinkedIn, X, Adobe, Optimizely, consent tools and ad networks), so fewer cookies show up as unknown in the scanner.',
+    ],
+  },
+  {
     date: '31 December 2026', iso: '2026-12-31', title: 'More banner design settings',
     items: [
       'The banner designer has a new “More look settings” section: your own background and text colours, font (system fonts only, so nothing extra loads), text size, filled or outlined buttons, full-width buttons, text alignment, shadow, border, width, top or bottom edge, distance from the edge, page dimming for the centre layout, and a switch for the slide-in animation.',
@@ -568,7 +576,7 @@ export const CHANGELOG: { date: string; iso: string; title: string; items: strin
     ],
   },
   {
-    date: '16 December 2026', iso: '2026-12-16', title: 'Hold back trackers until consent (beta)',
+    date: '16 December 2026', iso: '2026-12-16', title: 'Hold back trackers until consent',
     items: [
       'New switch in the banner designer: “Hold back known trackers until consent”. Meta Pixel, Hotjar, Microsoft Clarity, Bing, LinkedIn, TikTok, Pinterest and X scripts wait until the visitor allows them, with no changes to your pages.',
       'It is off by default. Logins, maps, video, chat, payments and your own files are never touched, and Google tags keep following Consent Mode.',

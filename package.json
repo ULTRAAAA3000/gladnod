@@ -17,6 +17,8 @@
     "test:security": "node test/security.mjs",
     "test:logos": "node test/logos.mjs",
     "test:block": "node test/block.mjs",
+    "test:block-real": "node test/block-real.mjs",
+    "test:classify": "node test/classify.mjs",
     "test:policy": "node test/policy.mjs",
     "test:platform": "node test/platform.mjs",
     "test:notify": "node test/notify-logic.mjs && node test/notify.mjs",
