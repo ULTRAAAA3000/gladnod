@@ -39,6 +39,7 @@ export interface Env {
   PADDLE_WEBHOOK_SECRET?: string;
   PADDLE_PRICE_SITE: string;
   PADDLE_PRICE_AGENCY: string;
+  PADDLE_PRICE_AGENCY_50?: string;
   /** Shopify app (Dev Dashboard → app → Settings): client ID and secret. Empty = Shopify app off. */
   SHOPIFY_API_KEY: string;
   SHOPIFY_API_SECRET?: string;

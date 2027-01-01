@@ -180,8 +180,8 @@ ${beta ? betaSection(false) : pricingSection(false)}
   <div class="table-scroll"><table class="compare-table">
     <thead><tr><th scope="col"></th><th scope="col">Free</th><th scope="col">Per site</th><th scope="col">Agency</th></tr></thead>
     <tbody>
-      <tr><th scope="row">Price</th><td>€0 / $0</td><td>€4 (≈ $4.70) per site</td><td>€39 (≈ $45) for up to 50 sites</td></tr>
-      <tr><th scope="row">Sites</th><td>${f.sites}</td><td>1 to ${s.sites}</td><td>Up to ${a.sites}</td></tr>
+      <tr><th scope="row">Price</th><td>€0 / $0</td><td>€4 (≈ $4.70) per site</td><td>€39 (≈ $45) for up to 25 sites, €69 (≈ $80) for up to 50</td></tr>
+      <tr><th scope="row">Sites</th><td>${f.sites}</td><td>1 to ${s.sites}</td><td>Up to ${a.sites}, or 50 for €69</td></tr>
       <tr><th scope="row">Consent log kept for</th><td>${months(f.retentionDays)}</td><td>${months(s.retentionDays)}</td><td>${months(a.retentionDays)}</td></tr>
       <tr><th scope="row">Logged answers a month</th><td>${f.monthlyLog.toLocaleString('en')} per site</td><td>No limit</td><td>No limit</td></tr>
       <tr><th scope="row">Pageview limits</th><td>None</td><td>None</td><td>None</td></tr>
@@ -299,7 +299,7 @@ ${head('A small banner company with one rule.', 'Saying no should be as easy as 
     <dt>What it is</dt><dd>A cookie consent banner (consent management platform, CMP) with a cookie scanner, consent log and cookie policy page</dd>
     <dt>Made by</dt><dd>${LEGAL.companyName}, Czech Republic</dd>
     <dt>Launched</dt><dd>December 2026, as a public beta</dd>
-    <dt>Price</dt><dd>${billingOn(env) ? 'Free for one site; €4 (about $4.70) a month per site; €39 (about $45) a month for up to 50 sites' : 'Free during the public beta (up to 3 sites). Planned after it: a free plan for one site, €4 (about $4.70) a month per site, €39 (about $45) for up to 50 sites'}</dd>
+    <dt>Price</dt><dd>${billingOn(env) ? 'Free for one site; €4 (about $4.70) a month per site; €39 (about $45) a month for up to 25 sites, €69 (about $80) for up to 50' : 'Free during the public beta (up to 3 sites). Planned after it: a free plan for one site, €4 (about $4.70) a month per site, €39 (about $45) for up to 50 sites'}</dd>
     <dt>Traffic limits</dt><dd>None on the banner: no pageview, session or subpage limits</dd>
     <dt>Laws covered</dt><dd>GDPR and ePrivacy (EU), UK GDPR and PECR, Swiss FADP, Brazil’s LGPD (opt-in), US state laws such as CCPA/CPRA (opt-out, Global Privacy Control)</dd>
     <dt>Google</dt><dd>Consent Mode v2 built in, all four signals denied by default. Not a Google-certified CMP and no IAB TCF yet</dd>
@@ -386,7 +386,7 @@ const moreFaq = (env: Env): { title: string; items: [string, H][] }[] => [
       ['Do I need to know how to code?', html`<p>No. On WordPress, Joomla, Drupal, Webflow and Framer you can use our plugin or app. On Wix, Squarespace and similar builders you paste one line into a settings box. <a href="/integrations">All integrations</a>.</p>`],
       ['Can I switch from Cookiebot, CookieYes, Complianz or iubenda?', html`<p>Yes. There is no automatic import: the scanner rebuilds your cookie list, you map the categories, and a free converter rewrites your blocked tags. Old consent records stay with the old tool, so export them first. <a href="/migrate">Switching guides</a>.</p>`],
       ['Can the cookie policy be on my own site?', html`<p>Yes. Turn on the cookie policy page, then paste two lines of HTML (or the WordPress shortcode <code>[gladnod_cookie_policy]</code>) into your own page. <a href="/cookie-policy-embed">How it works</a>.</p>`],
-      ['How many sites can I add?', html`<p>${billingOn(env) ? 'One on the free plan, up to 49 on Per site and up to 50 on Agency. ' : `During the beta, up to ${BETA.sites} sites per account. `}Write to us if you need more, for example as an agency. Agencies can also invite their team and their clients, see the <a href="/features#agencies">agency features</a>.</p>`],
+      ['How many sites can I add?', html`<p>${billingOn(env) ? 'One on the free plan, up to 49 on Per site, up to 25 on Agency and up to 50 on Agency 50. ' : `During the beta, up to ${BETA.sites} sites per account. `}Write to us if you need more, for example as an agency. Agencies can also invite their team and their clients, see the <a href="/features#agencies">agency features</a>.</p>`],
     ],
   },
   {
@@ -553,8 +553,8 @@ export const CHANGELOG: { date: string; iso: string; title: string; items: strin
   {
     date: '17 December 2026', iso: '2026-12-17', title: 'Planned prices after the beta',
     items: [
-      'Planned prices after the public beta are now €4 (about $4.70) a month per site and €39 (about $45) a month for up to 50 client sites. The free plan for one site stays.',
-      'Founding members keep 50% off for life: €2 a month per site, €19.50 for the agency plan. Nothing is charged during the beta.',
+      'Planned prices after the public beta are now €4 (about $4.70) a month per site and €39 (about $45) a month for up to 25 client sites, or €69 (about $80) for up to 50. The free plan for one site stays.',
+      'Founding members keep 50% off for life: €2 a month per site, €19.50 for the 25-site agency plan, €34.50 for the 50-site one. Nothing is charged during the beta.',
     ],
   },
   {
@@ -804,7 +804,7 @@ export const SITE_PAGES: Record<string, SitePage> = {
   },
   '/pricing': {
     title: 'Pricing: free beta, then a flat price per site', crumb: 'Pricing', priority: '0.9', render: pricingPage,
-    description: 'Gladnod is free during the public beta. Planned after it: a free plan for one site, €4 (about $4.70) a month per site, €39 (about $45) for up to 50 sites. No pageview limits.',
+    description: 'Gladnod is free during the public beta. Planned after it: a free plan for one site, €4 (about $4.70) a month per site, €39 (about $45) for up to 25 sites, €69 (about $80) for up to 50. No pageview limits.',
     jsonLd: () => [faqPage(PRICE_FAQ)],
   },
   '/gift': {

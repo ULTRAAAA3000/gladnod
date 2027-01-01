@@ -379,8 +379,10 @@ export function billingPage(env: Env, user: SessionUser) {
     <div class="field"><label for="qty">Number of sites</label><input type="number" id="qty" min="1" max="49" value="1"></div>
     <p class="small muted" id="qty-total"></p>
     <button class="btn btn-primary" type="button" id="buy-site">Choose per site</button></div>
-  <div class="plan" data-plan="agency"><h3>Agency</h3><div class="price">€39 <span class="usd">≈ $45</span></div><p class="per">A month for up to 50 sites.</p><ul><li>24-month consent log</li></ul>
+  <div class="plan" data-plan="agency"><h3>Agency</h3><div class="price">€39 <span class="usd">≈ $45</span></div><p class="per">A month for up to 25 sites.</p><ul><li>24-month consent log</li></ul>
     <button class="btn" type="button" id="buy-agency">Choose agency</button></div>
+  <div class="plan" data-plan="agency50"><h3>Agency 50</h3><div class="price">€69 <span class="usd">≈ $80</span></div><p class="per">A month for up to 50 sites.</p><ul><li>24-month consent log</li></ul>
+    <button class="btn" type="button" id="buy-agency50">Choose agency 50</button></div>
 </div>
 <p class="price-note muted">Payments, invoices and VAT are handled by Paddle. To cancel or change your card, use the link in your Paddle receipt email.</p>`, ['/js/pages/billing.js']);
 }

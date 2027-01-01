@@ -23,7 +23,7 @@ interface Topic {
 }
 
 const priceLine = (env: Env) => (billingOn(env)
-  ? 'Free for one site, then €4 (about $4.70) a month per site with no pageview limits. Agencies: up to 50 sites for €39 (about $45) a month.'
+  ? 'Free for one site, then €4 (about $4.70) a month per site with no pageview limits. Agencies: up to 25 sites for €39 (about $45) a month, up to 50 for €69 (about $80).'
   : 'Free during the public beta, no card needed. After the beta, a free plan for one site stays and paid plans are planned at €4 (about $4.70) a month per site, with no pageview limits.');
 
 const cta = (env: Env, text = 'Add your first site free') => html`<div class="cta-box"><p><b>${priceLine(env)}</b></p><a class="btn btn-primary" href="/signup">${text}</a> <a class="btn btn-quiet" href="/docs">Read the install guide</a></div>`;
@@ -476,7 +476,7 @@ ${RIVALS.map((r) => html`<tr><td><a href="/alternatives/${r.slug}"><b>${r.name}<
 ${cta(env)}`,
     faq: [
       ['What is the best cookie consent tool for a small business?', html`<p>One with an equal “Reject all”, script blocking, Google Consent Mode v2 and a consent log, at a price that doesn’t jump with traffic. Gladnod, CookieHub and the free tiers of CookieYes and Termly are common picks; the free tiers have traffic or banner-view limits.</p>`],
-      ['Which cookie banner is cheapest for many sites or agencies?', html`<p>One priced per site with no traffic limits. Gladnod charges one flat price per site whatever the traffic, with an agency plan for up to 50 sites; see <a href="/pricing">pricing</a>. Tools priced by pageviews or sessions usually cost more once traffic grows.</p>`],
+      ['Which cookie banner is cheapest for many sites or agencies?', html`<p>One priced per site with no traffic limits. Gladnod charges one flat price per site whatever the traffic, with agency plans for up to 25 sites (€39) or 50 sites (€69); see <a href="/pricing">pricing</a>. Tools priced by pageviews or sessions usually cost more once traffic grows.</p>`],
       ['Do I need an IAB TCF cookie banner?', html`<p>Only to show personalised ads from Google AdSense, Ad Manager or AdMob, or other TCF ad networks, to visitors in the EU, UK or Switzerland. Advertisers using Google Ads or Google Analytics need Consent Mode v2, which most tools, Gladnod included, provide.</p>`],
       ['Is a free cookie banner enough for GDPR?', html`<p>It can be, if it actually blocks non-essential cookies before consent, offers “Reject all” as clearly as “Accept all” and keeps a record of answers. A banner that only says “we use cookies” is not enough.</p>`],
     ],

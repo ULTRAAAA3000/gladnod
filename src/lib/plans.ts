@@ -16,8 +16,11 @@ export interface Limits {
 export const PLANS: Record<Plan, Limits> = {
   free: { label: 'Free', sites: 1, badge: true, retentionDays: 30, monthlyLog: 20_000, team: 0, whiteLabel: false },
   site: { label: 'Per site', sites: 49, badge: false, retentionDays: 365, monthlyLog: Infinity, team: 2, whiteLabel: false },
-  agency: { label: 'Agency', sites: 50, badge: false, retentionDays: 730, monthlyLog: Infinity, team: 25, whiteLabel: true },
+  agency: { label: 'Agency', sites: 25, badge: false, retentionDays: 730, monthlyLog: Infinity, team: 25, whiteLabel: true },
 };
+
+/** Bigger agency tier: same plan ('agency'), 50 sites instead of 25 (users.site_quota keeps the number). */
+export const AGENCY_50_SITES = 50;
 
 export const planOf = (p: string): Plan => (p === 'site' || p === 'agency' ? p : 'free');
 

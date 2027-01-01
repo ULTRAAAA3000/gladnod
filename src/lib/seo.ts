@@ -45,7 +45,8 @@ export const softwareApp = (env: Env, description: string) => ({
     ? [
       { '@type': 'Offer', name: 'Free', price: '0', priceCurrency: 'EUR' },
       { '@type': 'Offer', name: 'Per site', price: '4', priceCurrency: 'EUR', description: 'A month for each site' },
-      { '@type': 'Offer', name: 'Agency', price: '39', priceCurrency: 'EUR', description: 'A month for up to 50 sites' },
+      { '@type': 'Offer', name: 'Agency', price: '39', priceCurrency: 'EUR', description: 'A month for up to 25 sites' },
+      { '@type': 'Offer', name: 'Agency 50', price: '69', priceCurrency: 'EUR', description: 'A month for up to 50 sites' },
     ]
     : { '@type': 'Offer', name: 'Public beta', price: '0', priceCurrency: 'EUR' },
 });

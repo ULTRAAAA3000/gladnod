@@ -10,7 +10,8 @@ import { billingOn } from '../lib/plans';
  * to the Czech company). Checkout runs in the browser with Paddle.js and
  * passes custom_data.user_id. Two prices:
  *   PADDLE_PRICE_SITE   €4 / month, quantity = number of sites
- *   PADDLE_PRICE_AGENCY €39 / month, up to 50 sites
+ *   PADDLE_PRICE_AGENCY €39 / month, up to 25 sites
+ *   PADDLE_PRICE_AGENCY_50 €69 / month, up to 50 sites (optional; hidden until set)
  * Webhook signature: Paddle-Signature: ts=...;h1=HMAC_SHA256(secret, `${ts}:${rawBody}`)
  */
 const billing = new Hono<AppEnv>();
@@ -23,7 +24,7 @@ billing.get('/', requireUser, async (c) => {
   const used = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM sites WHERE user_id = ? AND gift_free = 0').bind(u.id).first<{ n: number }>();
   return c.json({
     plan: row.plan, status: row.plan_status, quota: row.site_quota, used: used?.n ?? 0, subscribed: Boolean(row.paddle_subscription_id),
-    paddle: billingConfigured(c.env) ? { env: c.env.PADDLE_ENV, token: c.env.PADDLE_CLIENT_TOKEN, site: c.env.PADDLE_PRICE_SITE, agency: c.env.PADDLE_PRICE_AGENCY } : null,
+    paddle: billingConfigured(c.env) ? { env: c.env.PADDLE_ENV, token: c.env.PADDLE_CLIENT_TOKEN, site: c.env.PADDLE_PRICE_SITE, agency: c.env.PADDLE_PRICE_AGENCY, agency50: c.env.PADDLE_PRICE_AGENCY_50 || null } : null,
     gift: (await c.env.DB.prepare('SELECT domain FROM sites WHERE user_id = ? AND gift_free = 1').bind(u.id).first<{ domain: string }>())?.domain ?? null,
     userId: u.id, email: u.email,
   });
@@ -63,13 +64,15 @@ billing.post('/paddle-webhook', async (c) => {
     return c.json({ ok: true });
   }
   const items: { price?: { id?: string }; quantity?: number }[] = d.items || [];
+  const agency50 = env.PADDLE_PRICE_AGENCY_50 ? items.find((i) => i.price?.id === env.PADDLE_PRICE_AGENCY_50) : undefined;
   const agency = items.find((i) => i.price?.id === env.PADDLE_PRICE_AGENCY);
   const site = items.find((i) => i.price?.id === env.PADDLE_PRICE_SITE);
   const status = d.status === 'active' || d.status === 'trialing' ? 'active' : d.status === 'past_due' ? 'past_due' : 'canceled';
   if (status === 'canceled' && !owner.paddle_subscription_id) return c.json({ ok: true }); // nothing linked to cancel
   let plan = 'free', quota = 1;
   if (status !== 'canceled') {
-    if (agency) { plan = 'agency'; quota = 50; }
+    if (agency50) { plan = 'agency'; quota = 50; }
+    else if (agency) { plan = 'agency'; quota = 25; }
     else if (site) { plan = 'site'; quota = Math.max(1, Math.min(49, Number(site.quantity) || 1)); }
     else return c.json({ ok: true });
   }
