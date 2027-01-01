@@ -12,7 +12,7 @@ export const TICK = raw(`<svg class="tick" viewBox="0 0 30 30" aria-hidden="true
 
 export const FEATURES: [string, string][] = [
   ['Trackers wait for a yes', 'Scripts and iframes you mark with data-gn stay switched off until the visitor allows their category.'],
-  ['Known trackers held back for you (beta)', 'One switch holds back Meta Pixel, Hotjar, Clarity, LinkedIn, TikTok and more until consent, with no code changes.'],
+  ['Known trackers held back for you', 'One switch holds back Meta Pixel, Hotjar, Clarity, LinkedIn, TikTok and more until consent, with no code changes.'],
   ['Google Consent Mode v2', 'Sends the four consent signals Google Ads and Analytics need in the EU, before any tag fires.'],
   ['Microsoft UET and Clarity consent', 'Passes the visitor’s choice to Microsoft Advertising (UET consent mode) and Microsoft Clarity (Consent API v2).'],
   ['Global Privacy Control', 'Honours the GPC browser signal that 12 US states now require, and records that it did.'],
@@ -32,7 +32,7 @@ export const FAQ: [string, H][] = [
   ['Do you store visitors’ IP addresses?', html`<p>No. The consent log keeps a random ID that lives in the visitor’s own cookie, the categories they chose, the time, the country and the browser family. Nothing else.</p>`],
   ['What happens to my analytics when people click Reject?', html`<p>Tags that you block simply don’t load. With Google Consent Mode on, Google tags send cookieless pings instead, which Google uses to model the missing conversions.</p>`],
   ['Does it work with WordPress, Shopify, Webflow or Wix?', html`<p>Yes. Paste the one-line snippet into the site’s header settings or theme. On WordPress you can install <a href="/docs/wordpress">our plugin</a> from the WordPress.org directory instead. A Shopify app is on the way.</p>`],
-  ['Does Gladnod block trackers and write a cookie policy?', html`<p>Yes. Scripts and embeds you mark wait for consent, and one switch holds back known trackers such as Meta Pixel, Hotjar and Clarity without code changes (beta). Videos and maps show a placeholder until the visitor allows them. The scanner checks your pages every week and builds a cookie policy page with every cookie, its provider, purpose and duration.</p>`],
+  ['Does Gladnod block trackers and write a cookie policy?', html`<p>Yes. Scripts and embeds you mark wait for consent, and one switch holds back known trackers such as Meta Pixel, Hotjar and Clarity without code changes. Videos and maps show a placeholder until the visitor allows them. The scanner checks your pages every week and builds a cookie policy page with every cookie, its provider, purpose and duration.</p>`],
   ['Does it work with Microsoft Ads (UET) and Clarity?', html`<p>Yes. Gladnod sends Microsoft’s UET consent mode and Clarity’s Consent API v2 signals, denied until the visitor agrees, so Microsoft Advertising and Clarity follow the visitor’s choice. Clarity needs this signal for visitors in the EEA, UK and Switzerland.</p>`],
   ['Is it IAB TCF certified?', html`<p>Not yet. To show personalised Google AdSense, Ad Manager or AdMob ads in the EU, UK or Switzerland you need a Google-certified banner with TCF. For Google Ads, Analytics and everything else, Consent Mode v2 is what counts, and Gladnod sends it.</p>`],
 ];
@@ -224,7 +224,7 @@ export function landing(env: Env, user: SessionUser | null) {
     <li><h3>Add your site</h3><p>Type your domain. Gladnod sets up a banner with sensible EU defaults that you can restyle with a live preview.</p></li>
     <li><h3>Paste one line</h3><p>Put it first in your page’s <code>&lt;head&gt;</code>, or install the plugin for WordPress, Joomla or Drupal.</p>
       <code class="snippet">&lt;script src="https://gladnod.cc/s/yoursite.js"&gt;&lt;/script&gt;</code></li>
-    <li><h3>Scan and switch off trackers</h3><p>The scanner lists the services it finds. Mark their scripts, or turn on the switch that holds back known trackers for you (beta).</p></li>
+    <li><h3>Scan and switch off trackers</h3><p>The scanner lists the services it finds. Mark their scripts, or turn on the switch that holds back known trackers for you.</p></li>
   </ol>
   <p class="steps-more"><a class="btn" href="/docs">Read the install guide</a></p>
 </div></section>

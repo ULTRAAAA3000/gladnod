@@ -178,7 +178,7 @@ function priceSection(env: Env, l: Lang) {
 const FEATURES: Record<Lang, [string, string][]> = {
   de: [
     ['Tracker warten auf ein Ja', 'Skripte und iframes mit data-gn bleiben aus, bis der Besucher ihre Kategorie erlaubt.'],
-    ['Bekannte Tracker automatisch zurückhalten (Beta)', 'Ein Schalter hält Meta Pixel, Hotjar, Clarity, LinkedIn, TikTok und mehr bis zur Einwilligung zurück, ohne Code-Änderung.'],
+    ['Bekannte Tracker automatisch zurückhalten', 'Ein Schalter hält Meta Pixel, Hotjar, Clarity, LinkedIn, TikTok und mehr bis zur Einwilligung zurück, ohne Code-Änderung.'],
     ['Google Consent Mode v2', 'Sendet die vier Signale, die Google Ads und Analytics in der EU brauchen, bevor ein Tag feuert.'],
     ['„Alle ablehnen“ auf der ersten Ebene', 'Ablehnen ist so einfach wie Akzeptieren: gleich groß, gleich sichtbar, keine versteckten Einstellungen.'],
     ['Einwilligungsprotokoll als Nachweis', 'Jede Antwort mit Zeit, Kategorien, Banner-Version und Seite. Keine IP-Adressen. Export als CSV.'],
@@ -192,7 +192,7 @@ const FEATURES: Record<Lang, [string, string][]> = {
   ],
   fr: [
     ['Les traceurs attendent un oui', 'Les scripts et iframes marqués data-gn restent coupés tant que le visiteur n’a pas autorisé leur catégorie.'],
-    ['Traceurs connus bloqués pour vous (bêta)', 'Un interrupteur retient Meta Pixel, Hotjar, Clarity, LinkedIn, TikTok et d’autres jusqu’au consentement, sans toucher au code.'],
+    ['Traceurs connus bloqués pour vous', 'Un interrupteur retient Meta Pixel, Hotjar, Clarity, LinkedIn, TikTok et d’autres jusqu’au consentement, sans toucher au code.'],
     ['Google Consent Mode v2', 'Envoie les quatre signaux dont Google Ads et Analytics ont besoin dans l’UE, avant que le moindre tag ne se déclenche.'],
     ['« Tout refuser » dès le premier écran', 'Refuser est aussi simple qu’accepter, comme le demande la CNIL : même taille, même visibilité.'],
     ['Un registre des consentements', 'Chaque réponse avec l’heure, les catégories, la version du bandeau et la page. Aucune adresse IP. Export CSV.'],
@@ -301,7 +301,7 @@ export function localHome(env: Env, user: SessionUser | null, l: Lang) {
     <li><h3>${de ? 'Website hinzufügen' : 'Ajoutez votre site'}</h3><p>${de ? 'Domain eingeben. Gladnod legt einen Banner mit sinnvollen EU-Voreinstellungen an, den Sie mit Live-Vorschau anpassen.' : 'Saisissez votre domaine. Gladnod crée un bandeau avec des réglages européens par défaut, à ajuster avec un aperçu en direct.'}</p></li>
     <li><h3>${de ? 'Eine Zeile einfügen' : 'Collez une ligne'}</h3><p>${de ? html`Ganz oben in den <code>&lt;head&gt;</code> Ihrer Seite, oder das Plugin für WordPress, Joomla oder Drupal installieren.` : html`Tout en haut du <code>&lt;head&gt;</code> de votre page, ou installez l’extension pour WordPress, Joomla ou Drupal.`}</p>
       <code class="snippet">&lt;script src="https://gladnod.cc/s/${de ? 'ihreseite' : 'votresite'}.js"&gt;&lt;/script&gt;</code></li>
-    <li><h3>${de ? 'Scannen und Tracker stoppen' : 'Scannez et coupez les traceurs'}</h3><p>${de ? 'Der Scanner listet die gefundenen Dienste. Markieren Sie deren Skripte oder schalten Sie das automatische Zurückhalten bekannter Tracker ein (Beta).' : 'Le scanner liste les services trouvés. Marquez leurs scripts ou activez le blocage automatique des traceurs connus (bêta).'}</p></li>
+    <li><h3>${de ? 'Scannen und Tracker stoppen' : 'Scannez et coupez les traceurs'}</h3><p>${de ? 'Der Scanner listet die gefundenen Dienste. Markieren Sie deren Skripte oder schalten Sie das automatische Zurückhalten bekannter Tracker ein .' : 'Le scanner liste les services trouvés. Marquez leurs scripts ou activez le blocage automatique des traceurs connus.'}</p></li>
   </ol>
 </div></section>
 
@@ -470,7 +470,7 @@ export function localCookiebot(env: Env, user: SessionUser | null, l: Lang) {
     ['Google Consent Mode v2', 'Ja, standardmäßig an', 'Ja'],
     ['Cookie-Scanner', 'Ja, wöchentlich, mit Warnung bei neuen Trackern', 'Ja'],
     ['Einwilligungsprotokoll', 'Ja, ohne IP-Adressen, CSV-Export', 'Ja'],
-    ['Automatisches Blockieren', 'Markierte Skripte plus bekannte Tracker per Schalter (Beta)', 'Ja (automatisches Blockieren)'],
+    ['Automatisches Blockieren', 'Markierte Skripte plus bekannte Tracker per Schalter', 'Ja (automatisches Blockieren)'],
     ['IAB TCF v2.2', 'Noch nicht', 'Ja'],
     ['Dashboard-Sprache', 'Englisch', 'Mehrsprachig'],
   ] : [
@@ -480,7 +480,7 @@ export function localCookiebot(env: Env, user: SessionUser | null, l: Lang) {
     ['Google Consent Mode v2', 'Oui, activé par défaut', 'Oui'],
     ['Scanner de cookies', 'Oui, chaque semaine, avec alerte sur les nouveaux traceurs', 'Oui'],
     ['Registre des consentements', 'Oui, sans adresse IP, export CSV', 'Oui'],
-    ['Blocage automatique', 'Scripts marqués plus traceurs connus par un interrupteur (bêta)', 'Oui (blocage automatique)'],
+    ['Blocage automatique', 'Scripts marqués plus traceurs connus par un interrupteur', 'Oui (blocage automatique)'],
     ['IAB TCF v2.2', 'Pas encore', 'Oui'],
     ['Langue du tableau de bord', 'Anglais', 'Multilingue'],
   ];
