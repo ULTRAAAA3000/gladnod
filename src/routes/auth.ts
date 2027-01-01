@@ -94,10 +94,11 @@ auth.post('/signup', strict, async (c) => {
       .bind(mailReady(c.env) ? 1 : 0, now() - DAY).first<{ n: number }>();
     if ((all?.n ?? 0) >= betaMaxUsers()) return c.json({ error: 'The beta is full for now. We open more places every week, so try again soon.', code: 'beta_full' }, 403);
   }
-  const name = clampStr(b.name, 120);
   const email = clampStr(b.email, 254).toLowerCase();
+  // The form no longer asks for a name: use the part of the address before the @ until the person sets one in Account.
+  let name = clampStr(b.name, 120) || clampStr(email.split('@')[0], 120).replace(/[._+-]+/g, ' ').trim() || 'there';
+  if (name.length < 2) name = 'there';
   const errors: Record<string, string> = {};
-  if (name.length < 2) errors.name = 'Enter your name.';
   if (!EMAIL_RE.test(email)) errors.email = 'Enter a valid email.';
   const pwErr = passwordProblem(b.password, email);
   if (pwErr) errors.password = pwErr;
