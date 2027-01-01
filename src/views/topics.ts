@@ -22,11 +22,11 @@ interface Topic {
   faq?: [string, H][];
 }
 
-const priceLine = (env: Env) => (billingOn(env)
+export const priceLine = (env: Env) => (billingOn(env)
   ? 'Free for one site, then €4 (about $4.70) a month per site with no pageview limits. Agencies: up to 25 sites for €39 (about $45) a month, up to 50 for €69 (about $80).'
   : 'Free during the public beta, no card needed. After the beta, a free plan for one site stays and paid plans are planned at €4 (about $4.70) a month per site, with no pageview limits.');
 
-const cta = (env: Env, text = 'Add your first site free') => html`<div class="cta-box"><p><b>${priceLine(env)}</b></p><a class="btn btn-primary" href="/signup">${text}</a> <a class="btn btn-quiet" href="/docs">Read the install guide</a></div>`;
+export const cta = (env: Env, text = 'Add your first site free') => html`<div class="cta-box"><p><b>${priceLine(env)}</b></p><a class="btn btn-primary" href="/signup">${text}</a> <a class="btn btn-quiet" href="/docs">Read the install guide</a></div>`;
 
 const platforms = html`<p>Step-by-step guides: <a href="/docs/wordpress">WordPress</a> · <a href="/docs/shopify">Shopify</a> · <a href="/docs/webflow">Webflow</a> · <a href="/docs/wix">Wix</a> · <a href="/docs/squarespace">Squarespace</a> · <a href="/docs/framer">Framer</a> · <a href="/docs/ghost">Ghost</a> · <a href="/docs/joomla">Joomla</a> · <a href="/docs/drupal">Drupal</a> · <a href="/docs/gtm">Google Tag Manager</a> · <a href="/docs/react">React and Next.js</a> · <a href="/docs/html">any website</a>.</p>`;
 
@@ -499,7 +499,7 @@ ${cta(env)}`,
     h1: 'Gladnod Tracker Index: trackers on European websites, country by country',
     title: 'Tracker Index: trackers on European websites by country',
     description: 'A country table from our December 2026 reading of 2,153 European websites: share with an analytics or ad tracker, a tracker and no consent tool, Google Fonts, and a consent tool in the code.',
-    crumb: 'Tracker Index',
+    crumb: 'Tracker Index', parent: ['Blog', '/blog'],
     body: (env) => html`
 <p class="lede">The Tracker Index puts our studies of the code of European websites into one table. <b>Edition 1, December 2026: of 2,153 sites, 35% have an analytics or ad tracker in the page code and 28% have one with no consent tool we could recognise next to it.</b> We rerun the same method every month, so the numbers can be compared over time; the date of each edition is at the bottom of this page.</p>
 <h2>Edition 1: December 2026</h2>
@@ -650,7 +650,7 @@ ${cta(env)}`,
     h1: 'We read the code of 1,393 European websites: 31% have a tracker in it',
     title: 'Trackers on 1,393 European websites: what we found',
     description: 'We checked the page code of 1,393 ordinary European websites in December 2026. 31% have an analytics or ad tracker in the code, and 24% show no consent tool next to it.',
-    crumb: 'Research: trackers on European websites',
+    crumb: 'Research: trackers on European websites', parent: ['Blog', '/blog'],
     body: (env) => html`
 <p class="lede">In December 2026 we read the home page code of 1,393 European websites with the same detector that powers our free <a href="/scanner">cookie scanner</a>. <b>31% have an analytics or advertising tracker in the page code. In 24% of all sites, we found a tracker and no consent tool next to it.</b></p>
 <p><img src="/img/research/headline.png" alt="Bar chart. 31% of 1,393 European websites have an analytics or ad tracker in the page code, 19% an ad or marketing pixel, 24% a tracker and no consent tool in the code, 17% the same without a Tag Manager." width="1200" height="675" style="max-width:100%;height:auto"></p>
@@ -691,7 +691,7 @@ ${cta(env, 'Scan your site free')}`,
     h1: 'Which cookie banners do European sites use, and do they set Google Consent Mode?',
     title: 'Cookie banners and Consent Mode on 2,153 European sites',
     description: 'We read the code of 2,153 European home pages: 16% show a known consent tool, 42% have a Google tag, and where a Consent Mode default is visible, 28% set it late or incompletely.',
-    crumb: 'Research: banners and Consent Mode',
+    crumb: 'Research: banners and Consent Mode', parent: ['Blog', '/blog'],
     body: (env) => html`
 <p class="lede">In December 2026 we read the home page code of 2,153 ordinary European websites. <b>16% show a consent tool we know. 42% have a Google tag. Of those, three in four show no known consent tool in the code.</b> Where a Google Consent Mode default is visible in the page, 72% set it correctly and 28% set it late or with signals missing.</p>
 <p>All three studies are collected in the <a href="/tracker-index">Tracker Index</a>.</p>
@@ -733,7 +733,7 @@ ${cta(env, 'Check your Consent Mode free')}`,
     h1: 'One in four European websites loads fonts from Google’s servers',
     title: 'Google Fonts and embeds on 2,153 European websites',
     description: 'We read the code of 2,153 European home pages: 24% load fonts from Google, 26% use fonts or an embed from Google or Vimeo, and 84% of those show no consent tool in the code.',
-    crumb: 'Research: Google Fonts and embeds',
+    crumb: 'Research: Google Fonts and embeds', parent: ['Blog', '/blog'],
     body: (env) => html`
 <p class="lede">Trackers get the attention, but a font can send a visitor’s IP address to a third party too. We read the home page code of 2,153 ordinary European websites. <b>24% load fonts from Google’s servers. 26% load fonts or an embed from Google or Vimeo, and 84% of those show no consent tool in the code.</b></p>
 <p>Third study in a series, after <a href="/research/european-website-trackers">trackers</a> and <a href="/research/cookie-banners-consent-mode-europe">banners and Consent Mode</a>.</p>
