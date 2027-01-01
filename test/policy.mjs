@@ -25,8 +25,7 @@ try {
   a.on('pageerror', (e) => errors.push(e.message));
 
   await a.goto(`${BASE}/signup`);
-  await a.fill('#name', 'Pia Policy'); await a.fill('#email', `policy-${stamp}@example.com`); await a.fill('#password', 'purple walrus harmonica');
-  await a.check('#terms');
+  await a.fill('#email', `policy-${stamp}@example.com`); await a.fill('#password', 'purple walrus harmonica');
   await a.waitForTimeout(2600);
   await a.click('#signup button[type=submit]');
   await a.waitForURL('**/app');

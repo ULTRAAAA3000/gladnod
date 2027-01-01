@@ -5,19 +5,18 @@ import { authShell, botTraps, turnstileWidget } from './layout';
 const err = (name: string) => html`<span class="error" id="${name}-error" hidden></span>`;
 
 export const signupPage = (env: Env) => authShell(env, 'Create your account', html`
-<h1>Start free</h1>
-<p class="sub">One site free for as long as you like. No card needed.</p>
+<h1 id="signup-title">Start free</h1>
+<p class="sub" id="signup-sub">One site free for as long as you like. No card needed.</p>
 <form id="signup" novalidate>
   <div class="form-error" id="form-error" role="alert" tabindex="-1"></div>
-  <div class="field"><label for="name">Your name</label><input id="name" name="name" autocomplete="name" required maxlength="120">${err('name')}</div>
-  <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="254">${err('email')}</div>
+  <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="254" autofocus>${err('email')}</div>
   <div class="field"><label for="password">Password <span class="hint">At least 10 characters. A short sentence works well.</span></label>
-    <input id="password" name="password" type="password" autocomplete="new-password" required minlength="10" maxlength="200">${err('password')}</div>
-  <div class="field"><label class="check"><input type="checkbox" id="terms" name="terms"> <span>I accept the <a href="/legal/terms" target="_blank">terms</a> and the <a href="/legal/dpa" target="_blank">data processing agreement</a>.</span></label>${err('terms')}</div>
-  <div class="field"><label class="check"><input type="checkbox" id="notify" name="notify"> <span>Email me a weekly summary, alerts about new trackers and short setup tips. <span class="hint">Optional. You can turn it off any time in Account.</span></span></label></div>
+    <input id="password" name="password" type="password" autocomplete="new-password" required minlength="10" maxlength="200">${err('password')}
+    <label class="check small"><input type="checkbox" id="showpw"> <span>Show password</span></label></div>
   ${botTraps()}
   ${turnstileWidget(env)}
-  <button class="btn btn-primary" type="submit">Create account</button>
+  <button class="btn btn-primary" type="submit" id="signup-btn">Create account</button>
+  <p class="small muted" style="margin-top:12px">By creating an account you accept the <a href="/legal/terms" target="_blank">terms</a> and the <a href="/legal/dpa" target="_blank">data processing agreement</a>. We send one code to confirm your email. No other mail unless you turn it on in Account.</p>
 </form>
 <p class="auth-alt">Already have an account? <a href="/login">Sign in</a></p>`,
 { scripts: ['/js/pages/signup.js'], turnstile: true, quote: 'Reject all should be as easy as Accept all. Ours is.' });
@@ -71,6 +70,7 @@ export const verifyEmailPage = (env: Env, user: SessionUser) => authShell(env, '
   <div class="field"><label for="code">Code</label>
     <input id="code" name="code" class="code-input" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="7" placeholder="123456" required autofocus>${err('code')}</div>
   <button class="btn btn-primary" type="submit">Confirm email</button>
+  <p class="small" id="verify-next" hidden></p>
 </form>
 <p class="auth-alt">No email? Check spam, or <button class="linkish" type="button" id="resend-code">send a new code</button>.<br>
 Wrong address? <button class="linkish" type="button" id="logout">Sign out</button> and create the account again.</p>`,

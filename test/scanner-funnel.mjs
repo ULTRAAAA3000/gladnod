@@ -22,16 +22,18 @@ try {
   await page.goto(`${BASE}/scanner`);
   await page.fill('input[name=domain]', DOMAIN);
   await page.evaluate(() => document.querySelector('#check').requestSubmit());
-  await page.waitForSelector('.cta-box');
-  let cta = await page.textContent('.cta-box');
+  await page.waitForSelector('.cta-box:not(.cta-top)');
+  let cta = await page.textContent('.cta-box:not(.cta-top)');
   assert(/looks like a WordPress site/.test(cta) && /Plugins → Add New/.test(cta) && /Test install/.test(cta), 'WordPress steps shown');
   assert(await page.$(`.cta-box a[href="/docs/wordpress"]`), 'guide link');
+  assert(await page.$(`.cta-top a[href^="/signup?domain=${DOMAIN}"]`), 'sign-up button at the top of the result');
+
   ok('result on a WordPress site shows the WordPress steps and guide');
 
   reply = result(null);
   await page.evaluate(() => document.querySelector('#check').requestSubmit());
-  await page.waitForFunction(() => !/looks like a/.test(document.querySelector('.cta-box')?.textContent || 'looks like a'));
-  cta = await page.textContent('.cta-box');
+  await page.waitForFunction(() => !/looks like a/.test(document.querySelector('.cta-box:not(.cta-top)')?.textContent || 'looks like a'));
+  cta = await page.textContent('.cta-box:not(.cta-top)');
   assert(/paste one line of code/.test(cta) && !/looks like/.test(cta), 'unknown platform: generic honest text');
   ok('unknown platform gets the generic text, no guess');
 
@@ -45,8 +47,8 @@ try {
   await page.click(`.cta-box a[href^="/signup?domain=${DOMAIN}"]`);
   await page.waitForSelector('#signup');
   await page.waitForTimeout(2800);
-  await page.fill('#name', 'Funnel Tester'); await page.fill('#email', `funnel-${stamp}@example.com`);
-  await page.fill('#password', 'yellow banana telescope'); await page.check('#terms');
+  await page.fill('#email', `funnel-${stamp}@example.com`);
+  await page.fill('#password', 'yellow banana telescope');
   await page.click('#signup button[type=submit]');
   await page.waitForURL(/\/app\/sites\/[a-z0-9]+/, { timeout: 60000 });
   await page.waitForFunction((d) => document.body.textContent.includes(d), DOMAIN, { timeout: 15000 });

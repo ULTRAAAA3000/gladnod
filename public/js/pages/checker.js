@@ -176,6 +176,12 @@ function render(r, cached) {
     out.hidden = false;
     return;
   }
+  const topBad = [...r.findings, ...r.modeFindings].some((f) => f.level === 'bad' || f.level === 'warn');
+  const topSignup = `/signup?domain=${encodeURIComponent(r.domain)}&src=${src}`;
+  out.append(h('div', { class: 'cta-box cta-top' },
+    h('p', {}, h('b', {}, topBad ? `Fix ${r.domain} in about 2 minutes.` : `Keep ${r.domain} this way.`), ' Free account, no card. We add the site for you and show the one line to paste.'),
+    h('a', { class: 'btn btn-primary', href: topSignup }, `Put the banner on ${r.domain}`),
+    ' ', h('a', { class: 'btn btn-quiet', href: '#results-end' }, 'See the full results')));
   const banner = r.cmp.length ? r.cmp.map((c) => c.name).join(', ') : 'none found';
   out.append(h('p', {}, h('b', {}, 'Consent banner: '), banner, ' · ', h('b', {}, 'Tracking services: '), String(r.trackers)));
   if (focus === 'consent-mode') {
@@ -187,6 +193,7 @@ function render(r, cached) {
   }
   for (const n of r.notes) out.append(h('p', { class: 'muted' }, n));
   out.append(shareBox(r, share));
+  out.append(h('span', { id: 'results-end' }));
   const bad = [...r.findings, ...r.modeFindings].some((f) => f.level === 'bad' || f.level === 'warn');
   const signup = `/signup?domain=${encodeURIComponent(r.domain)}&src=${src}`;
   const route = ROUTES[r.platform];
