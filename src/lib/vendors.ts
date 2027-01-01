@@ -169,3 +169,8 @@ export function classifyStorage(key: string): { category: Category | 'unknown'; 
 }
 
 export const HOLD_LIST: [Category, string[]][] = VENDORS.filter((v) => v.hold?.length && (v.category === 'analytics' || v.category === 'marketing')).map((v) => [v.category, v.hold!]);
+
+/** Tracking pixels that a page fires as a plain image request (no vendor script). Held until the category is allowed. host/path patterns, * = any characters. */
+export const IMG_HOLD_LIST: [Category, string[]][] = [
+  ['marketing', ['www.facebook.com/tr', 'www.facebook.com/tr/*', 'ct.pinterest.com/v3/*', 'px.ads.linkedin.com/*', 'www.linkedin.com/px/*', 'bat.bing.com/action/*', 'analytics.twitter.com/i/adsct*', 't.co/i/adsct*', 'analytics.tiktok.com/api/*', 'ad.doubleclick.net/*']],
+];

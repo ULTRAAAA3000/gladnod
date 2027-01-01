@@ -409,6 +409,7 @@
        and activate() starts it later. Only external scripts are held: the stubs that the vendors' snippets
        define (fbq, hj, clarity...) keep running and queue their calls for when the real script arrives.
        Whatever goes wrong, the script is let through. */
+    var heldLate = [];
     function holdBack() {
       var P = w.HTMLScriptElement && w.HTMLScriptElement.prototype, nativeSet = w.Element && w.Element.prototype.setAttribute;
       if (gtm || !cfg.bl || !cfg.bl.length || !P || !nativeSet || !w.MutationObserver || !w.URL) return;
@@ -474,6 +475,57 @@
         } catch (e) { /* let it run */ }
         return nativeSetNS.apply(this, arguments);
       } });
+      /* Tracking pixels fired as plain images (new Image().src = ...) and iframes built from a srcdoc string that contains a held tracker.
+         They are not fetched until the category is allowed; then the same address is set again. A 'load' event is sent at once so code that waits for the pixel carries on. */
+      var gi = (cfg.bi || []).map(function (g) {
+        return [g[0], g[1].map(function (p) { return new RegExp('^' + p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^?#]*') + '$'); })];
+      });
+      function imgCat(src) {
+        try {
+          var c = current || (stored ? fromStored(stored) : defaults());
+          var u = new URL(String(src), d.baseURI);
+          if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+          var key = u.hostname.toLowerCase() + u.pathname;
+          for (var i = 0; i < gi.length; i++) {
+            if (c[gi[i][0]]) continue;
+            for (var j = 0; j < gi[i][1].length; j++) if (gi[i][1][j].test(key)) return gi[i][0];
+          }
+        } catch (e) { /* let it run */ }
+        return null;
+      }
+      function docCat(html) {
+        try {
+          var m = String(html).match(/(?:https?:)?\/\/[a-z0-9.-]+\.[a-z]{2,}\/[^\s"'<>\\)]*/gi) || [];
+          for (var i = 0; i < m.length; i++) { var cat = category(m[i]); if (cat) return cat; }
+        } catch (e) { /* let it run */ }
+        return null;
+      }
+      function later(el, setter, v, cat) {
+        heldLate.push({ el: el, set: setter, v: v, cat: cat });
+        try { setTimeout(function () { try { el.dispatchEvent(new w.Event('load')); } catch (e) { /* ok */ } }, 0); } catch (e) { /* ok */ }
+      }
+      var I = w.HTMLImageElement && w.HTMLImageElement.prototype, isd = I && Object.getOwnPropertyDescriptor(I, 'src');
+      if (gi.length && isd && isd.set) {
+        Object.defineProperty(I, 'src', { configurable: true, enumerable: isd.enumerable, get: isd.get, set: function (v) {
+          try { if (!skip(this)) { var cat = imgCat(v); if (cat) return later(this, function (x) { isd.set.call(this, x); }, v, cat); } } catch (e) { /* let it run */ }
+          isd.set.call(this, v);
+        } });
+        Object.defineProperty(I, 'setAttribute', { configurable: true, writable: true, value: function (k, v) {
+          try { if (String(k).toLowerCase() === 'src' && !skip(this)) { var cat = imgCat(v); if (cat) return later(this, function (x) { nativeSet.call(this, 'src', x); }, v, cat); } } catch (e) { /* let it run */ }
+          return nativeSet.apply(this, arguments);
+        } });
+      }
+      var F = w.HTMLIFrameElement && w.HTMLIFrameElement.prototype, fsd = F && Object.getOwnPropertyDescriptor(F, 'srcdoc');
+      if (fsd && fsd.set) {
+        Object.defineProperty(F, 'srcdoc', { configurable: true, enumerable: fsd.enumerable, get: fsd.get, set: function (v) {
+          try { if (!skip(this)) { var cat = docCat(v); if (cat) return later(this, function (x) { fsd.set.call(this, x); }, v, cat); } } catch (e) { /* let it run */ }
+          fsd.set.call(this, v);
+        } });
+        Object.defineProperty(F, 'setAttribute', { configurable: true, writable: true, value: function (k, v) {
+          try { if (String(k).toLowerCase() === 'srcdoc' && !skip(this)) { var cat = docCat(v); if (cat) return later(this, function (x) { nativeSet.call(this, 'srcdoc', x); }, v, cat); } } catch (e) { /* let it run */ }
+          return nativeSet.apply(this, arguments);
+        } });
+      }
       /* HTML fragments (Range.createContextualFragment) run their scripts when inserted, before an observer could see them. */
       var R = w.Range && w.Range.prototype, ccf = R && R.createContextualFragment;
       if (ccf) Object.defineProperty(R, 'createContextualFragment', { configurable: true, writable: true, value: function () {
@@ -505,7 +557,16 @@
     function webUrl(v) {
       try { var u = new URL(String(v), d.baseURI); return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : null; } catch (e) { return null; }
     }
+    function releaseLate(c) {
+      var rest = [];
+      for (var i = 0; i < heldLate.length; i++) {
+        var h = heldLate[i];
+        if (allowed(h.cat, c)) { try { h.set.call(h.el, h.v); } catch (e) { /* skip */ } } else rest.push(h);
+      }
+      heldLate = rest;
+    }
     function activate(c) {
+      try { releaseLate(c); } catch (e) { /* never break the host page */ }
       if (waiting) { waiting.c = c; return; }
       var nodes = d.querySelectorAll('script[type="text/plain"][data-gn],iframe[data-gn-src][data-gn],img[data-gn-src][data-gn]');
       for (var i = 0; i < nodes.length; i++) {

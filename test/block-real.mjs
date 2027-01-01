@@ -11,9 +11,9 @@ const require = createRequire(ROOT+'/package.json'); const { chromium } = requir
 const CORE = fs.readFileSync(ROOT+'/public/b/core.js','utf8');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(),'gn-'));
 execFileSync('npx',['esbuild',ROOT+'/src/lib/vendors.ts','--bundle','--platform=node','--format=esm',`--outfile=${tmp}/v.mjs`,'--log-level=error'],{cwd:ROOT});
-const { HOLD_LIST } = await import(pathToFileURL(tmp+'/v.mjs').href);
+const { HOLD_LIST, IMG_HOLD_LIST } = await import(pathToFileURL(tmp+'/v.mjs').href);
 const HOSTS = /(connect\.facebook\.net\/[^/]+\/fbevents|facebook\.com\/tr|static\.hotjar\.com|script\.hotjar\.com|clarity\.ms|bat\.bing\.com|snap\.licdn\.com|px\.ads\.linkedin\.com|analytics\.tiktok\.com|s\.pinimg\.com\/ct|ct\.pinterest\.com|static\.ads-twitter\.com|analytics\.twitter\.com|t\.co\/i\/adsct)/;
-const cfg = { mode:'optin',layout:'box',position:'left',theme:'light',accent:'#1D1A5C',radius:16,lang:'en',texts:{},categories:{preferences:true,analytics:true,marketing:true},policyUrl:'',gcm:false,gpc:true,block:true,reopen:true,icon:true,expiryDays:182,key:'k',dom:'x',home:'https://x',api:'https://gn.invalid/api',sapi:'https://gn.invalid/c.js',rev:1,hash:'h',badge:false,cookies:[],bl:HOLD_LIST };
+const cfg = { mode:'optin',layout:'box',position:'left',theme:'light',accent:'#1D1A5C',radius:16,lang:'en',texts:{},categories:{preferences:true,analytics:true,marketing:true},policyUrl:'',gcm:false,gpc:true,block:true,reopen:true,icon:true,expiryDays:182,key:'k',dom:'x',home:'https://x',api:'https://gn.invalid/api',sapi:'https://gn.invalid/c.js',rev:1,hash:'h',badge:false,cookies:[],bl:HOLD_LIST,bi:IMG_HOLD_LIST };
 const sites = process.argv.slice(2);
 const browser = await chromium.launch();
 async function run(url, inject, act){
