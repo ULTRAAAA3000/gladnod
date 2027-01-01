@@ -44,6 +44,9 @@ api('/api/billing').then((d) => {
   $('#buy-agency').disabled = !d.paddle || d.subscribed;
   if (d.subscribed) $('#plan-line').textContent += ' To change plan or number of sites, cancel from your Paddle email and choose again, or write to us.';
   $('#buy-site').addEventListener('click', () => checkout(d.paddle.site, Math.max(1, Math.min(49, Number(qty.value) || 1))).catch((e) => toast(e.message)));
+  if (!d.paddle?.agency50) document.querySelector('.plan[data-plan="agency50"]')?.setAttribute('hidden', '');
+  $('#buy-agency50').disabled = !d.paddle?.agency50 || d.subscribed;
+  $('#buy-agency50').addEventListener('click', () => checkout(d.paddle.agency50, 1).catch((e) => toast(e.message)));
   $('#buy-agency').addEventListener('click', () => checkout(d.paddle.agency, 1).catch((e) => toast(e.message)));
   if (new URLSearchParams(location.search).get('paid')) toast('Thanks! Your plan updates within a minute.');
 });

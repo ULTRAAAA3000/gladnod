@@ -147,7 +147,7 @@ function priceSection(env: Env, l: Lang) {
       <ul>
         <li>${de ? 'Ein kostenloser Plan für eine Website bleibt' : 'Une offre gratuite pour un site reste disponible'}</li>
         <li>${de ? 'Keine Limits bei Seitenaufrufen, nie' : 'Aucune limite de pages vues, jamais'}</li>
-        <li>${de ? 'Agentur-Plan: bis zu 50 Kunden-Websites für 39 €' : 'Offre agence : jusqu’à 50 sites clients pour 39 €'}</li>
+        <li>${de ? 'Agentur-Plan: bis zu 25 Kunden-Websites für 39 €, bis zu 50 für 69 €' : 'Offre agence : jusqu’à 25 sites clients pour 39 €, jusqu’à 50 pour 69 €'}</li>
       </ul>
       <a class="btn" href="${wpPath(l)}">${de ? 'Sie nutzen WordPress?' : 'Vous êtes sur WordPress ?'}</a>
     </div>
@@ -165,8 +165,8 @@ function priceSection(env: Env, l: Lang) {
     <div class="plan featured"><h3>${de ? 'Pro Website' : 'Par site'}</h3><div class="price">4 €</div><p class="per">${de ? 'Pro Monat und Website. Jederzeit Websites hinzufügen oder entfernen.' : 'Par mois et par site. Ajoutez ou retirez des sites à tout moment.'}</p>
       <ul><li>${de ? '1 bis 49 Websites' : '1 à 49 sites'}</li><li>${de ? 'Ohne Gladnod-Link' : 'Sans lien Gladnod'}</li><li>${de ? 'Protokoll 12 Monate, ohne Limit' : 'Registre de 12 mois, sans limite'}</li><li>${de ? 'Keine Limits bei Seitenaufrufen' : 'Aucune limite de pages vues'}</li></ul>
       <a class="btn btn-primary" href="${signup(l)}">${T[l].start}</a></div>
-    <div class="plan"><h3>${de ? 'Agentur' : 'Agence'}</h3><div class="price">39 €</div><p class="per">${de ? 'Pro Monat für bis zu 50 Kunden-Websites.' : 'Par mois pour jusqu’à 50 sites clients.'}</p>
-      <ul><li>${de ? 'Bis zu 50 Websites in einem Dashboard' : 'Jusqu’à 50 sites dans un tableau de bord'}</li><li>${de ? 'Ohne Gladnod-Link' : 'Sans lien Gladnod'}</li><li>${de ? 'Protokoll 24 Monate, ohne Limit' : 'Registre de 24 mois, sans limite'}</li><li>${de ? 'Keine Limits bei Seitenaufrufen' : 'Aucune limite de pages vues'}</li></ul>
+    <div class="plan"><h3>${de ? 'Agentur' : 'Agence'}</h3><div class="price">39 €</div><p class="per">${de ? 'Pro Monat für bis zu 25 Kunden-Websites. Bis zu 50 Websites: 69 €.' : 'Par mois pour jusqu’à 25 sites clients. Jusqu’à 50 sites : 69 €.'}</p>
+      <ul><li>${de ? 'Bis zu 25 Websites in einem Dashboard (50 für 69 €)' : 'Jusqu’à 25 sites dans un tableau de bord (50 pour 69 €)'}</li><li>${de ? 'Ohne Gladnod-Link' : 'Sans lien Gladnod'}</li><li>${de ? 'Protokoll 24 Monate, ohne Limit' : 'Registre de 24 mois, sans limite'}</li><li>${de ? 'Keine Limits bei Seitenaufrufen' : 'Aucune limite de pages vues'}</li></ul>
       <a class="btn" href="${signup(l)}">${T[l].start}</a></div>
   </div>
   <p class="price-note muted">${de ? 'Preise zzgl. MwSt. Zahlung und Rechnungen über Paddle, unseren Wiederverkäufer.' : 'Prix hors TVA. Paiement et factures via Paddle, notre revendeur.'}</p>
@@ -466,7 +466,7 @@ export function localCookiebot(env: Env, user: SessionUser | null, l: Lang) {
   const rows: [string, string, string][] = de ? [
     ['Preismodell', beta ? 'Kostenlos in der Beta, danach 4 € pro Website und Monat' : '4 € pro Website und Monat', 'Pro Domain, in Stufen nach Zahl der Unterseiten'],
     ['Preiserhöhung', 'Keine; Founding-100-Konten behalten 50 % Rabatt', 'Rund +25 % am 30. November 2026'],
-    ['Agenturen', '39 € für bis zu 50 Websites', 'Pro Domain einzeln'],
+    ['Agenturen', '39 € für bis zu 25 Websites, 69 € für 50', 'Pro Domain einzeln'],
     ['Google Consent Mode v2', 'Ja, standardmäßig an', 'Ja'],
     ['Cookie-Scanner', 'Ja, wöchentlich, mit Warnung bei neuen Trackern', 'Ja'],
     ['Einwilligungsprotokoll', 'Ja, ohne IP-Adressen, CSV-Export', 'Ja'],
@@ -476,7 +476,7 @@ export function localCookiebot(env: Env, user: SessionUser | null, l: Lang) {
   ] : [
     ['Modèle de prix', beta ? 'Gratuit pendant la bêta, puis 4 € par site et par mois' : '4 € par site et par mois', 'Par domaine, par paliers selon le nombre de sous-pages'],
     ['Hausse de prix', 'Aucune ; les comptes Founding 100 gardent −50 %', 'Environ +25 % le 30 novembre 2026'],
-    ['Agences', '39 € pour jusqu’à 50 sites', 'Chaque domaine séparément'],
+    ['Agences', '39 € pour jusqu’à 25 sites, 69 € pour 50', 'Chaque domaine séparément'],
     ['Google Consent Mode v2', 'Oui, activé par défaut', 'Oui'],
     ['Scanner de cookies', 'Oui, chaque semaine, avec alerte sur les nouveaux traceurs', 'Oui'],
     ['Registre des consentements', 'Oui, sans adresse IP, export CSV', 'Oui'],

@@ -52,8 +52,8 @@ export const pricingSection = (heading = true) => html`<section class="section" 
       <a class="btn btn-primary" href="/signup">Start free, upgrade later</a>
     </div>
     <div class="plan">
-      <h3>Agency</h3><div class="price">€39 <span class="usd">≈ $45</span></div><p class="per">A month for up to 50 client sites.</p>
-      <ul><li>Up to 50 sites in one dashboard</li><li>Gladnod link can be turned off</li><li>24-month consent log, no limits</li><li>No pageview limits</li></ul>
+      <h3>Agency</h3><div class="price">€39 <span class="usd">≈ $45</span></div><p class="per">A month for up to 25 client sites. Up to 50 sites: €69 (≈ $80).</p>
+      <ul><li>Up to 25 sites in one dashboard (50 for €69)</li><li>Gladnod link can be turned off</li><li>24-month consent log, no limits</li><li>No pageview limits</li></ul>
       <a class="btn" href="/signup">Start free, upgrade later</a>
     </div>
   </div>
@@ -77,7 +77,7 @@ export const betaSection = (heading = true) => html`<section class="section" id=
     </div>
     <div class="plan">
       <h3>After the beta</h3><div class="price">€4 <span class="usd">≈ $4.70</span></div><p class="per">A month per site, planned. Any traffic.</p>
-      <ul><li>A free plan for one site stays</li><li>No pageview limits, ever</li><li>Agency plan for up to 50 client sites</li></ul>
+      <ul><li>A free plan for one site stays</li><li>No pageview limits, ever</li><li>Agency plan for up to 25 client sites (50 for €69)</li></ul>
       <a class="btn" href="/docs#wordpress">Using WordPress?</a>
     </div>
   </div>
@@ -271,7 +271,7 @@ export function landing(env: Env, user: SessionUser | null) {
       <ul>
         <li>No page or pageview limits.</li>
         <li>Consent log, scanner, cookie policy and all languages included.</li>
-        <li>Agencies: up to 50 sites for €39 (about $45) a month.</li>
+        <li>Agencies: up to 25 sites for €39 (about $45) a month, up to 50 for €69 (about $80).</li>
       </ul>
     </div>
   </div>
