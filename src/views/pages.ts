@@ -66,7 +66,7 @@ const FEATURE_GROUPS: { id: string; tab: string; title: string; intro: string; i
     id: 'blocking', tab: 'Blocking', title: 'Trackers wait for a yes', intro: 'Nothing optional runs before the visitor allows it. You decide which category each script belongs to.',
     items: [
       ['Script and iframe blocking', 'Mark a script with data-gn and type text/plain. Gladnod turns it on only when its category is allowed.'],
-      ['Known trackers held automatically (beta)', 'One switch holds back Meta Pixel, Hotjar, Microsoft Clarity, Microsoft Ads, LinkedIn, TikTok, Pinterest and X until the visitor allows them, with no changes to your code.'],
+      ['Known trackers held automatically', 'One switch holds back Meta Pixel, Hotjar, Microsoft Clarity, Microsoft Ads, LinkedIn, TikTok, Pinterest and X until the visitor allows them, with no changes to your code.'],
       ['Embeds wait behind a placeholder', 'YouTube, Vimeo, maps and other iframes marked with data-gn-src show a placeholder that says where they come from, with a button that allows them and loads them. The WordPress plugin does this on its own for videos and maps in your posts.'],
       ['Clean take-backs', 'When a visitor withdraws a category, Gladnod deletes its known cookies and reloads the page so the scripts stop.'],
       ['WordPress tracker capture', 'The WordPress plugin holds back trackers that other plugins add, such as Meta Pixel, Hotjar, Clarity, HubSpot and Yandex Metrica.'],
@@ -411,6 +411,14 @@ ${ctaBand()}`);
 /** Newest first. Add an entry when a user-visible change ships. */
 export const CHANGELOG: { date: string; iso: string; title: string; items: string[] }[] = [
   {
+    date: '1 January 2027', iso: '2027-01-01', title: 'Tracker hold-back is out of beta',
+    items: [
+      'The switch “Hold back known trackers until consent” is no longer labelled beta. Besides the 49 browser checks we already ran, we loaded 14 real sites (shops, SaaS, publishers) in Chrome with the Gladnod script in front: on 10 of them, none of the eight trackers sent a request before the visitor answered, and all of them started after “Accept all”.',
+      'What it cannot hold, and we say so: pixels that a site fires as a plain image request without the vendor’s script, tags inside an iframe that the site builds itself, and Shopify’s own Customer events pixels (those follow Shopify’s Customer privacy settings, which Gladnod updates with the visitor’s answer).',
+      'The cookie directory grew by about 150 names seen on those sites (Google first-party IDs, Microsoft, TikTok, LinkedIn, X, Adobe, Optimizely, consent tools and ad networks), so fewer cookies show up as unknown in the scanner.',
+    ],
+  },
+  {
     date: '31 December 2026', iso: '2026-12-31', title: 'More banner design settings',
     items: [
       'The banner designer has a new “More look settings” section: your own background and text colours, font (system fonts only, so nothing extra loads), text size, filled or outlined buttons, full-width buttons, text alignment, shadow, border, width, top or bottom edge, distance from the edge, page dimming for the centre layout, and a switch for the slide-in animation.',
@@ -568,7 +576,7 @@ export const CHANGELOG: { date: string; iso: string; title: string; items: strin
     ],
   },
   {
-    date: '16 December 2026', iso: '2026-12-16', title: 'Hold back trackers until consent (beta)',
+    date: '16 December 2026', iso: '2026-12-16', title: 'Hold back trackers until consent',
     items: [
       'New switch in the banner designer: “Hold back known trackers until consent”. Meta Pixel, Hotjar, Microsoft Clarity, Bing, LinkedIn, TikTok, Pinterest and X scripts wait until the visitor allows them, with no changes to your pages.',
       'It is off by default. Logins, maps, video, chat, payments and your own files are never touched, and Google tags keep following Consent Mode.',
@@ -795,6 +803,72 @@ ${head('Gladnod in Claude.', 'Ask Claude to scan a website for trackers, check G
 </div></section>`);
 }
 
+/* ---------- Agencies ---------- */
+
+const AGENCY_FAQ: [string, H][] = [
+  ['Is it really free for agencies?', html`<p>During the public beta, yes: every feature is on and we don’t ask for a card. The beta limit is ${BETA.sites} sites per account, so write to <a href="mailto:${LEGAL.contactEmail}">${LEGAL.contactEmail}</a> if you want to try it on more client sites. Nothing is charged today.</p>`],
+  ['What will it cost after the beta?', html`<p>Planned, not final: €39 (about $45) a month for up to 25 sites, €69 (about $80) for up to 50, prices before tax. The first 100 accounts keep 50% off for life. We email every account at least 30 days before anything costs money.</p>`],
+  ['Do my clients need an account?', html`<p>Only if you want them to see their own reports. Clients you invite get a read-only login and see the sites you pick. Clients you don’t invite never hear from Gladnod, and their visitors only see the banner.</p>`],
+  ['Can I put my own name on it?', html`<p>Yes, in part. Your agency’s name and logo replace ours on PDF reports, on invitations and on the weekly client emails. The dashboard itself still says Gladnod, and there is no custom domain yet.</p>`],
+  ['Which platforms can I install it on?', html`<p>WordPress (plugin), Webflow, Framer, Joomla, Drupal, Google Tag Manager, Shopify (paste the snippet), Wix, Squarespace, React and any site where you can add one line to the head. See <a href="/integrations">integrations</a>.</p>`],
+  ['Does the banner count against my clients’ page speed or pageviews?', html`<p>No pageview limits and one small script (about 23 KB compressed), served from Cloudflare’s network.</p>`],
+  ['Can I switch a client from Cookiebot, CookieYes or Complianz?', html`<p>Yes. The <a href="/migrate">switching guides</a> and the free converter cover it, and the scanner rebuilds the cookie list from the live site.</p>`],
+];
+
+const months = (d: number) => (d >= 365 ? `${Math.round(d / 30.4)} months` : `${d} days`);
+
+function agenciesPage(env: Env, user: SessionUser | null) {
+  const beta = !billingOn(env);
+  const a = PLANS.agency;
+  const perks: [string, string][] = [
+    ['One dashboard for every client', 'Name the client on each site, then filter by client, health or consent rate. Health problems and new trackers show up as notices, so you don’t check sites one by one.'],
+    ['Same banner, many sites', 'Save a banner as a template and apply it to up to 50 sites at once, or copy one site’s banner to another. Each site keeps its own privacy policy link.'],
+    ['Clients see their own numbers', 'Invite a client by email and pick their sites. They sign in read only: consent rate, charts and PDF reports. No visitor records, no settings.'],
+    ['Reports with your name on them', 'A PDF report per site or per client, with your agency’s name and logo. Clients also get a short weekly email.'],
+    ['Your team, with roles', `Managers edit every site with you but can’t delete sites or see billing. Up to ${a.team} people on the Agency plan, ${BETA.team} during the beta.`],
+    ['A cookie scanner for every handover', 'Scan a client’s site before you start, see what loads before consent, and get a cookie policy page written from the real cookie list.'],
+  ];
+  return shell(env, user, '/agencies', html`
+${head('Cookie consent for web studios and agencies.', `One dashboard for all your clients’ banners. Flat price per site, no pageview limits, reports with your own name. ${beta ? 'Free while we’re in beta.' : ''}`,
+    html`<div class="ctas"><a class="btn btn-primary" href="/signup?src=agencies">Try it free on a client site</a><a class="btn btn-quiet" href="/downloads/gladnod-report-example.pdf">See an example report (PDF)</a></div>`)}
+<section class="section" aria-labelledby="ag-perks"><div class="wrap">
+  <div class="fg-head"><h2 id="ag-perks">What an agency gets.</h2><p class="intro">Everything below works today. The banner features are the same as in every plan.</p></div>
+  <ul class="checklist">${perks.map(([t, d]) => html`<li>${TICK}<div><h3>${t}</h3><p>${d}</p></div></li>`)}</ul>
+</div></section>
+<section class="section yolk" aria-labelledby="ag-shots"><div class="wrap">
+  <h2 id="ag-shots">What it looks like.</h2>
+  <p class="intro">Screens from the dashboard, with demo data.</p>
+  ${[['sites', 'Your clients’ sites in one list, with consent rate and health for each.'], ['team', 'Invite managers and read-only clients, and choose which sites a client sees.'], ['report', 'A consent report for a site or a client, ready to save as PDF.']].map(([img, cap]) => html`<figure class="tour-shot ag-shot"><a href="/img/tour/${img}.webp" title="Open full size"><img src="/img/tour/${img}.webp" width="1280" height="800" alt="${cap}" loading="lazy" decoding="async"></a></figure><p class="muted small">${cap}</p>`)}
+  <p><a class="btn btn-quiet" href="/downloads/gladnod-report-example.pdf">Open the example PDF report</a></p>
+</div></section>
+<section class="section" aria-labelledby="ag-price"><div class="wrap">
+  <h2 id="ag-price">Agency prices.</h2>
+  <p class="intro">${beta ? 'Nothing is charged during the beta. This is what we plan for afterwards, before tax. Founding 100 accounts keep half for life.' : 'A month, before tax.'}</p>
+  <div class="table-scroll"><table class="compare-table">
+    <thead><tr><th scope="col">Plan</th><th scope="col">Sites</th><th scope="col">Price a month</th><th scope="col">Founding 100</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Agency</th><td>Up to 25</td><td>€39 (≈ $45)</td><td>€19.50</td></tr>
+      <tr><th scope="row">Agency 50</th><td>Up to 50</td><td>€69 (≈ $80)</td><td>€34.50</td></tr>
+      <tr><th scope="row">Per site</th><td>1 to ${PLANS.site.sites}</td><td>€4 (≈ $4.70) per site</td><td>€2 per site</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted small">Both Agency plans have ${months(a.retentionDays)} of consent log, no “Consent by Gladnod” link if you turn it off, team seats for ${a.team} people and white-label reports. Compare: Cookiebot and CookieYes are around $10 per site a month, so 25 sites cost about $250. See <a href="/pricing">all plans</a>.</p>
+</div></section>
+<section class="section yolk" aria-labelledby="ag-not"><div class="wrap">
+  <h2 id="ag-not">What it doesn’t do yet.</h2>
+  <ul class="plain-list">
+    <li><b>Full white-label.</b> The dashboard says Gladnod and has no custom domain. Reports, invitations and client emails carry your brand.</li>
+    <li><b>IAB TCF v2.2.</b> Not needed for Google Analytics and Google Ads (Consent Mode v2 covers them), but needed for personalised AdSense ads in Europe.</li>
+    <li><b>Legal advice.</b> Gladnod is a tool. You and your client still choose the categories and texts that fit the site.</li>
+  </ul>
+</div></section>
+<section class="section" aria-labelledby="ag-faq"><div class="wrap">
+  <h2 id="ag-faq">Agency questions.</h2>
+  <div class="faq">${AGENCY_FAQ.map(([q, ans]) => html`<details><summary>${q}</summary>${ans}</details>`)}</div>
+</div></section>
+${ctaBand('Start with one client site. Add the rest when it suits you.')}`);
+}
+
 /* ---------- registry ---------- */
 
 export const SITE_PAGES: Record<string, SitePage> = {
@@ -806,6 +880,11 @@ export const SITE_PAGES: Record<string, SitePage> = {
     title: 'Pricing: free beta, then a flat price per site', crumb: 'Pricing', priority: '0.9', render: pricingPage,
     description: 'Gladnod is free during the public beta. Planned after it: a free plan for one site, €4 (about $4.70) a month per site, €39 (about $45) for up to 25 sites, €69 (about $80) for up to 50. No pageview limits.',
     jsonLd: () => [faqPage(PRICE_FAQ)],
+  },
+  '/agencies': {
+    title: 'Cookie consent for web studios and agencies', crumb: 'Agencies', priority: '0.8', render: agenciesPage,
+    description: 'Cookie banner for web studios and agencies: one dashboard for all client sites, templates, read-only client reports, white-label PDFs. Free beta, then €39 for 25 sites or €69 for 50.',
+    jsonLd: () => [faqPage(AGENCY_FAQ)],
   },
   '/gift': {
     title: 'New Year gift: one site free forever', crumb: 'New Year gift', priority: '0.6', render: giftPage,

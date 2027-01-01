@@ -76,8 +76,7 @@ try {
     await a.click('header a[href^="/signup"]');
     await a.waitForURL('**/signup?src=e2e-test');
     signedUp = true;
-    await a.fill('#name', ADMIN.name); await a.fill('#email', ADMIN.email); await a.fill('#password', 'short');
-    await a.check('#terms');
+    await a.fill('#email', ADMIN.email); await a.fill('#password', 'short');
     await a.waitForTimeout(2600);
     await a.click('#signup button[type=submit]');
     await a.waitForSelector('#password-error:not([hidden])');
