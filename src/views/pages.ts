@@ -411,10 +411,18 @@ ${ctaBand()}`);
 /** Newest first. Add an entry when a user-visible change ships. */
 export const CHANGELOG: { date: string; iso: string; title: string; items: string[] }[] = [
   {
+    date: '2 January 2027', iso: '2027-01-02', title: 'Tracker hold-back now also holds image pixels and srcdoc iframes',
+    items: [
+      'Tracking pixels that a page fires as a plain image request (Meta, Pinterest, LinkedIn, Bing, X, TikTok) now wait for consent too, even when the site has no vendor script for them. They are sent once after the visitor allows them. Code that waits for the pixel to load carries on.',
+      'An iframe that a script builds from a srcdoc string, with a held tracker inside, now waits for consent as well.',
+      'Checked on 14 real sites: 12 sent no tracker request before the answer and all trackers started after “Accept all”. The other two are Shopify shops whose own Customer events pixels run in Shopify’s sandbox; those follow Shopify’s Customer privacy settings.',
+    ],
+  },
+  {
     date: '1 January 2027', iso: '2027-01-01', title: 'Tracker hold-back is out of beta',
     items: [
       'The switch “Hold back known trackers until consent” is no longer labelled beta. Besides the 49 browser checks we already ran, we loaded 14 real sites (shops, SaaS, publishers) in Chrome with the Gladnod script in front: on 10 of them, none of the eight trackers sent a request before the visitor answered, and all of them started after “Accept all”.',
-      'What it cannot hold, and we say so: pixels that a site fires as a plain image request without the vendor’s script, tags inside an iframe that the site builds itself, and Shopify’s own Customer events pixels (those follow Shopify’s Customer privacy settings, which Gladnod updates with the visitor’s answer).',
+      'What it cannot hold, and we say so: Shopify’s own Customer events pixels (those follow Shopify’s Customer privacy settings, which Gladnod updates with the visitor’s answer), plus tags written with document.write and requests sent from the server.',
       'The cookie directory grew by about 150 names seen on those sites (Google first-party IDs, Microsoft, TikTok, LinkedIn, X, Adobe, Optimizely, consent tools and ad networks), so fewer cookies show up as unknown in the scanner.',
     ],
   },

@@ -16,7 +16,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CORE = fs.readFileSync(path.join(ROOT, 'public/b/core.js'), 'utf8');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gn-block-'));
 execFileSync('npx', ['esbuild', path.join(ROOT, 'src/lib/vendors.ts'), '--bundle', '--platform=node', '--format=esm', `--outfile=${tmp}/vendors.mjs`, '--log-level=error'], { cwd: ROOT });
-const { HOLD_LIST } = await import(pathToFileURL(`${tmp}/vendors.mjs`).href);
+const { HOLD_LIST, IMG_HOLD_LIST } = await import(pathToFileURL(`${tmp}/vendors.mjs`).href);
 
 const HELD = {
   meta: 'https://connect.facebook.net/en_US/fbevents.js',
@@ -53,7 +53,7 @@ const pad = (n) => `<!-- ${'x'.repeat(n)} -->`;
 const baseCfg = () => ({
   mode: 'optin', layout: 'box', position: 'left', theme: 'light', accent: '#1D1A5C', radius: 16, lang: 'en', texts: {},
   categories: { preferences: true, analytics: true, marketing: true }, policyUrl: '', gcm: false, gpc: true, block: true, reopen: true, icon: true, expiryDays: 182,
-  key: 'testkey', dom: 't.test', home: 'https://t.test', api: 'https://t.test/api/v1/consent', sapi: 'https://t.test/api/v1/c.js', rev: 1, hash: 'h', badge: false, cookies: [], bl: HOLD_LIST,
+  key: 'testkey', dom: 't.test', home: 'https://t.test', api: 'https://t.test/api/v1/consent', sapi: 'https://t.test/api/v1/c.js', rev: 1, hash: 'h', badge: false, cookies: [], bl: HOLD_LIST, bi: IMG_HOLD_LIST,
 });
 
 const browser = await chromium.launch();
@@ -70,7 +70,8 @@ async function visit(o = {}) {
   if (o.cookie) await ctx.addCookies([{ name: 'gn_consent', value: encodeURIComponent(JSON.stringify(o.cookie)), url: 'https://t.test/' }]);
   await ctx.addInitScript(`window.__ran=[];${o.init || ''}`);
   const page = await ctx.newPage();
-  const errors = [], warns = [];
+  const errors = [], warns = [], reqs = [];
+  page.on('request', (r) => reqs.push(r.url()));
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); if (m.type() === 'warning') warns.push(m.text()); });
   const nonce = o.nonce ? ` nonce="${o.nonce}"` : '';
@@ -88,7 +89,7 @@ async function visit(o = {}) {
   await page.goto('https://t.test/');
   await page.waitForTimeout(o.wait || 250);
   const api = {
-    page, errors, warns,
+    page, errors, warns, reqs,
     ran: () => page.evaluate(() => window.__ran.slice()),
     click: async (act) => { await page.locator(`#gladnod button[data-gn-act="${act}"]`).first().click(); await page.waitForTimeout(400); },
     close: () => ctx.close(),
@@ -367,6 +368,53 @@ console.log('Microsoft UET and Clarity consent');
   const v = await visit({ cfg: { ms: false } });
   const s = await v.page.evaluate(() => ({ uet: typeof window.uetq, cl: typeof window.clarity }));
   check(s.uet === 'undefined' && s.cl === 'undefined', 'switched off: no uetq or clarity globals', JSON.stringify(s));
+  await v.close();
+}
+
+console.log('\nImage pixels and srcdoc iframes');
+const PX = 'https://www.facebook.com/tr/?id=1&ev=PageView', PIN = 'https://ct.pinterest.com/v3/?tid=1', OKIMG = 'https://t.test/logo.png', OTHERHOST = 'https://evil.example/www.facebook.com/tr/';
+const pixels = `<script>new Image().src='${PX}';var i=document.createElement('img');i.setAttribute('src','${PIN}');var l=new Image();l.src='${OKIMG}';var o=new Image();o.src='${OTHERHOST}';
+window.__loaded=0;var w=new Image();w.onload=function(){window.__loaded++};w.src='${PX}&w=1';</script>`;
+const SRCDOC = `<script>var f=document.createElement('iframe');f.srcdoc='<script>var s=document.createElement("script");s.src="//bat.bing.com/bat.js";document.head.appendChild(s)<\\/script>';document.body.appendChild(f);</script>`;
+const hit = (reqs, s) => reqs.filter((u) => u.startsWith(s)).length;
+{
+  const v = await visit({ head: pixels });
+  check(hit(v.reqs, 'https://www.facebook.com/tr') === 0 && hit(v.reqs, PIN.split('?')[0]) === 0, 'no answer yet: Meta and Pinterest image pixels are not requested', v.reqs.join(' '));
+  check(hit(v.reqs, OKIMG) === 1 && hit(v.reqs, OTHERHOST) === 1, 'no answer yet: other images (own logo, look-alike address) load normally');
+  check(await v.page.evaluate(() => window.__loaded) === 1, 'no answer yet: code waiting for the pixel to load still carries on');
+  await v.click('accept');
+  check(hit(v.reqs, 'https://www.facebook.com/tr') === 2 && hit(v.reqs, PIN.split('?')[0]) === 1, 'accept: the held pixels are sent once each', v.reqs.join(' '));
+  check(!v.errors.length, 'image pixels: no page errors', v.errors.join(' | '));
+  await v.close();
+}
+{
+  const v = await visit({ head: pixels });
+  await v.click('reject');
+  check(hit(v.reqs, 'https://www.facebook.com/tr') === 0 && hit(v.reqs, PIN.split('?')[0]) === 0, 'reject: image pixels are never sent', v.reqs.join(' '));
+  await v.close();
+}
+{
+  const v = await visit({ head: pixels, cookie: { i: 'abc', r: 1, c: { p: 0, a: 0, m: 1 }, t: Date.now() } });
+  check(hit(v.reqs, 'https://www.facebook.com/tr') === 2, 'returning visitor who allowed marketing: pixels fire at once', v.reqs.join(' '));
+  await v.close();
+}
+{
+  const v = await visit({ cfg: { block: false, bl: undefined, bi: undefined }, head: pixels });
+  check(hit(v.reqs, 'https://www.facebook.com/tr') === 2, 'switched off: pixels fire as they always did');
+  await v.close();
+}
+{
+  const v = await visit({ body: SRCDOC });
+  const n0 = hit(v.reqs, 'https://bat.bing.com/bat.js');
+  check(n0 === 0, 'no answer yet: iframe built from a srcdoc that loads a tracker is held', v.reqs.join(' '));
+  await v.click('accept');
+  check(hit(v.reqs, 'https://bat.bing.com/bat.js') >= 1, 'accept: the srcdoc iframe starts', v.reqs.join(' '));
+  await v.close();
+}
+{
+  const v = await visit({ body: `<script>var f=document.createElement('iframe');f.srcdoc='<p id=x>hello</p>';document.body.appendChild(f);</script>` });
+  const txt = await v.page.frameLocator('iframe').locator('#x').textContent();
+  check(txt === 'hello', 'srcdoc iframe without trackers is not touched');
   await v.close();
 }
 

@@ -2,7 +2,7 @@ import type { Env } from '../env';
 import core from '../../public/b/core.js';
 import { HEX_RE, clampStr, now, sha256 } from './util';
 import { limitsFor, sitePlan } from './plans';
-import { HOLD_LIST } from './vendors';
+import { HOLD_LIST, IMG_HOLD_LIST } from './vendors';
 
 export const LANGS = ['en', 'de', 'fr', 'es', 'it', 'nl', 'pl', 'cs', 'pt', 'sv', 'da', 'uk', 'ru'] as const;
 export type Lang = (typeof LANGS)[number];
@@ -177,7 +177,7 @@ export async function publishSite(env: Env, site: SiteRow) {
     rev: site.revision,
     hash,
     badge: showLink(limitsFor(env, sitePlan(owner?.plan || 'free', owner?.gift)).badge, cfg),
-    ...(cfg.block ? { bl: HOLD_LIST } : {}),
+    ...(cfg.block ? { bl: HOLD_LIST, bi: IMG_HOLD_LIST } : {}),
     cookies: cookies.results.map((c) => [c.name, c.category, c.vendor || '', c.purpose || '', c.duration || '']),
   };
   const body = `/*! Gladnod cookie banner | ${site.key} | ${new Date().toISOString()} */\nwindow.__gn_cfg=${jsJson(built)};\n${core}`;
