@@ -145,7 +145,7 @@ export function siteFooter(env: Env) {
     <p>The cookie banner that takes no for an answer. ${billingOn(env) ? 'A flat price per site.' : 'Free during the public beta.'}</p>
     <div class="no-banner">${face()}<span>The banner on this site is Gladnod itself, running live. We set no tracking cookies: only a sign-in cookie for the dashboard and one that remembers your answer.</span></div>
   </div>
-  ${col('Product', [['/features', 'Features'], ['/pricing', billingOn(env) ? 'Pricing' : 'Free beta'], ['/integrations', 'Integrations'], ['/security', 'Security'], ['/changelog', 'Changelog']])}
+  ${col('Product', [['/features', 'Features'], ['/pricing', billingOn(env) ? 'Pricing' : 'Free beta'], ['/integrations', 'Integrations'], ['/agencies', 'For agencies'], ['/security', 'Security'], ['/changelog', 'Changelog']])}
   ${col('Guides', [['/docs', 'Install guide'], ['/gdpr-cookie-banner', 'GDPR cookie banner'], ['/google-consent-mode-v2', 'Consent Mode v2'], ['/ccpa-cookie-banner', 'CCPA and GPC'], ['/cookie-laws', 'Cookie laws by country'], ['/alternatives', 'Alternatives'], ['/best-cookie-consent-tools', 'Best consent tools 2026'], ['/migrate', 'Switch to Gladnod'], ['/cookie-compliance-checklist', 'Cookie checklist'], ['/tracker-index', 'Tracker Index'], ['/faq', 'FAQ']])}
   ${col('Free tools', [['/scanner', 'Cookie scanner'], ['/consent-mode-checker', 'Consent Mode checker'], ['/cookies', 'Cookie directory'], ['/tools', 'All free tools']])}
   ${col('Platforms', [['/docs/wordpress', 'WordPress'], ['/docs/shopify', 'Shopify'], ['/docs/webflow', 'Webflow'], ['/docs/wix', 'Wix'], ['/docs/gtm', 'Google Tag Manager'], ['/integrations', 'All platforms']])}

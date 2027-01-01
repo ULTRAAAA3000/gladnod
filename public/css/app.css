@@ -202,6 +202,7 @@ code { background: var(--butter); padding: .1em .35em; border-radius: 6px; }
 .tour-copy li { margin: 8px 0; }
 .tour-shot { margin: 0; border: 2px solid var(--ink); border-radius: var(--r-l); overflow: hidden; box-shadow: 8px 8px 0 var(--ink); background: var(--paper); }
 .tour-shot img { display: block; width: 100%; height: auto; }
+.ag-shot { margin-top: 28px; }
 .steps-more { margin: 36px 0 0; }
 .audiences { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 40px; }
 .aud { background: var(--paper); border: 2px solid var(--ink); border-radius: var(--r-l); padding: 28px 26px; display: flex; flex-direction: column; }
